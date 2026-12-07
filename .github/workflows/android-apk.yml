@@ -1,15 +1,21 @@
-
 name: Build Sakina APK
 
 on:
   workflow_dispatch:
+  push:
+    branches: [ main ]
 
 permissions:
   contents: read
 
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
 
     steps:
       - name: Checkout source
@@ -21,32 +27,102 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Extract Sakina project
+      - name: Unpack Android project
         run: |
-          mkdir extracted
-          unzip -q SakinaAndroid.zip -d extracted
+          set -euo pipefail
 
-          PROJECT_DIR=$(find extracted -name settings.gradle.kts -printf '%h\n' | head -n 1)
-
-          if [ -z "$PROJECT_DIR" ]; then
-            echo "Project settings.gradle.kts not found"
+          if [ ! -f SakinaAndroid.zip ]; then
+            echo "::error::SakinaAndroid.zip is missing from the repository root"
+            ls -la
             exit 1
           fi
 
+          rm -rf extracted
+          mkdir -p extracted
+          unzip -q -o SakinaAndroid.zip -d extracted
+
+          # The uploaded archive also contains a nested SakinaAndroid.zip, so keep
+          # unpacking archives until there are none left. This handles both the
+          # nested layout and a flat project zip.
+          for pass in 1 2 3 4; do
+            mapfile -t zips < <(find extracted -type f -iname '*.zip' | sort)
+            if [ "${#zips[@]}" -eq 0 ]; then
+              break
+            fi
+            for z in "${zips[@]}"; do
+              echo "Unpacking nested archive: $z"
+              mkdir -p "${z%.zip}_unpacked"
+              unzip -q -o "$z" -d "${z%.zip}_unpacked"
+              rm -f "$z"
+            done
+          done
+
+          # Deterministic project root: shallowest settings.gradle.kts first,
+          # then alphabetical path order.
+          PROJECT_DIR=$(find extracted -name settings.gradle.kts -printf '%d\t%h\n' \
+            | sort -k1,1n -k2,2 | head -n 1 | cut -f2-)
+
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "::error::No settings.gradle.kts found inside the archive"
+            find extracted -maxdepth 4 | sort
+            exit 1
+          fi
+          echo "Project root: $PROJECT_DIR"
+
+          if [ ! -f "$PROJECT_DIR/app/build.gradle.kts" ]; then
+            echo "::error::The :app module is missing at $PROJECT_DIR/app"
+            find "$PROJECT_DIR" -maxdepth 3 | sort
+            exit 1
+          fi
+
+          rm -rf SakinaAndroid
           mv "$PROJECT_DIR" SakinaAndroid
+
+          echo "Project files:"
+          find SakinaAndroid -maxdepth 3 -not -path '*/.git/*' | sort
+
+      - name: Resolve Gradle version from the project
+        id: gradle-version
+        run: |
+          set -euo pipefail
+          WRAPPER=SakinaAndroid/gradle/wrapper/gradle-wrapper.properties
+          VER=""
+          if [ -f "$WRAPPER" ]; then
+            VER=$(grep -Eo 'gradle-[0-9]+(\.[0-9]+)+' "$WRAPPER" | head -n 1 | sed 's/^gradle-//' || true)
+          fi
+          if [ -z "$VER" ]; then
+            VER="8.9"
+            echo "No Gradle distribution found in the project, falling back to $VER"
+          fi
+          echo "Gradle version for this build: $VER"
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.9'
+          gradle-version: ${{ steps.gradle-version.outputs.version }}
 
-      - name: Build APK
-        run: gradle -p SakinaAndroid --no-daemon assembleDebug
+      - name: Show toolchain versions
+        run: |
+          set -euo pipefail
+          java -version
+          gradle --version
+
+      - name: Build debug APK
+        run: gradle -p SakinaAndroid --no-daemon --stacktrace assembleDebug
+
+      - name: List built APKs
+        if: always()
+        run: find SakinaAndroid -path '*/build/outputs/apk/*' -name '*.apk' -printf '%p  %s bytes\n' || true
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Sakina-debug-apk
-          path: SakinaAndroid/app/build/outputs/apk/debug/app-debug.apk
+          path: SakinaAndroid/**/build/outputs/apk/debug/*.apk
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 14
+
+      - name: Run unit tests
+        continue-on-error: true
+        run: gradle -p SakinaAndroid --no-daemon --stacktrace testDebugUnitTest
