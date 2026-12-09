@@ -57,6 +57,9 @@ adb install -r "$APK" >/dev/null 2>&1 || { echo "install failed"; exit 1; }
 adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1
 adb shell pm grant "$PKG" android.permission.ACCESS_COARSE_LOCATION >/dev/null 2>&1
 adb shell appops set "$PKG" SCHEDULE_EXACT_ALARM allow >/dev/null 2>&1
+# Android 14 refuses the full-screen lock by default on a fresh install, so the
+# capture allows it the way a person would after the app asks.
+adb shell appops set "$PKG" USE_FULL_SCREEN_INTENT allow >/dev/null 2>&1
 adb shell settings put secure immersive_mode_confirmations confirmed >/dev/null 2>&1
 # A heads-up banner would hang over the top of every capture; they are
 # switched off for the run instead of being chased away per screen.
