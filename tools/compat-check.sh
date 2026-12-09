@@ -93,12 +93,13 @@ for n in nodes:
             best = (area, n['box'])
 
 box = best[1] if best else label['box']
-print(f"{(box[0] + box[2]) // 2} {(box[1] + box[3]) // 2}")
+print(f"{(box[0] + box[2]) // 2} {(box[1] + box[3]) // 2} " + ("clickable" if best else "label-only"))
 PY
 )
   if [ -z "$xy" ]; then return 1; fi
-  say "  tap $1 at $xy"
-  adb shell input tap $xy >/dev/null 2>&1
+  label="$1"; set -- $xy
+  say "  tap $label at $1 $2 ($3)"
+  adb shell input tap "$1" "$2" >/dev/null 2>&1
   sleep 1
   say "  after tap: $(screentop)"
 }
@@ -128,8 +129,15 @@ emergency_button() {
     clear_dialogs
     say "  screen: $(adb shell dumpsys power 2>/dev/null | grep -m1 'mWakefulness=' | tr -d '\r')"
     if tap_text "مكالمة ضرورية"; then
-      sleep 2
-      say "  app log: $(adb shell logcat -d -s SakinaLock -t 6 2>/dev/null | tr -d '\r' | tr '\n' '|')"
+      sleep 3
+      # Some Android 14 images swallow the first touch after the screen wakes,
+      # so the button is pressed again while the lock is still in front.
+      if screentop | grep -q "LockActivity"; then
+        say "  the lock is still in front, pressing again"
+        tap_text "مكالمة ضرورية" >/dev/null 2>&1 || true
+        sleep 3
+      fi
+      say "  app log: $(adb shell logcat -d -s SakinaLock -t 8 2>/dev/null | tr -d '\r' | tr '\n' '|')"
       return 0
     fi
     # On a tall screen the button can sit below the fold of the lock's scroll
@@ -248,6 +256,7 @@ elif emergency_button; then
   else
     bad "2 emergency call: dialer not in front ($TOP then $TOP2)"
     say "  app log: $(adb shell logcat -d -s SakinaLock -t 12 2>/dev/null | tr -d '\r' | tr '\n' '|')"
+    say "  any app line: $(adb shell logcat -d 2>/dev/null | grep -i sakina | tail -10 | tr -d '\r' | tr '\n' '|')"
   # The reason is in the system and app logs, so it is kept with the failure.
   adb shell dumpsys activity activities 2>/dev/null | grep -E "mResumedActivity|topResumedActivity" | head -3
   adb shell logcat -d -t 400 2>/dev/null | grep -iE "sakinalock|locktask|pinned|dialtacts|Dialer" | tail -25
