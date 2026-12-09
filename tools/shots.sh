@@ -103,6 +103,13 @@ open_screen 04-adhkar-dark adhkar dark
 open_screen 04b-duas-dark duas dark
 open_screen 05-commit-dark commit dark
 open_screen 06-settings-dark settings dark
+open_screen 09-quran quran dark
+# The reader opens on Al-Fatiha, so the ayah markers, the Amiri font and the
+# tafsir panel are all in one picture.
+adb shell am start -S -n "$PKG/.MainActivity" --es screen quran --ez onboarded true \
+  --es setup_key 4711 --ei quran_surah 1 >/dev/null 2>&1
+settle
+shot 09b-quran-fatiha
 
 # The light option, for comparison only.
 open_screen 07-home-light home light

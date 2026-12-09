@@ -261,7 +261,11 @@ private fun SakinaApp(activity: MainActivity) {
                                 Screen.COMMIT -> CommitScreen(activity)
                                 Screen.SETTINGS -> SettingsScreen(activity)
                                 Screen.DUAS -> DuasScreen()
-                                Screen.QURAN -> QuranScreen()
+                                Screen.QURAN -> QuranScreen(
+                                    initialSurah = activity.intent
+                                        ?.getIntExtra("quran_surah", 0)
+                                        ?.takeIf { it > 0 }
+                                )
                             }
                         }
                     }

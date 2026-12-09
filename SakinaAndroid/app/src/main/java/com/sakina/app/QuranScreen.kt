@@ -54,8 +54,8 @@ import kotlinx.coroutines.withContext
  * the sources require.
  */
 @Composable
-fun QuranScreen() {
-    var open by remember { mutableStateOf<Int?>(null) }
+fun QuranScreen(initialSurah: Int? = null) {
+    var open by remember { mutableStateOf(initialSurah) }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         val number = open
         if (number == null) {
