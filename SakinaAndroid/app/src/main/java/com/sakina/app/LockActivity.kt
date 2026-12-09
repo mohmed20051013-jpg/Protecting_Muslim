@@ -195,6 +195,13 @@ class LockActivity : ComponentActivity() {
         reassertSoon()
     }
 
+    override fun onPause() {
+        super.onPause()
+        // Leaving the lock for any reason at all brings it back in a third of a
+        // second; only the emergency call gets the short pass below.
+        reassertSoon()
+    }
+
     override fun onStop() {
         super.onStop()
         reassertSoon()
@@ -228,7 +235,7 @@ class LockActivity : ComponentActivity() {
         if (until <= System.currentTimeMillis()) return
         if (System.currentTimeMillis() < allowLeaveUntil) return
         handler.removeCallbacks(returnToLock)
-        handler.postDelayed(returnToLock, 800L)
+        handler.postDelayed(returnToLock, 350L)
     }
 
     private val returnToLock = Runnable {
