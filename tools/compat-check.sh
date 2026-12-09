@@ -77,10 +77,21 @@ PY
 # Clear it so a system popup is never mistaken for an app failure.
 # The launcher sometimes throws its own "isn't responding" dialog over the lock
 # screen; it is not ours and it hides the emergency button, so clear it and retry.
+# The lock turned the screen on, but the display can fall asleep again between
+# checks, and a tap on a sleeping display is thrown away without a word.
+wake_screen() {
+  adb shell input keyevent 224 >/dev/null 2>&1   # KEYCODE_WAKEUP
+  sleep 2
+  adb shell wm dismiss-keyguard >/dev/null 2>&1
+  sleep 1
+}
+
 emergency_button() {
   local attempt
   for attempt in 1 2 3; do
+    wake_screen
     clear_dialogs
+    say "  screen: $(adb shell dumpsys power 2>/dev/null | grep -m1 'mWakefulness=' | tr -d '\r')"
     if tap_text "مكالمة ضرورية"; then
       return 0
     fi
