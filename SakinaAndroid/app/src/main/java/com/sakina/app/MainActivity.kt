@@ -156,6 +156,17 @@ private fun SakinaApp(activity: MainActivity) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl, LocalBrand provides brand) {
         MaterialTheme(colorScheme = colors) {
             var screen by remember { mutableStateOf(Screen.HOME) }
+            var onboarded by remember {
+                mutableStateOf(activity.getSharedPreferences("sakina", Context.MODE_PRIVATE).getBoolean("onboarded", false))
+            }
+            if (!onboarded) {
+                OnboardingScreen {
+                    activity.getSharedPreferences("sakina", Context.MODE_PRIVATE).edit()
+                        .putBoolean("onboarded", true).apply()
+                    onboarded = true
+                }
+                return@MaterialTheme
+            }
             Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                 Column(Modifier.fillMaxSize()) {
                     Box(Modifier.weight(1f)) {

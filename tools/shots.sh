@@ -56,6 +56,9 @@ adb shell settings put secure immersive_mode_confirmations confirmed >/dev/null 
 adb shell cmd uimode night no >/dev/null 2>&1
 adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1
 sleep 18
+shot 00-onboarding
+tap_bar "ابدأ" || true
+sleep 4
 shot 01-home-light
 tap_bar "المواقيت" && shot 02-prayer-light
 # The summer-time control and the city picker sit at the bottom of this screen.
@@ -65,6 +68,7 @@ tap_bar "مفعّل" && shot 02c-prayer-dst-on
 tap_bar "الأذكار" && shot 03-adhkar-light
 tap_bar "الالتزام" && shot 04-commit-light
 tap_bar "الإعدادات" && shot 05-settings-light
+tap_bar "نيل" && sleep 2 && shot 05b-theme-nile
 
 adb shell cmd uimode night yes >/dev/null 2>&1
 adb shell am force-stop "$PKG" >/dev/null 2>&1
