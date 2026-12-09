@@ -145,7 +145,11 @@ class MainActivity : ComponentActivity() {
         intent?.getStringExtra("theme")?.let { darkMode.value = it != "light" }
         val debuggable = applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
         if (debuggable) {
-            intent?.getStringExtra("setup_key")?.takeIf { it.length >= 4 }?.let { SecretKey.save(this, it) }
+            val setup = intent?.getStringExtra("setup_key")?.takeIf { it.length >= 4 }
+            if (setup != null) {
+                val app = this
+                Thread { SecretKey.save(app, setup) }.start()
+            }
         }
         PrayerCalendar.ensure(this)
         Scheduler.scheduleAll(this)
