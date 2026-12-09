@@ -22,7 +22,14 @@ nowutc() { adb shell date -u +%H:%M 2>/dev/null | tr -d '\r'; }
 resumed() { adb shell dumpsys activity activities 2>/dev/null | grep -m1 'mResumedActivity' | sed 's/.*u0 //; s/ .*//'; }
 lockuntil() { adb shell run-as $PKG cat shared_prefs/sakina.xml 2>/dev/null | tr -d '\r\n' | sed -n 's/.*name="lock_until">\([0-9]*\).*/\1/p'; }
 notifcount() { adb shell dumpsys notification --noredact 2>/dev/null | grep -c "$PKG" ; }
-screentop() { adb shell dumpsys window 2>/dev/null | grep -m1 'mCurrentFocus' | sed 's/.*mCurrentFocus=//'; }
+# Both the focused window and the resumed activity, because a system overlay (such
+# as the immersive-mode hint) can hold focus while the lock is the resumed screen.
+screentop() {
+  {
+    adb shell dumpsys window 2>/dev/null | grep -m1 'mCurrentFocus' | sed 's/.*mCurrentFocus=//'
+    adb shell dumpsys activity activities 2>/dev/null | grep -m1 -E 'topResumedActivity|mResumedActivity' | sed 's/.*u0 //; s/ .*//'
+  } | tr '\n' ' '
+}
 
 tap_text() { # tap the centre of the node whose text contains $1
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
@@ -61,6 +68,9 @@ adb install -r "$APK" >/dev/null 2>&1 || { bad "install failed"; exit 1; }
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1
 adb shell pm grant $PKG android.permission.ACCESS_COARSE_LOCATION >/dev/null 2>&1
 adb shell cmd uimode night no >/dev/null 2>&1
+# Without this the system shows its own "Viewing full screen" hint over the lock,
+# which steals focus and hides the app's buttons from the dump.
+adb shell settings put secure immersive_mode_confirmations confirmed >/dev/null 2>&1
 
 # Cairo is UTC+2 in December: Asr window 12:30-13:05 UTC, Maghrib 14:49-15:24,
 # Isha 16:12-16:47. Start a little before Asr so its alarm is pending.
@@ -129,8 +139,11 @@ adb shell appops set $PKG SCHEDULE_EXACT_ALARM deny >/dev/null 2>&1
 adb shell am force-stop $PKG >/dev/null 2>&1
 adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1
 sleep 6
-setclock 120914452026.00   # 4 minutes before Maghrib (14:49 UTC)
+setclock 120914202026.00   # before the Maghrib window opens (14:44 UTC), so the app can schedule it
 sleep 3
+adb shell am force-stop $PKG >/dev/null 2>&1
+adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1
+sleep 8
 setclock 120914522026.00   # inside the Maghrib window
 FIRED=""
 for i in $(seq 1 24); do
