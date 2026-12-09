@@ -71,6 +71,21 @@ PY
 
 # The emulator's own launcher sometimes throws an ANR dialog over the lock.
 # Clear it so a system popup is never mistaken for an app failure.
+# The launcher sometimes throws its own "isn't responding" dialog over the lock
+# screen; it is not ours and it hides the emergency button, so clear it and retry.
+emergency_button() {
+  local attempt
+  for attempt in 1 2 3; do
+    clear_dialogs
+    if tap_text "مكالمة ضرورية"; then
+      return 0
+    fi
+    adb shell input keyevent 4 >/dev/null 2>&1
+    sleep 4
+  done
+  return 1
+}
+
 clear_dialogs() {
   for _ in 1 2 3; do
     adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
@@ -148,7 +163,7 @@ if [ -z "$DIALER" ] || echo "$DIALER" | grep -qi "no activity"; then
   say "SKIP 2 emergency call: this system image has no dialer app to open"
 elif [ "$CLOCK_OK" != 1 ]; then
   :
-elif tap_text "مكالمة ضرورية"; then
+elif emergency_button; then
   sleep 6
   TOP=$(screentop)
   sleep 12
