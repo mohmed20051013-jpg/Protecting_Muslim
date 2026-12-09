@@ -161,6 +161,7 @@ private fun CompassDial(turn: Float, azimuth: Float, hasCompass: Boolean) {
     val ring = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f)
     val north = Leaf
     val kaaba = MaterialTheme.colorScheme.secondary
+    val hub = MaterialTheme.colorScheme.primary
     Canvas(Modifier.size(250.dp)) {
         val radius = size.minDimension / 2f
         val center = Offset(size.width / 2f, size.height / 2f)
@@ -199,6 +200,6 @@ private fun CompassDial(turn: Float, azimuth: Float, hasCompass: Boolean) {
                 drawCircle(color = kaaba, radius = 13f, center = Offset(center.x, center.y - radius * 0.86f))
             }
         }
-        drawCircle(color = MaterialTheme.colorScheme.primary, radius = 9f, center = center)
+        drawCircle(color = hub, radius = 9f, center = center)
     }
 }
