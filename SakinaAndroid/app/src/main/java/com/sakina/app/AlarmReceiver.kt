@@ -54,6 +54,7 @@ class AlarmReceiver : BroadcastReceiver() {
             return
         }
         prefs.edit().putLong("lock_until", 0L).putBoolean("lock_is_night", false).apply()
+        Commitment.record(context)
         postNotification(context, "عاد هاتفك متاحاً", "انتهى وقت التركيز. تقبّل الله طاعتك.", Intent(context, MainActivity::class.java), 7101)
     }
 
