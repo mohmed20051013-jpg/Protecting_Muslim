@@ -69,6 +69,27 @@ class WatchService : Service() {
         }
         scope.launch {
             while (isActive) {
+                // A phone that was off, or that just came back, can wake up inside
+                // a prayer window. If the owner has not already opened that window
+                // with their key, the lock starts now instead of waiting a day.
+                val current = Scheduler.currentWindow(this@WatchService)
+                val prefs = getSharedPreferences("sakina", MODE_PRIVATE)
+                val dismissed = prefs.getLong("dismissed_end", 0L)
+                if (current != null && current.end > dismissed &&
+                    !Scheduler.exactAlarmsAllowed(this@WatchService) &&
+                    SecretKey.hasKey(this@WatchService) &&
+                    prefs.getLong("lock_until", 0L) <= System.currentTimeMillis()
+                ) {
+                    android.util.Log.i("SakinaLock", "watch: the window is already open, starting ${current.title}")
+                    sendBroadcast(
+                        Intent(this@WatchService, AlarmReceiver::class.java)
+                            .setAction(current.action)
+                            .putExtra("lock_until", current.end)
+                            .putExtra("title", current.title)
+                    )
+                    delay(60_000L)
+                    continue
+                }
                 val next = Scheduler.nextWindow(this@WatchService)
                 if (next == null) {
                     delay(10 * 60_000L)

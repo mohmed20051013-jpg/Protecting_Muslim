@@ -109,6 +109,34 @@ object Scheduler {
      * night session. The watch service counts down to it when the phone refuses
      * exact alarms, so it needs the same answer the alarms would have used.
      */
+    /** The window that is open right now, if any: the lock belongs on screen. */
+    fun currentWindow(context: Context): Window? {
+        PrayerCalendar.ensure(context)
+        val prefs = context.getSharedPreferences("sakina", Context.MODE_PRIVATE)
+        if (!prefs.getBoolean("prayer_enabled", true)) return null
+        val now = System.currentTimeMillis()
+        val before = prefs.getInt("before_adhan", ScheduleRules.DEFAULT_BEFORE_ADHAN_MIN)
+        val iqama = prefs.getInt("iqama_delay", ScheduleRules.DEFAULT_IQAMA_DELAY_MIN)
+        val duration = prefs.getInt("prayer_duration", ScheduleRules.DEFAULT_PRAYER_DURATION_MIN)
+        val after = prefs.getInt("after_prayer", ScheduleRules.DEFAULT_AFTER_PRAYER_MIN)
+        val names = listOf("الفجر", "الظهر", "العصر", "المغرب", "العشاء")
+        val today = LocalDate.now(PrayerCalculator.zone)
+        for (dayOffset in 0..1) {
+            val date = today.plusDays(dayOffset.toLong())
+            val times = PrayerCalendar.get(context, date)
+            val minutes = listOf(times.fajr, times.dhuhr, times.asr, times.maghrib, times.isha)
+            minutes.forEachIndexed { index, minute ->
+                val adhan = EgyptTime.epoch(context, date, minute)
+                val start = ScheduleRules.prayerStart(adhan, before)
+                val end = ScheduleRules.prayerEnd(adhan, iqama, duration, after)
+                if (now in start until end) {
+                    return Window(start, end, "صلاة " + names[index], ACTION_LOCK)
+                }
+            }
+        }
+        return null
+    }
+
     fun nextWindow(context: Context): Window? {
         PrayerCalendar.ensure(context)
         val prefs = context.getSharedPreferences("sakina", Context.MODE_PRIVATE)

@@ -273,9 +273,14 @@ class LockActivity : ComponentActivity() {
     private fun closeLock() {
         exiting = true
         handler.removeCallbacks(returnToLock)
-        getSharedPreferences("sakina", MODE_PRIVATE).edit()
+        val prefs = getSharedPreferences("sakina", MODE_PRIVATE)
+        // The owner opened this window with their key, so the watcher must not
+        // put the same window back on screen a moment later.
+        val dismissedEnd = prefs.getLong("lock_until", 0L)
+        prefs.edit()
             .putLong("lock_until", 0L)
             .putBoolean("lock_is_night", false)
+            .putLong("dismissed_end", dismissedEnd)
             .apply()
         Scheduler.cancelRecheck(this)
         runCatching { stopLockTask() }
