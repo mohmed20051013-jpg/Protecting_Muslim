@@ -24,6 +24,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -83,6 +84,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -382,6 +385,40 @@ private fun HeroCard(place: String) {
     }
 }
 
+/** The countdown, drawn as a ring that fills as the window runs. */
+@Composable
+private fun CountdownRing(progress: Float, running: Boolean, text: String) {
+    val track = MaterialTheme.colorScheme.surfaceVariant
+    val arc = if (running) GoldBright else MaterialTheme.colorScheme.secondary
+    val label = MaterialTheme.colorScheme.onSurface
+    Box(Modifier.size(148.dp), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val width = 11f
+            drawArc(
+                color = track,
+                startAngle = -90f,
+                sweepAngle = 360f,
+                useCenter = false,
+                style = Stroke(width = width, cap = StrokeCap.Round)
+            )
+            drawArc(
+                color = arc,
+                startAngle = -90f,
+                sweepAngle = 360f * progress.coerceIn(0f, 1f),
+                useCenter = false,
+                style = Stroke(width = width, cap = StrokeCap.Round)
+            )
+        }
+        Text(
+            text,
+            fontSize = 21.sp,
+            fontWeight = FontWeight.Bold,
+            color = label,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
 @Composable
 private fun DuaOfDayCard() {
     var offset by rememberSaveable { mutableIntStateOf(0) }
@@ -481,22 +518,31 @@ private fun NextWindowCard(window: SchedulePlan.Window?, now: Long) {
                     color = MaterialTheme.colorScheme.primary
                 )
                 val running = window.isRunning(now)
-                Text(
-                    (if (running) "يتبقى " else "تبدأ بعد ") + shortSpan(if (running) window.endAt - now else window.startAt - now),
-                    fontSize = 30.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                if (running) {
-                    val span = (window.endAt - window.startAt).coerceAtLeast(1L)
-                    val done = ((now - window.startAt).toFloat() / span.toFloat()).coerceIn(0f, 1f)
-                    ThinBar(done)
+                val span = (window.endAt - window.startAt).coerceAtLeast(1L)
+                val done = if (running) ((now - window.startAt).toFloat() / span.toFloat()).coerceIn(0f, 1f) else 0f
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    CountdownRing(
+                        progress = done,
+                        running = running,
+                        text = shortSpan(if (running) window.endAt - now else window.startAt - now)
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            if (running) "يتبقى حتى نهاية الحماية" else "تبدأ الحماية بعد",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            clockOf(window.startAt) + " — " + clockOf(window.endAt),
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
                 }
-                Text(
-                    clockOf(window.startAt) + " — " + clockOf(window.endAt),
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
         }
     }
