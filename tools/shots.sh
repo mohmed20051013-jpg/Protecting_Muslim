@@ -23,6 +23,12 @@ shot() {
       if [ -n "$centre" ]; then adb shell input tap $centre >/dev/null 2>&1; sleep 2; fi
     fi
   fi
+  # The dump can fail while a system sheet is animating, so the sheet's own
+  # button is also pressed blind at the one place it ever appears.
+  if adb shell dumpsys window 2>/dev/null | grep -qi "pinned"; then
+    adb shell input tap 845 2114 >/dev/null 2>&1
+    sleep 2
+  fi
   adb exec-out screencap -p > "$OUT/$1.png" 2>/dev/null
   echo "shot $1"
 }
