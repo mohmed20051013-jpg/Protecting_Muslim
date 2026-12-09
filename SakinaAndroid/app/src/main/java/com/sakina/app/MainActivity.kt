@@ -27,6 +27,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -867,45 +868,38 @@ private fun PrayerScreen(activity: MainActivity) {
         }
 
         Block {
-            var dstOn by remember { mutableStateOf(DstShift.isOn(activity)) }
-            val phoneDst = remember(refresh) { DstShift.phoneAlreadyApplies() }
+            var dstMode by remember { mutableIntStateOf(EgyptTime.mode(activity)) }
+            val ruleSummer = remember(refresh) { EgyptTime.ruleSaysSummer(LocalDate.now(PrayerCalculator.zone)) }
             Text(
                 "التوقيت الصيفي",
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
             )
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        "تقديم المواقيت ساعة",
-                        fontSize = 13.sp,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        when {
-                            phoneDst && dstOn -> "هاتفك يطبّق التوقيت الصيفي بالفعل وهذا الخيار مفعّل، فالتعديل مضاعف. أوقفه."
-                            phoneDst -> "هاتفك يطبّق التوقيت الصيفي الآن، فلا تحتاج هذا الخيار."
-                            dstOn -> "مفعّل: المواقيت والتنبيهات متقدّمة ساعة."
-                            else -> "متوقف: المواقيت كما هي."
-                        },
-                        fontSize = 11.sp,
-                        color = if (phoneDst && dstOn) WarmAmber else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Switch(
-                    checked = dstOn,
-                    onCheckedChange = {
-                        dstOn = it
-                        DstShift.set(activity, it)
+            Text(
+                (if (ruleSummer) "قاعدة مصر داخل التطبيق: صيف الآن، الساعة +3."
+                else "قاعدة مصر داخل التطبيق: شتاء الآن، الساعة +2.") +
+                    " الأوقات المعروضة لا تتغيّر، وهذا الاختيار يحدّد فقط كيف تُحوَّل إلى لحظة التنبيه.",
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(
+                    Triple(EgyptTime.AUTO, "تلقائي", "بحسب قاعدة مصر"),
+                    Triple(EgyptTime.ON, "مفعّل", "أقدّم ساعة"),
+                    Triple(EgyptTime.OFF, "متوقف", "أؤخّر ساعة")
+                ).forEach { (value, label, note) ->
+                    CategoryChip(label, dstMode == value, Modifier.weight(1f)) {
+                        dstMode = value
+                        EgyptTime.setMode(activity, value)
                         Scheduler.scheduleAll(activity)
                         refresh++
-                        status = if (it) "تم تقديم المواقيت ساعة." else "عادت المواقيت كما هي."
+                        status = "التوقيت الصيفي: " + label + " (" + note + ")."
                     }
-                )
+                }
             }
             Text(
-                "مصر تعيد التوقيت الصيفي في أبريل وتنهيه في أكتوبر. الهواتف القديمة التي لا تعرف هذا التغيير تُبقي المواقيت خاطئة ساعة، وهذا الخيار يعالجها. لا تشغّله إذا كان هاتفك يطبّقه أصلاً.",
+                "لا علاقة لهذا الاختيار بساعة الهاتف: التطبيق يحسب لحظة التنبيه بقاعدة مصر التي يملكها. لو كانت ساعة هاتفك لا تعرف التوقيت الصيفي فاختر مفعّل صيفاً، وسيضرب التنبيه في وقته الحقيقي وإن أظهرت ساعة الهاتف غير ذلك.",
                 fontSize = 11.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -930,9 +924,13 @@ private fun AdhkarScreen() {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         ScreenTitle("الأذكار", "من حصن المسلم، كما وردت بلا تغيير")
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            CategoryChip("بعد الصلاة", tab == 0, Modifier.weight(1f)) { tab = 0 }
-            CategoryChip("قبل النوم", tab == 1, Modifier.weight(1f)) { tab = 1 }
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Adhkar.categories.forEachIndexed { index, category ->
+                CategoryChip(category.title, tab == index, Modifier.width(120.dp)) { tab = index }
+            }
         }
         AnimatedContent(
             targetState = tab,
@@ -941,12 +939,12 @@ private fun AdhkarScreen() {
             label = "adhkar"
         ) { current ->
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                val list = if (current == 0) Adhkar.afterPrayer else Adhkar.beforeSleep
-                list.forEach { DhikrCard(it) }
+                Adhkar.categories[current].items.forEach { DhikrCard(it) }
             }
         }
         Text(
-            "المصدر: حصن المسلم، سعيد بن علي بن وهف القحطاني، من الموقع الرسمي hisnmuslim.com (بابا الأذكار بعد السلام من الصلاة وأذكار النوم).",
+            "المصدر: حصن المسلم، سعيد بن علي بن وهف القحطاني، من الموقع الرسمي " +
+                Adhkar.categories[tab.coerceIn(0, Adhkar.categories.size - 1)].source,
             fontSize = 11.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

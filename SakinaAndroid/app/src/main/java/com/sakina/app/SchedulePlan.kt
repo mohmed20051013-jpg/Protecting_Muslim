@@ -2,6 +2,7 @@ package com.sakina.app
 
 import android.content.Context
 import java.time.LocalDate
+import java.time.ZoneOffset
 
 /** Works out the protection window that is running now or comes next. */
 object SchedulePlan {
@@ -19,9 +20,11 @@ object SchedulePlan {
         duration: Int,
         after: Int,
         prayerEnabled: Boolean,
-        nightEnabled: Boolean
+        nightEnabled: Boolean,
+        offsetMinutes: Int = 120
     ): List<Window> {
-        val zone = PrayerCalculator.zone
+        // A fixed offset owned by the app, never the phone's timezone database.
+        val zone = ZoneOffset.ofTotalSeconds(offsetMinutes * 60)
         val out = mutableListOf<Window>()
         if (prayerEnabled) {
             val minutes = listOf(times.fajr, times.dhuhr, times.asr, times.maghrib, times.isha)
@@ -63,7 +66,12 @@ object SchedulePlan {
         // Yesterday is included so a night session that started before midnight is still found.
         val windows = (-1L..2L).flatMap { offset ->
             val date = today.plusDays(offset)
-            windowsForDay(date, PrayerCalendar.get(context, date), before, iqama, duration, after, prayer, night)
+            windowsForDay(
+                date,
+                PrayerCalendar.get(context, date),
+                before, iqama, duration, after, prayer, night,
+                EgyptTime.offsetMinutes(context, date)
+            )
         }
         return upcoming(windows, now)
     }

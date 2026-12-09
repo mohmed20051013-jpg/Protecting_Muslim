@@ -44,21 +44,10 @@ object PrayerCalendar {
             .apply()
     }
 
-    /** The owner's optional one hour daylight-saving shift, applied once, on read. */
-    private fun shifted(context: Context, times: PrayerCalculator.Times): PrayerCalculator.Times {
-        val add = DstShift.minutes(context)
-        if (add == 0) return times
-        fun at(value: Int) = (value + add).coerceAtMost(1439)
-        return PrayerCalculator.Times(
-            at(times.fajr), at(times.sunrise), at(times.dhuhr),
-            at(times.asr), at(times.maghrib), at(times.isha)
-        )
-    }
-
     fun get(context: Context, date: LocalDate): PrayerCalculator.Times {
         // Downloaded times win when this place has them; otherwise the on-device
         // calculation below is used, so protection never depends on the network.
-        PrayerTimesApi.cached(context, date)?.let { return shifted(context, it) }
+        PrayerTimesApi.cached(context, date)?.let { return it }
         ensure(context)
         val place = PrayerSettings.read(context)
         val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(DATA, null)
@@ -66,18 +55,12 @@ object PrayerCalendar {
             val array = JSONArray(raw)
             for (i in 0 until array.length()) {
                 val row = array.getJSONObject(i)
-                if (row.optString("date") == date.toString()) return shifted(
-                    context,
-                    PrayerCalculator.Times(
-                        row.getInt("fajr"), row.getInt("sunrise"), row.getInt("dhuhr"),
-                        row.getInt("asr"), row.getInt("maghrib"), row.getInt("isha")
-                    )
+                if (row.optString("date") == date.toString()) return PrayerCalculator.Times(
+                    row.getInt("fajr"), row.getInt("sunrise"), row.getInt("dhuhr"),
+                    row.getInt("asr"), row.getInt("maghrib"), row.getInt("isha")
                 )
             }
         }
-        return shifted(
-            context,
-            PrayerCalculator.forDate(date, place.latitude, place.longitude, place.method)
-        )
+        return PrayerCalculator.forDate(date, place.latitude, place.longitude, place.method)
     }
 }

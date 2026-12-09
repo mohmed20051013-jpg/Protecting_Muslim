@@ -44,7 +44,7 @@ object Scheduler {
                 val prayerMinutes = listOf(times.fajr, times.dhuhr, times.asr, times.maghrib, times.isha)
                 val names = listOf("الفجر", "الظهر", "العصر", "المغرب", "العشاء")
                 prayerMinutes.forEachIndexed { prayerIndex, minute ->
-                    val adhan = date.atStartOfDay(PrayerCalculator.zone).plusMinutes(minute.toLong()).toInstant().toEpochMilli()
+                    val adhan = EgyptTime.epoch(context, date, minute)
                     val before = prefs.getInt("before_adhan", ScheduleRules.DEFAULT_BEFORE_ADHAN_MIN)
                     val iqama = prefs.getInt("iqama_delay", ScheduleRules.DEFAULT_IQAMA_DELAY_MIN)
                     val duration = prefs.getInt("prayer_duration", ScheduleRules.DEFAULT_PRAYER_DURATION_MIN)
@@ -63,14 +63,14 @@ object Scheduler {
                 }
             }
             if (nightEnabled) {
-                val prep = date.atTime(22, 30).atZone(PrayerCalculator.zone).toInstant().toEpochMilli()
-                val lock = date.atTime(23, 10).atZone(PrayerCalculator.zone).toInstant().toEpochMilli()
-                val end = date.plusDays(1).atTime(11, 59).atZone(PrayerCalculator.zone).toInstant().toEpochMilli()
+                val prep = EgyptTime.epoch(context, date, 22 * 60 + 30)
+                val lock = EgyptTime.epoch(context, date, 23 * 60 + 10)
+                val end = EgyptTime.epoch(context, date.plusDays(1), 11 * 60 + 59)
                 setAlarm(context, alarmManager, ACTION_NIGHT_PREP, FIRST_NIGHT_PREP_ID + dayOffset, prep, 0L, "جلسة المجاهدة")
                 setAlarm(context, alarmManager, ACTION_NIGHT_LOCK, FIRST_NIGHT_LOCK_ID + dayOffset, lock, end, "المجاهدة الليلية")
             }
         }
-        val refreshAt = today.plusDays(1).atTime(0, 5).atZone(PrayerCalculator.zone).toInstant().toEpochMilli()
+        val refreshAt = EgyptTime.epoch(context, today.plusDays(1), 5)
         setAlarm(context, alarmManager, ACTION_REFRESH, REFRESH_ID, refreshAt, 0L, "تحديث المواعيد")
 
         val activeUntil = prefs.getLong("lock_until", 0L)
