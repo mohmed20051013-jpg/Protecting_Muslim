@@ -91,8 +91,19 @@ adb shell am start -n "$PKG/.MainActivity" --ez onboarded true --es setup_key 47
 settle
 adb shell input keyevent 26 >/dev/null 2>&1
 sleep 2
+# A synced clock snaps back to network time within seconds, so the device stops
+# trusting the network before its time is moved.
+adb shell settings put global auto_time 0 >/dev/null 2>&1
+adb shell settings put global auto_time_zone 0 >/dev/null 2>&1
 adb shell date 120912312026.00 >/dev/null 2>&1
-sleep 20
+# The alarm is what opens the lock; the capture waits for it rather than for a
+# fixed number of seconds, so a slow runner cannot photograph a black screen.
+for _ in $(seq 1 30); do
+  if adb shell dumpsys activity activities 2>/dev/null | grep -q "mResumedActivity.*LockActivity"; then break; fi
+  sleep 2
+done
+adb shell input keyevent 224 >/dev/null 2>&1
+sleep 3
 shot 10-lock-prayer
 
 ls -l "$OUT"
