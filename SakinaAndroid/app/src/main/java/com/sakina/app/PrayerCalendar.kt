@@ -5,34 +5,48 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
 
-/** Stores 731 dates locally and rebuilds when the local Cairo date changes. */
+/** Stores 731 dates locally and rebuilds when the day, the place or the method changes. */
 object PrayerCalendar {
     private const val PREFS = "sakina_calendar"
     private const val DATA = "times_json"
     private const val START = "start_date"
+    private const val SIGNATURE = "signature"
     const val DAYS = 731
 
-    @Synchronized fun ensure(context: Context) {
+    private fun signature(place: PrayerSettings.Current): String =
+        "${place.latitude},${place.longitude},${place.method.name}"
+
+    @Synchronized
+    fun ensure(context: Context) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val today = LocalDate.now(PrayerCalculator.zone)
-        val savedStart = prefs.getString(START, null)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        val place = PrayerSettings.read(context)
         val saved = prefs.getString(DATA, null)
-        if (savedStart == today && !saved.isNullOrBlank()) return
+        val upToDate = prefs.getString(START, null) == today.toString() &&
+            prefs.getString(SIGNATURE, null) == signature(place) &&
+            !saved.isNullOrBlank()
+        if (upToDate) return
+
         val array = JSONArray()
         repeat(DAYS) { index ->
             val date = today.plusDays(index.toLong())
-            val t = PrayerCalculator.forDate(date)
+            val t = PrayerCalculator.forDate(date, place.latitude, place.longitude, place.method)
             array.put(JSONObject().apply {
                 put("date", date.toString())
                 put("fajr", t.fajr); put("sunrise", t.sunrise); put("dhuhr", t.dhuhr)
                 put("asr", t.asr); put("maghrib", t.maghrib); put("isha", t.isha)
             })
         }
-        prefs.edit().putString(START, today.toString()).putString(DATA, array.toString()).apply()
+        prefs.edit()
+            .putString(START, today.toString())
+            .putString(SIGNATURE, signature(place))
+            .putString(DATA, array.toString())
+            .apply()
     }
 
     fun get(context: Context, date: LocalDate): PrayerCalculator.Times {
         ensure(context)
+        val place = PrayerSettings.read(context)
         val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(DATA, null)
         if (raw != null) {
             val array = JSONArray(raw)
@@ -44,6 +58,6 @@ object PrayerCalendar {
                 )
             }
         }
-        return PrayerCalculator.forDate(date)
+        return PrayerCalculator.forDate(date, place.latitude, place.longitude, place.method)
     }
 }

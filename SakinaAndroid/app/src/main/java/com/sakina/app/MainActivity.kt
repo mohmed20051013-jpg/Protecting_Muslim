@@ -1,5 +1,6 @@
 package com.sakina.app
 
+import android.Manifest
 import android.app.Activity
 import android.app.AlarmManager
 import android.app.admin.DevicePolicyManager
@@ -12,7 +13,9 @@ import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -38,6 +41,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -178,7 +182,7 @@ private fun HomeScreen(activity: MainActivity, onAdhkar: () -> Unit, onSettings:
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        HeaderCard()
+        HeaderCard(PrayerSettings.read(activity).label)
         NextWindowCard(next, now)
 
         Surface(
@@ -231,7 +235,7 @@ private fun HomeScreen(activity: MainActivity, onAdhkar: () -> Unit, onSettings:
 }
 
 @Composable
-private fun HeaderCard() {
+private fun HeaderCard(place: String) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -252,7 +256,7 @@ private fun HeaderCard() {
             }
         }
         Spacer(Modifier.height(16.dp))
-        Text("المنصورة · مصر", color = CreamSoft, fontSize = 13.sp)
+        Text(place, color = CreamSoft, fontSize = 13.sp)
         Text("مواقيت محسوبة على الجهاز دون إنترنت", color = Mist, fontSize = 11.sp)
     }
 }
@@ -574,6 +578,80 @@ private fun SettingsScreen(activity: MainActivity, onBack: () -> Unit) {
                     modifier = Modifier.fillMaxWidth()
                 ) { Text("السماح بالعمل دون قيود البطارية") }
             }
+        }
+
+        Block {
+            val place = PrayerSettings.read(activity)
+            Text("الموقع وطريقة الحساب", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            Text(
+                place.label + " · " + String.format(Locale.US, "%.2f", place.latitude) + ", " +
+                    String.format(Locale.US, "%.2f", place.longitude),
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            val locationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+                if (granted) {
+                    val fix = PrayerSettings.lastKnown(activity)
+                    if (fix == null) {
+                        status = "لم يصل موقع بعد. افتح التطبيق في مكان مكشوف وأعد المحاولة."
+                    } else {
+                        PrayerSettings.saveLocation(activity, fix.first, fix.second, "موقعي الحالي")
+                        PrayerCalendar.ensure(activity)
+                        Scheduler.scheduleAll(activity)
+                        refresh++
+                        status = "تم تحديث الموقع وإعادة حساب المواقيت."
+                    }
+                } else {
+                    status = "بدون إذن الموقع يبقى الحساب على المنصورة."
+                }
+            }
+            OutlinedButton(
+                onClick = { locationLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION) },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("استخدم موقعي") }
+            OutlinedButton(
+                onClick = {
+                    PrayerSettings.saveLocation(
+                        activity, PrayerCalculator.LATITUDE, PrayerCalculator.LONGITUDE, PrayerSettings.DEFAULT_LABEL
+                    )
+                    PrayerCalendar.ensure(activity)
+                    Scheduler.scheduleAll(activity)
+                    refresh++
+                    status = "رجعنا إلى حساب المنصورة."
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("رجوع إلى المنصورة") }
+            PrayerCalculator.Method.entries.forEach { method ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            PrayerSettings.saveMethod(activity, method)
+                            PrayerCalendar.ensure(activity)
+                            Scheduler.scheduleAll(activity)
+                            refresh++
+                            status = "طريقة الحساب: " + method.arabic
+                        }
+                ) {
+                    RadioButton(
+                        selected = place.method == method,
+                        onClick = {
+                            PrayerSettings.saveMethod(activity, method)
+                            PrayerCalendar.ensure(activity)
+                            Scheduler.scheduleAll(activity)
+                            refresh++
+                            status = "طريقة الحساب: " + method.arabic
+                        }
+                    )
+                    Text(method.arabic, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
+                }
+            }
+            Text(
+                "الأوقات تُحسب على الجهاز بتوقيت القاهرة. لو غيّرت الموقع خارج مصر، غيّر المنطقة الزمنية للهاتف أيضاً.",
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
 
         Block {
