@@ -182,7 +182,18 @@ class LockActivity : ComponentActivity() {
                             @Suppress("DEPRECATION")
                             window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED)
                         }
-                        allowLeaveUntil = System.currentTimeMillis() + 2 * 60_000L
+                        val passUntil = System.currentTimeMillis() + 2 * 60_000L
+                        allowLeaveUntil = passUntil
+                        // Stored too: a rebuilt screen must not pull the lock back
+                        // over the dialer it just handed the call to.
+                        getSharedPreferences("sakina", MODE_PRIVATE).edit()
+                            .putLong("leave_until", passUntil).apply()
+                        // The dialer is an ordinary app and cannot show over the
+                        // keyguard, so the keyguard is asked to step aside first.
+                        runCatching {
+                            (getSystemService(Context.KEYGUARD_SERVICE) as android.app.KeyguardManager)
+                                .requestDismissKeyguard(this@LockActivity, null)
+                        }
                         val dial = Intent(Intent.ACTION_DIAL)
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
                         // Leaving lock task and dropping the show-when-locked flag both
@@ -271,6 +282,7 @@ class LockActivity : ComponentActivity() {
         val until = getSharedPreferences("sakina", MODE_PRIVATE).getLong("lock_until", 0L)
         if (until <= System.currentTimeMillis()) return
         if (System.currentTimeMillis() < allowLeaveUntil) return
+        if (System.currentTimeMillis() < leaveUntilFromStore()) return
         if (System.currentTimeMillis() < pinGraceUntil) return
         handler.removeCallbacks(returnToLock)
         handler.postDelayed(returnToLock, 350L)
@@ -281,6 +293,7 @@ class LockActivity : ComponentActivity() {
         val prefs = getSharedPreferences("sakina", MODE_PRIVATE)
         if (prefs.getLong("lock_until", 0L) <= System.currentTimeMillis()) return@Runnable
         if (System.currentTimeMillis() < allowLeaveUntil) return@Runnable
+        if (System.currentTimeMillis() < leaveUntilFromStore()) return@Runnable
         if (System.currentTimeMillis() < pinGraceUntil) return@Runnable
         startActivity(
             Intent(this, LockActivity::class.java)
@@ -292,6 +305,10 @@ class LockActivity : ComponentActivity() {
                 .putExtra("night", prefs.getBoolean("lock_is_night", false))
         )
     }
+
+    /** The emergency pass as any instance of this screen sees it. */
+    private fun leaveUntilFromStore(): Long =
+        getSharedPreferences("sakina", MODE_PRIVATE).getLong("leave_until", 0L)
 
     private fun hideSystemBars() {
         val controller = WindowCompat.getInsetsController(window, window.decorView)

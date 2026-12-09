@@ -1,0 +1,111 @@
+package com.sakina.app
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.os.IBinder
+import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+
+/**
+ * Android 14 and later can refuse exact alarms, and an inexact alarm is only a
+ * promise to try: the system may hold it back for a quarter of an hour, which
+ * for a prayer window is the whole prayer. While the permission is refused this
+ * service stays in the foreground and counts the minutes itself, so the lock
+ * still starts on time. It shuts itself down the moment exact alarms are allowed
+ * again, and it never runs when there is nothing to wait for.
+ */
+class WatchService : Service() {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL, "حارس المواعيد", NotificationManager.IMPORTANCE_MIN).apply {
+                description = "يبقي سكينة مستيقظة حتى تبدأ نافذة الصلاة"
+                setShowBadge(false)
+            }
+        )
+        startForeground(
+            NOTIFICATION_ID,
+            NotificationCompat.Builder(this, CHANNEL)
+                .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
+                .setContentTitle("سكينة تحرس المواعيد")
+                .setContentText("الحماية تبدأ في وقتها حتى لو رفض الهاتف المنبهات الدقيقة")
+                .setOngoing(true)
+                .setSilent(true)
+                .setPriority(NotificationCompat.PRIORITY_MIN)
+                .setContentIntent(
+                    PendingIntent.getActivity(
+                        this, 0, Intent(this, MainActivity::class.java),
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    )
+                )
+                .build()
+        )
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (Scheduler.exactAlarmsAllowed(this) || !SecretKey.hasKey(this)) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        scope.launch {
+            while (isActive) {
+                val next = Scheduler.nextWindow(this@WatchService)
+                if (next == null) {
+                    delay(10 * 60_000L)
+                    continue
+                }
+                val wait = next.start - System.currentTimeMillis()
+                if (wait > 0L) delay(wait)
+                if (!Scheduler.exactAlarmsAllowed(this@WatchService)) {
+                    sendBroadcast(
+                        Intent(this@WatchService, AlarmReceiver::class.java)
+                            .setAction(next.action)
+                            .putExtra("lock_until", next.end)
+                            .putExtra("title", next.title)
+                    )
+                }
+                // The window it just opened is the next thing to watch for, so
+                // the loop moves on rather than firing twice.
+                delay(90_000L)
+            }
+        }
+        return START_STICKY
+    }
+
+    override fun onDestroy() {
+        scope.cancel()
+        super.onDestroy()
+    }
+
+    companion object {
+        private const val CHANNEL = "sakina_watch"
+        private const val NOTIFICATION_ID = 7401
+
+        fun start(context: Context) {
+            runCatching {
+                ContextCompat.startForegroundService(context, Intent(context, WatchService::class.java))
+            }
+        }
+
+        fun stop(context: Context) {
+            runCatching { context.stopService(Intent(context, WatchService::class.java)) }
+        }
+    }
+}

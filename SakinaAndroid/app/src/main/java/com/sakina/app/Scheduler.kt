@@ -89,6 +89,73 @@ object Scheduler {
 
         val activeUntil = prefs.getLong("lock_until", 0L)
         if (activeUntil > System.currentTimeMillis()) scheduleUnlock(context, activeUntil)
+
+        // With exact alarms refused the inexact ones can be held back for a
+        // quarter of an hour, so the app counts the minutes itself instead.
+        if (exactAlarmsAllowed(context)) WatchService.stop(context) else WatchService.start(context)
+    }
+
+    /** Whether this phone lets the app set an alarm that fires to the minute. */
+    fun exactAlarmsAllowed(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < 31) return true
+        val manager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        return manager.canScheduleExactAlarms()
+    }
+
+    data class Window(val start: Long, val end: Long, val title: String, val action: String)
+
+    /**
+     * The next moment the lock is due to start, whether that is a prayer or the
+     * night session. The watch service counts down to it when the phone refuses
+     * exact alarms, so it needs the same answer the alarms would have used.
+     */
+    fun nextWindow(context: Context): Window? {
+        PrayerCalendar.ensure(context)
+        val prefs = context.getSharedPreferences("sakina", Context.MODE_PRIVATE)
+        val prayerEnabled = prefs.getBoolean("prayer_enabled", true)
+        val nightEnabled = prefs.getBoolean("night_enabled", true)
+        val now = System.currentTimeMillis()
+        val before = prefs.getInt("before_adhan", ScheduleRules.DEFAULT_BEFORE_ADHAN_MIN)
+        val iqama = prefs.getInt("iqama_delay", ScheduleRules.DEFAULT_IQAMA_DELAY_MIN)
+        val duration = prefs.getInt("prayer_duration", ScheduleRules.DEFAULT_PRAYER_DURATION_MIN)
+        val after = prefs.getInt("after_prayer", ScheduleRules.DEFAULT_AFTER_PRAYER_MIN)
+        val names = listOf("الفجر", "الظهر", "العصر", "المغرب", "العشاء")
+        val today = LocalDate.now(PrayerCalculator.zone)
+        var best: Window? = null
+        fun consider(candidate: Window) {
+            if (candidate.start <= now) return
+            val current = best
+            if (current == null || candidate.start < current.start) best = candidate
+        }
+        for (dayOffset in 0..2) {
+            val date = today.plusDays(dayOffset.toLong())
+            if (prayerEnabled) {
+                val times = PrayerCalendar.get(context, date)
+                val minutes = listOf(times.fajr, times.dhuhr, times.asr, times.maghrib, times.isha)
+                minutes.forEachIndexed { index, minute ->
+                    val adhan = EgyptTime.epoch(context, date, minute)
+                    consider(
+                        Window(
+                            ScheduleRules.prayerStart(adhan, before),
+                            ScheduleRules.prayerEnd(adhan, iqama, duration, after),
+                            "صلاة " + names[index],
+                            ACTION_LOCK
+                        )
+                    )
+                }
+            }
+            if (nightEnabled) {
+                consider(
+                    Window(
+                        EgyptTime.epoch(context, date, 23 * 60 + 10),
+                        EgyptTime.epoch(context, date.plusDays(1), 11 * 60 + 59),
+                        "المجاهدة الليلية",
+                        ACTION_NIGHT_LOCK
+                    )
+                )
+            }
+        }
+        return best
     }
 
     /**
