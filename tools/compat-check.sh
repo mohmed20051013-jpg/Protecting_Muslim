@@ -146,6 +146,17 @@ if [ "$CLOCK_OK" = 1 ]; then
     ok "1 exact alarm allowed: the lock screen opened by itself at the Asr time, screen was off"
   else
     bad "1 exact alarm allowed: expected LockActivity on top, got: $TOP"
+    {
+      echo "== alarms"
+      adb shell dumpsys alarm 2>/dev/null | grep -i -B1 -A3 "com.sakina.app" | head -30
+      echo "== notifications"
+      adb shell dumpsys notification --noredact 2>/dev/null | grep -i -B2 -A8 "com.sakina.app" | head -60
+      echo "== activities"
+      adb shell dumpsys activity activities 2>/dev/null | grep -i "sakina" | head -10
+      echo "== power"
+      adb shell dumpsys power 2>/dev/null | grep -i -E "mWakefulness=|Display Power" | head -5
+    } >> "$OUT/diagnostics.txt" 2>&1
+    say "diagnostics appended to $OUT/diagnostics.txt"
   fi
 else
   say "SKIP 1 exact alarm allowed: the clock could not be moved on this image"
