@@ -237,13 +237,9 @@ internal fun ReadinessScreen(activity: Activity, onClose: () -> Unit) {
         }
 
         items.forEach { item ->
-            Surface(
-                color = MaterialTheme.colorScheme.surface,
-                shape = RoundedCornerShape(22.dp),
-                tonalElevation = 2.dp,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            val accent = accentFor(item.key)
+            GlassCard(Modifier.fillMaxWidth(), accent = accent, shape = RoundedCornerShape(22.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text(
@@ -262,8 +258,8 @@ internal fun ReadinessScreen(activity: Activity, onClose: () -> Unit) {
                         Surface(
                             color = when {
                                 item.unverifiable -> MaterialTheme.colorScheme.surfaceVariant
-                                item.done -> Leaf
-                                else -> WarmAmber
+                                item.done -> accent.copy(alpha = 0.30f)
+                                else -> accent
                             },
                             shape = RoundedCornerShape(50)
                         ) {
@@ -277,14 +273,14 @@ internal fun ReadinessScreen(activity: Activity, onClose: () -> Unit) {
                                 fontWeight = FontWeight.Bold,
                                 color = when {
                                     item.unverifiable -> MaterialTheme.colorScheme.onSurfaceVariant
-                                    item.done -> Color.White
-                                    else -> Color.White
+                                    item.done -> accent
+                                    else -> Color(0xFF0A0D1E)
                                 },
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                             )
                         }
                     }
-                    GuideIllustration(done = item.done)
+                    GuideIllustration(done = item.done, accent = accent)
                     Surface(
                         color = if (item.done) MaterialTheme.colorScheme.surfaceVariant
                         else MaterialTheme.colorScheme.primary,
@@ -337,11 +333,21 @@ internal fun ReadinessScreen(activity: Activity, onClose: () -> Unit) {
     }
 }
 
+/** Each readiness item has its own colour, so the screen is a set of coloured cards. */
+private fun accentFor(key: String): Color = when (key) {
+    "key" -> Accent.settings
+    "notifications" -> Accent.adhkar
+    "exact" -> Accent.dua
+    "fullscreen" -> Accent.qibla
+    "battery" -> Accent.prayer
+    else -> Accent.commit
+}
+
 /** A tiny drawing of a phone with the switch the user is about to flip. */
 @Composable
-private fun GuideIllustration(done: Boolean) {
-    val frame = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
-    val on = if (done) Leaf else MaterialTheme.colorScheme.secondary
+private fun GuideIllustration(done: Boolean, accent: Color = Accent.adhkar) {
+    val frame = accent.copy(alpha = 0.55f)
+    val on = if (done) accent else accent.copy(alpha = 0.85f)
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(width = 96.dp, height = 58.dp)) {
             val stroke = 2.5f
