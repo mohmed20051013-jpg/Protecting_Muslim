@@ -72,6 +72,8 @@ tap_bar "الأذكار" && shot 03-adhkar-light
 tap_bar "الالتزام" && shot 04-commit-light
 tap_bar "الإعدادات" && shot 05-settings-light
 tap_bar "نيل" && sleep 2 && shot 05b-theme-nile
+tap_bar "فاتح" && sleep 2 && shot 05c-light-mode
+tap_bar "داكن" && sleep 2
 
 adb shell cmd uimode night yes >/dev/null 2>&1
 adb shell am force-stop "$PKG" >/dev/null 2>&1
