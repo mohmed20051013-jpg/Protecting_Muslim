@@ -441,7 +441,8 @@ setclock 120912312026.00   # now inside the Asr window
 # What Android sends once the owner has unlocked the phone: the app can read its
 # own settings again and has to put the lock back by itself. The debug build
 # carries a receiver for exactly this, so the path is tested, not assumed.
-adb shell am broadcast -a com.sakina.app.REARM -n $PKG/.RearmReceiver >/dev/null 2>&1
+say "  rearm receiver in the apk: $(adb shell dumpsys package $PKG 2>/dev/null | grep -c RearmReceiver | tr -d '\r')"
+say "  rearm said: $(adb shell am broadcast --user 0 -a com.sakina.app.REARM -n $PKG/.RearmReceiver 2>&1 | tr -d '\r' | tr '\n' '|')"
 for _ in $(seq 1 30); do
   if screentop | grep -q "LockActivity"; then break; fi
   sleep 2
