@@ -10,10 +10,26 @@ OUT=shots
 mkdir -p "$OUT"
 
 shot() { adb exec-out screencap -p > "$OUT/$1.png" 2>/dev/null; echo "shot $1"; }
+# Waits until the app is resumed and its window has focus, so a capture can
+# never be the splash screen.
+settle() {
+  local i
+  for i in $(seq 1 20); do
+    if adb shell dumpsys activity activities 2>/dev/null | grep -q "mResumedActivity.*$PKG"; then
+      if adb shell dumpsys window 2>/dev/null | grep -q "mCurrentFocus.*$PKG"; then
+        sleep 3
+        return 0
+      fi
+    fi
+    sleep 2
+  done
+  sleep 3
+}
+
 open_screen() { # $1 name, $2 screen, $3 theme, extra flags...
   local name="$1" screen="$2" theme="$3"; shift 3
-  adb shell am start -S -n "$PKG/.MainActivity" --es screen "$screen" --es theme "$theme" --ez onboarded true "$@" >/dev/null 2>&1
-  sleep 6
+  adb shell am start -S -n "$PKG/.MainActivity" --es screen "$screen" --es theme "$theme" --ez onboarded true --es setup_key 4711 "$@" >/dev/null 2>&1
+  settle
   shot "$name"
 }
 
@@ -31,10 +47,10 @@ adb shell settings put secure immersive_mode_confirmations confirmed >/dev/null 
 adb shell cmd uimode night yes >/dev/null 2>&1
 adb shell am force-stop "$PKG" >/dev/null 2>&1
 adb shell am start -n "$PKG/.MainActivity" --es setup_key 4711 >/dev/null 2>&1
-sleep 10
+settle
 shot 00-onboarding
 adb shell am start -S -n "$PKG/.MainActivity" --ez skip_intro true --es setup_key 4711 >/dev/null 2>&1
-sleep 6
+settle
 shot 00b-readiness
 
 # Dark is the default look: every screen on its own.
@@ -52,7 +68,7 @@ open_screen 08-prayer-light prayer light
 # The lock opens the way a real phone opens it: the app's own prayer alarm.
 adb shell am force-stop "$PKG" >/dev/null 2>&1
 adb shell am start -n "$PKG/.MainActivity" --ez onboarded true --es setup_key 4711 >/dev/null 2>&1
-sleep 8
+settle
 adb shell input keyevent 26 >/dev/null 2>&1
 sleep 2
 adb shell date 120912312026.00 >/dev/null 2>&1
