@@ -74,6 +74,8 @@ clear_dialogs() {
 say "Sakina compatibility run"
 say "device: $(adb shell getprop ro.build.version.release 2>/dev/null | tr -d '\r') (API $(adb shell getprop ro.build.version.sdk 2>/dev/null | tr -d '\r'))"
 say "size:   $(adb shell wm size 2>/dev/null | tr -d '\r')"
+SDK=$(adb shell getprop ro.build.version.sdk 2>/dev/null | tr -d '\r')
+say ""
 say ""
 
 adb wait-for-device
@@ -150,7 +152,11 @@ else
 fi
 shot 03-after-release
 
-# ---------- 4. exact alarms denied ----------
+# ---------- 4. exact alarms denied (Android 12 and later) ----------
+if [ "${SDK:-99}" -lt 31 ]; then
+  say "SKIP 4 exact alarm denied: this version has no exact-alarm permission to deny"
+fi
+if [ "${SDK:-99}" -ge 31 ]; then
 # Revoke the permission itself as well as the app op, so canScheduleExactAlarms()
 # really reports false the way it does on a fresh Android 14 install.
 adb shell pm revoke $PKG android.permission.SCHEDULE_EXACT_ALARM >/dev/null 2>&1
@@ -175,8 +181,10 @@ else
   bad "4 exact alarm denied: the lock never opened within 120 s"
 fi
 shot 04-inexact-fallback
+fi
 
-# ---------- 5. full-screen intent denied, screen off: notification instead ----------
+# ---------- 5. full-screen intent denied, screen off: notification instead (Android 14 and later) ----------
+if [ "${SDK:-99}" -ge 34 ]; then
 setclock 120915302026.00   # past the Maghrib end (15:24 UTC)
 sleep 20
 adb shell appops set $PKG USE_FULL_SCREEN_INTENT deny >/dev/null 2>&1
@@ -199,6 +207,9 @@ else
   bad "5 full-screen denied: no notification found either"
 fi
 shot 05-fullscreen-denied
+else
+  say "SKIP 5 full-screen denied: this version has no full-screen-intent permission to deny"
+fi
 adb shell input keyevent 224 >/dev/null 2>&1   # wake the screen for the next checks
 sleep 2
 

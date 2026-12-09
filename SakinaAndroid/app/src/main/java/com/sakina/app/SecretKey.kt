@@ -15,6 +15,9 @@ object SecretKey {
     private const val KEY_HASH = "exit_key_hash"
     private const val KEY_SALT = "exit_key_salt"
     private const val LEGACY_PIN = "exit_pin"
+    private const val KEY_ALGO = "exit_key_algo"
+    private const val SHA256 = "PBKDF2WithHmacSHA256"
+    private const val SHA1 = "PBKDF2WithHmacSHA1"
     const val INITIAL_KEY = "2580"
     private const val ITERATIONS = 120_000
     private const val LENGTH_BITS = 256
@@ -30,7 +33,8 @@ object SecretKey {
         val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putString(KEY_SALT, salt.toHex())
-            .putString(KEY_HASH, derive(key, salt).toHex())
+            .putString(KEY_ALGO, pickAlgo())
+            .putString(KEY_HASH, derive(key, salt, pickAlgo()).toHex())
             .remove(LEGACY_PIN)
             .apply()
     }
@@ -47,13 +51,22 @@ object SecretKey {
             return true
         }
         val expected = hash.toByteArray(Charsets.UTF_8)
-        val actual = derive(key, salt.fromHex()).toHex().toByteArray(Charsets.UTF_8)
+        val algo = prefs.getString(KEY_ALGO, SHA256) ?: SHA256
+        val actual = derive(key, salt.fromHex(), algo).toHex().toByteArray(Charsets.UTF_8)
         return MessageDigest.isEqual(expected, actual)
     }
 
-    private fun derive(key: String, salt: ByteArray): ByteArray {
+    /** Android 5 and 6 have no PBKDF2WithHmacSHA256, so they use the SHA-1 variant. */
+    private fun pickAlgo(): String = try {
+        SecretKeyFactory.getInstance(SHA256)
+        SHA256
+    } catch (_: Exception) {
+        SHA1
+    }
+
+    private fun derive(key: String, salt: ByteArray, algo: String): ByteArray {
         val spec = PBEKeySpec(key.toCharArray(), salt, ITERATIONS, LENGTH_BITS)
-        return SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
+        return SecretKeyFactory.getInstance(algo).generateSecret(spec).encoded
     }
 
     private fun ByteArray.toHex(): String = buildString(size * 2) {
