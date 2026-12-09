@@ -386,6 +386,16 @@ private fun dayPrayers(times: PrayerCalculator.Times): List<PrayerEntry> = listO
     PrayerEntry("العشاء", times.isha)
 )
 
+/** The icon each prayer carries, drawn for this app and never plain white. */
+private fun prayerIcon(name: String): Int = when (name) {
+    "الفجر" -> R.drawable.ic_prayer_fajr
+    "الشروق" -> R.drawable.ic_prayer_sunrise
+    "الظهر" -> R.drawable.ic_prayer_dhuhr
+    "العصر" -> R.drawable.ic_prayer_asr
+    "المغرب" -> R.drawable.ic_prayer_maghrib
+    else -> R.drawable.ic_prayer_isha
+}
+
 private fun minuteOfDay(now: Long): Int {
     val time = Instant.ofEpochMilli(now).atZone(PrayerCalculator.zone).toLocalTime()
     return time.hour * 60 + time.minute
@@ -803,6 +813,11 @@ private fun PrayerStrip(times: PrayerCalculator.Times, nowMinute: Int, onOpen: (
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
+                        Image(
+                            painter = painterResource(prayerIcon(entry.name)),
+                            contentDescription = null,
+                            modifier = Modifier.size(if (active) 26.dp else 22.dp)
+                        )
                         Text(
                             entry.name,
                             fontSize = 10.sp,
@@ -1030,17 +1045,10 @@ private fun PrayerScreen(activity: MainActivity) {
                             .padding(horizontal = 10.dp, vertical = 11.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(
-                            Modifier
-                                .size(if (active) 11.dp else 8.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    when {
-                                        active -> Gold
-                                        entry.sunrise -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
-                                        else -> MaterialTheme.colorScheme.primary.copy(alpha = 0.75f)
-                                    }
-                                )
+                        Image(
+                            painter = painterResource(prayerIcon(entry.name)),
+                            contentDescription = null,
+                            modifier = Modifier.size(if (active) 30.dp else 26.dp)
                         )
                         Spacer(Modifier.width(12.dp))
                         Text(
