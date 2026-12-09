@@ -640,72 +640,56 @@ private fun DuaOfDayCard() {
 
 @Composable
 private fun NextWindowCard(window: SchedulePlan.Window?, now: Long) {
-    Surface(
-        color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(26.dp),
-        tonalElevation = 2.dp,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+    val running = window?.isRunning(now) == true
+    val span = if (window == null) 1L else (window.endAt - window.startAt).coerceAtLeast(1L)
+    val done = if (window == null || !running) 0f else ((now - window.startAt).toFloat() / span.toFloat()).coerceIn(0f, 1f)
+    GlassCard(Modifier.fillMaxWidth(), accent = Accent.prayer) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
                     "الحماية القادمة",
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.secondary,
-                    modifier = Modifier.weight(1f)
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = GoldBright
                 )
-                if (window != null) {
-                    val running = window.isRunning(now)
-                    Surface(
-                        color = if (running) Gold.copy(alpha = 0.18f) else MaterialTheme.colorScheme.surfaceVariant,
-                        shape = RoundedCornerShape(50)
-                    ) {
-                        Text(
-                            if (running) "جارية الآن" else "لم تبدأ",
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (running) WarmAmber else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                        )
-                    }
-                }
-            }
-            if (window == null) {
                 Text(
-                    "لا توجد فترة حماية مجدولة. فعّلها من الإعدادات.",
-                    fontSize = 14.sp,
+                    window?.label ?: "لا فترة مجدولة",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-            } else {
-                Text(
-                    window.label,
-                    fontSize = 19.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                val running = window.isRunning(now)
-                val span = (window.endAt - window.startAt).coerceAtLeast(1L)
-                val done = if (running) ((now - window.startAt).toFloat() / span.toFloat()).coerceIn(0f, 1f) else 0f
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    CountdownRing(
-                        progress = done,
-                        running = running,
-                        text = shortSpan(if (running) window.endAt - now else window.startAt - now)
+                if (window != null) {
+                    Text(
+                        clockOf(window.startAt) + " — " + clockOf(window.endAt),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                }
+                Text(
+                    when {
+                        window == null -> "فعّل الفترات من الإعدادات"
+                        running -> "جارية الآن"
+                        else -> "لم تبدأ بعد"
+                    },
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            if (window != null) {
+                Spacer(Modifier.width(10.dp))
+                HeroRing(done, GoldBright, diameter = 100.dp, stroke = 9f) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
-                            if (running) "يتبقى حتى نهاية الحماية" else "تبدأ الحماية بعد",
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            clockOf(window.startAt) + " — " + clockOf(window.endAt),
-                            fontSize = 15.sp,
+                            shortSpan(if (running) window.endAt - now else window.startAt - now),
+                            fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            if (running) "متبقي" else "قادم",
+                            fontSize = 9.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
