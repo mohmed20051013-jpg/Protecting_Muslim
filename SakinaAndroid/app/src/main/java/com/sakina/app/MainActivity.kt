@@ -484,7 +484,7 @@ private fun HomeScreen(
             item {
                 RailCard(
                     Icons.Rounded.MenuBook, "دعاء اليوم", dua.title,
-                    "حصن المسلم", gold, onAdhkar
+                    "حصن المسلم", Accent.dua, onAdhkar
                 )
             }
             item {
@@ -871,8 +871,14 @@ private fun PrayerHero(times: PrayerCalculator.Times, now: Long, place: String) 
     val context = LocalContext.current
     val entries = dayPrayers(times).filter { !it.sunrise }
     val nowMinute = minuteOfDay(now)
-    val nextEntry = entries.firstOrNull { it.minute > nowMinute } ?: entries.first()
-    val nextAt = EgyptTime.epoch(context, LocalDate.now(PrayerCalculator.zone), nextEntry.minute)
+    val today = LocalDate.now(PrayerCalculator.zone)
+    val later = entries.firstOrNull { it.minute > nowMinute }
+    val nextEntry = later ?: entries.first()
+    val nextAt = EgyptTime.epoch(
+        context,
+        if (later == null) today.plusDays(1) else today,
+        nextEntry.minute
+    )
     val until = (nextAt - now).coerceAtLeast(0L)
     val progress = (1f - until.toFloat() / (6f * 60f * 60_000f)).coerceIn(0f, 1f)
     GlassCard(Modifier.fillMaxWidth(), accent = Accent.prayer) {
@@ -1361,7 +1367,6 @@ private fun CommitScreen(activity: MainActivity) {
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         SectionHero(Icons.Rounded.EmojiEvents, "الالتزام", "كل يوم حماية يُحتسب لك", Accent.commit, "$streak")
-        ScreenTitle("الالتزام", "كل يوم تُكمل فيه فترة الحماية يُحتسب لك")
 
         Surface(
             color = Forest,
@@ -1532,7 +1537,6 @@ private fun SettingsScreen(activity: MainActivity) {
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         SectionHero(Icons.Rounded.Settings, "الإعدادات", "الحماية، المفتاح، وصلاحيات النظام", Accent.settings)
-        ScreenTitle("الإعدادات", "الحماية، المفتاح، وصلاحيات النظام")
 
         var showReady by remember { mutableStateOf(false) }
         if (showReady) {
