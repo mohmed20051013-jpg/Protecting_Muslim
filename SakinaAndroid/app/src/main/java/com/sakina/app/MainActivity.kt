@@ -267,6 +267,16 @@ private fun FaintPattern(accent: Color) {
     }
 }
 
+/** Each tab carries its own colour into the bar, so the icons are never white. */
+private fun accentOf(screen: Screen): Color = when (screen) {
+    Screen.HOME -> Accent.prayer
+    Screen.PRAYER -> Accent.qibla
+    Screen.QIBLA -> Accent.dua
+    Screen.ADHKAR -> Accent.adhkar
+    Screen.COMMIT -> Accent.commit
+    Screen.SETTINGS -> Accent.settings
+}
+
 @Composable
 private fun SakinaBottomBar(current: Screen, onSelect: (Screen) -> Unit) {
     val view = LocalView.current
@@ -298,14 +308,15 @@ private fun SakinaBottomBar(current: Screen, onSelect: (Screen) -> Unit) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
+                    val accent = accentOf(item)
                     Surface(
-                        color = if (selected) Gold.copy(alpha = 0.16f) else Color.Transparent,
+                        color = if (selected) accent.copy(alpha = 0.22f) else Color.Transparent,
                         shape = RoundedCornerShape(14.dp)
                     ) {
                         androidx.compose.material3.Icon(
                             item.icon,
                             contentDescription = item.title,
-                            tint = if (selected) Gold else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f + 0.45f * tint),
+                            tint = accent.copy(alpha = 0.62f + 0.38f * tint),
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp).size(22.dp)
                         )
                     }
@@ -313,8 +324,7 @@ private fun SakinaBottomBar(current: Screen, onSelect: (Screen) -> Unit) {
                         item.title,
                         fontSize = 10.sp,
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                        color = if (selected) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onSurfaceVariant
+                        color = if (selected) accent else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }

@@ -68,10 +68,11 @@ object ThemeStore {
 
 fun brandFor(theme: AppTheme, dark: Boolean): Brand = when (theme) {
     AppTheme.SAKINA -> if (dark) Brand(
-        deep = Color(0xFF173D32), deeper = Color(0xFF0F2A22), accent = Color(0xFFC9A85C),
-        accentBright = Color(0xFFD8BD76), soft = Color(0xFFF1ECDF), muted = Color(0xFFC9D6CC),
-        leaf = Color(0xFF7FA98C), amber = Color(0xFFD8A24A), paper = Color(0xFF0F2A22),
-        panel = Color(0xFF1E4A3D)
+        // A modern night: indigo depth, teal light, violet second light.
+        deep = Color(0xFF1B2158), deeper = Color(0xFF090C1E), accent = Color(0xFF35C4B5),
+        accentBright = Color(0xFF5AE3D3), soft = Color(0xFFEEF2FF), muted = Color(0xFFA6B4DC),
+        leaf = Color(0xFF8A6BF0), amber = Color(0xFFFFB65C), paper = Color(0xFF090C1E),
+        panel = Color(0xFF232B62)
     ) else Brand(
         deep = Color(0xFF174638), deeper = Color(0xFF0F2A22), accent = Color(0xFF8A6A24),
         accentBright = Color(0xFF9A7628), soft = Color(0xFFF1ECDF), muted = Color(0xFFAFC7BA),
@@ -121,9 +122,9 @@ fun schemeFor(theme: AppTheme, dark: Boolean): ColorScheme {
     return if (dark) darkColorScheme(
         primary = brand.accentBright,
         onPrimary = brand.deeper,
-        secondary = brand.accent,
-        onSecondary = brand.deeper,
-        tertiary = brand.leaf,
+        secondary = brand.leaf,
+        onSecondary = brand.soft,
+        tertiary = Color(0xFFE86FA0),
         background = brand.deeper,
         onBackground = brand.soft,
         // Translucent so the page gradient shows through: glass cards, not slabs.

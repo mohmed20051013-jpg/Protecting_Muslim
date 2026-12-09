@@ -116,12 +116,13 @@ fun GlassCard(
         modifier
             .clip(shape)
             .background(
-                Brush.verticalGradient(
-                    listOf(
-                        MaterialTheme.colorScheme.surface,
-                        (accent?.copy(alpha = 0.16f) ?: MaterialTheme.colorScheme.surfaceVariant)
+                if (accent == null) {
+                    Brush.verticalGradient(listOf(MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.surfaceVariant))
+                } else {
+                    Brush.linearGradient(
+                        listOf(accent.copy(alpha = 0.34f), accent.copy(alpha = 0.12f), MaterialTheme.colorScheme.surface.copy(alpha = 0.85f))
                     )
-                )
+                }
             )
             .border(1.dp, edge.copy(alpha = 0.22f), shape)
             .padding(18.dp),
@@ -152,8 +153,8 @@ fun PressableCard(
             .scale(scale)
             .clip(shape)
             .background(
-                Brush.verticalGradient(
-                    listOf(accent.copy(alpha = 0.34f), accent.copy(alpha = 0.10f))
+                Brush.linearGradient(
+                    listOf(accent.copy(alpha = 0.52f), accent.copy(alpha = 0.22f), accent.copy(alpha = 0.06f))
                 )
             )
             .border(1.dp, accent.copy(alpha = 0.30f), shape)
