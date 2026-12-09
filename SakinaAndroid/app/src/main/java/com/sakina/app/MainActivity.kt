@@ -794,14 +794,14 @@ private fun PrayerScreen(activity: MainActivity) {
                         query = ""
                         PrayerSettings.saveLocation(activity, hit.latitude, hit.longitude, hit.label)
                         PrayerCalendar.ensure(activity)
-                        status = "حُفظ المكان: " + hit.label + ". جارٍ تنزيل المواقيت."
+                        status = "حُفظ المكان: " + hit.label + ". جارٍ تنزيل مواقيت السنة."
                         Thread {
                             val ok = PrayerTimesApi.refresh(activity)
                             activity.runOnUiThread {
                                 PrayerCalendar.ensure(activity)
                                 Scheduler.scheduleAll(activity)
                                 refresh++
-                                status = if (ok) "تم تنزيل مواقيت الشهر وحفظها على الهاتف."
+                                status = if (ok) "تم تنزيل مواقيت السنة وحفظها على الهاتف."
                                 else "تعذر التنزيل الآن، والحساب على الجهاز يعمل."
                             }
                         }.start()
@@ -833,14 +833,14 @@ private fun PrayerScreen(activity: MainActivity) {
             ) { Text("رجوع إلى المنصورة") }
             val online = PrayerTimesApi.cached(activity, LocalDate.now(PrayerCalculator.zone)) != null
             Text(
-                if (online) "المواقيت من الإنترنت ومحفوظة على الهاتف، فتعمل بدون شبكة."
+                if (online) "المواقيت منزّلة لسنة كاملة ومحفوظة على الهاتف، فتعمل بدون شبكة."
                 else "المواقيت محسوبة على الهاتف الآن، وتُستبدل بالمواقيت المنزّلة عند أول اتصال.",
                 fontSize = 11.sp,
                 color = if (online) Leaf else MaterialTheme.colorScheme.onSurfaceVariant
             )
             OutlinedButton(
                 onClick = {
-                    status = "جارٍ تنزيل مواقيت الشهر..."
+                    status = "جارٍ تنزيل مواقيت السنة..."
                     Thread {
                         val ok = PrayerTimesApi.refresh(activity)
                         activity.runOnUiThread {
@@ -853,7 +853,7 @@ private fun PrayerScreen(activity: MainActivity) {
                     }.start()
                 },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("تنزيل مواقيت الشهر الآن") }
+            ) { Text("تنزيل مواقيت السنة الآن") }
             Text(
                 "الخصوصية: عند التنزيل تُرسل إحداثيات مكانك إلى api.aladhan.com لجلب المواقيت، والبحث بالاسم يُرسل إلى خدمة تحديد المواقع في هاتفك. لا يُرسل شيء آخر، ويمكنك البقاء على الحساب داخل الهاتف دون أي اتصال.",
                 fontSize = 11.sp,
@@ -861,6 +861,51 @@ private fun PrayerScreen(activity: MainActivity) {
             )
             Text(
                 "الأوقات بتوقيت القاهرة. لو غيّرت الموقع خارج مصر، غيّر المنطقة الزمنية للهاتف أيضاً.",
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        Block {
+            var dstOn by remember { mutableStateOf(DstShift.isOn(activity)) }
+            val phoneDst = remember(refresh) { DstShift.phoneAlreadyApplies() }
+            Text(
+                "التوقيت الصيفي",
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        "تقديم المواقيت ساعة",
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        when {
+                            phoneDst && dstOn -> "هاتفك يطبّق التوقيت الصيفي بالفعل وهذا الخيار مفعّل، فالتعديل مضاعف. أوقفه."
+                            phoneDst -> "هاتفك يطبّق التوقيت الصيفي الآن، فلا تحتاج هذا الخيار."
+                            dstOn -> "مفعّل: المواقيت والتنبيهات متقدّمة ساعة."
+                            else -> "متوقف: المواقيت كما هي."
+                        },
+                        fontSize = 11.sp,
+                        color = if (phoneDst && dstOn) WarmAmber else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(
+                    checked = dstOn,
+                    onCheckedChange = {
+                        dstOn = it
+                        DstShift.set(activity, it)
+                        Scheduler.scheduleAll(activity)
+                        refresh++
+                        status = if (it) "تم تقديم المواقيت ساعة." else "عادت المواقيت كما هي."
+                    }
+                )
+            }
+            Text(
+                "مصر تعيد التوقيت الصيفي في أبريل وتنهيه في أكتوبر. الهواتف القديمة التي لا تعرف هذا التغيير تُبقي المواقيت خاطئة ساعة، وهذا الخيار يعالجها. لا تشغّله إذا كان هاتفك يطبّقه أصلاً.",
                 fontSize = 11.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

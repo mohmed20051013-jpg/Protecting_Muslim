@@ -18,8 +18,9 @@ import java.util.Locale
 object PrayerTimesApi {
     private const val PREFS = "sakina_api"
     private const val CACHE = "cache"
-    private const val ENDPOINT = "https://api.aladhan.com/v1/calendar/%d/%d"
-    private const val STALE_DAYS = 40L
+    private const val ENDPOINT = "https://api.aladhan.com/v1/calendar/%d"
+    private const val STALE_DAYS = 300L
+    private const val AHEAD_DAYS = 30L
 
     private fun methodId(method: PrayerCalculator.Method): Int = when (method) {
         PrayerCalculator.Method.EGYPT -> 5
@@ -52,77 +53,44 @@ object PrayerTimesApi {
 
     fun fetchedAt(context: Context): Long = readCache(context)?.optLong("fetched", 0L) ?: 0L
 
-    /** True when this month's times are missing, stale, or belong to another place. */
+    /**
+     * True when the cache is missing, belongs to another place, does not reach a
+     * month ahead, or was downloaded long enough ago to be worth renewing.
+     */
     fun needsRefresh(context: Context): Boolean {
         val cache = readCache(context) ?: return true
         if (cache.optString("sig") != signature(PrayerSettings.read(context))) return true
-        val month = YearMonth.now(PrayerCalculator.zone).toString()
-        if (cache.optString("month") != month) return true
+        val ahead = LocalDate.now(PrayerCalculator.zone).plusDays(AHEAD_DAYS).toString()
+        if (days(cache).optJSONArray(ahead) == null) return true
         val fetched = cache.optLong("fetched", 0L)
-        val ageDays = (System.currentTimeMillis() - fetched) / 86_400_000L
-        return fetched == 0L || ageDays >= STALE_DAYS
+        if (fetched == 0L) return true
+        return (System.currentTimeMillis() - fetched) / 86_400_000L >= STALE_DAYS
     }
 
     /**
-     * Downloads the current month for the saved place. Blocking, so call it off
-     * the main thread. Returns false when the phone is offline or the answer is
-     * unusable, and leaves any earlier cache untouched.
+     * Downloads whole years for the saved place: this year, and next year as well
+     * once December comes. Blocking, so call it off the main thread. Returns false
+     * when the phone is offline or the answer is unusable, and leaves any earlier
+     * cache untouched.
      */
     fun refresh(context: Context): Boolean {
         val place = PrayerSettings.read(context)
-        val month = YearMonth.now(PrayerCalculator.zone)
-        val url = URL(
-            String.format(
-                Locale.US, ENDPOINT, month.year, month.monthValue
-            ) + "?latitude=" + place.latitude + "&longitude=" + place.longitude +
-                "&method=" + methodId(place.method) + "&school=0"
-        )
-        val body = runCatching {
-            val connection = (url.openConnection() as HttpURLConnection).apply {
-                connectTimeout = 15_000
-                readTimeout = 20_000
-                requestMethod = "GET"
-                setRequestProperty("Accept", "application/json")
-            }
-            try {
-                if (connection.responseCode != 200) return false
-                connection.inputStream.bufferedReader().use { it.readText() }
-            } finally {
-                connection.disconnect()
-            }
-        }.getOrNull() ?: return false
+        val today = LocalDate.now(PrayerCalculator.zone)
+        val years = mutableListOf(today.year)
+        if (today.monthValue >= 11) years.add(today.year + 1)
 
-        val days = runCatching {
-            val root = JSONObject(body)
-            if (root.optInt("code") != 200) return false
-            val rows = root.getJSONObject("data")
-            val out = JSONObject()
-            for (key in rows.keys()) {
-                val day = rows.getJSONObject(key)
-                val timings = day.getJSONObject("timings")
-                val date = day.getJSONObject("date").getJSONObject("gregorian").getString("date")
-                // "09-12-2026" in the API, "2026-12-09" in the cache
-                val parts = date.split("-")
-                if (parts.size != 3) continue
-                val iso = parts[2] + "-" + parts[1] + "-" + parts[0]
-                val minutes = intArrayOf(
-                    minutesOf(timings.optString("Fajr")),
-                    minutesOf(timings.optString("Sunrise")),
-                    minutesOf(timings.optString("Dhuhr")),
-                    minutesOf(timings.optString("Asr")),
-                    minutesOf(timings.optString("Maghrib")),
-                    minutesOf(timings.optString("Isha"))
-                )
-                if (minutes.any { it < 0 }) continue
-                out.put(iso, org.json.JSONArray(minutes.toList()))
-            }
-            out
-        }.getOrNull() ?: return false
+        val days = JSONObject()
+        var any = false
+        for (year in years) {
+            val fetched = fetchYear(place, year) ?: continue
+            any = true
+            for (key in fetched.keys()) days.put(key, fetched.get(key))
+        }
+        if (!any || days.length() == 0) return false
 
-        if (days.length() == 0) return false
         val cache = JSONObject().apply {
             put("sig", signature(place))
-            put("month", month.toString())
+            put("month", YearMonth.now(PrayerCalculator.zone).toString())
             put("fetched", System.currentTimeMillis())
             put("days", days)
         }
@@ -130,6 +98,60 @@ object PrayerTimesApi {
             .putString(CACHE, cache.toString())
             .apply()
         return true
+    }
+
+    /** One year of times, keyed by ISO date, or null when the call failed. */
+    private fun fetchYear(place: PrayerSettings.Current, year: Int): JSONObject? {
+        val url = URL(
+            String.format(Locale.US, ENDPOINT, year) +
+                "?latitude=" + place.latitude + "&longitude=" + place.longitude +
+                "&method=" + methodId(place.method) + "&school=0"
+        )
+        val body = runCatching {
+            val connection = (url.openConnection() as HttpURLConnection).apply {
+                connectTimeout = 15_000
+                readTimeout = 25_000
+                requestMethod = "GET"
+                setRequestProperty("Accept", "application/json")
+            }
+            try {
+                if (connection.responseCode != 200) return null
+                connection.inputStream.bufferedReader().use { it.readText() }
+            } finally {
+                connection.disconnect()
+            }
+        }.getOrNull() ?: return null
+
+        return runCatching {
+            val root = JSONObject(body)
+            if (root.optInt("code") != 200) return null
+            val months = root.getJSONObject("data")
+            val out = JSONObject()
+            for (monthKey in months.keys()) {
+                val monthDays = months.optJSONArray(monthKey) ?: continue
+                for (index in 0 until monthDays.length()) {
+                    val day = monthDays.optJSONObject(index) ?: continue
+                    val timings = day.optJSONObject("timings") ?: continue
+                    val date = day.optJSONObject("date")?.optJSONObject("gregorian")
+                        ?.optString("date") ?: continue
+                    // "09-12-2026" in the API, "2026-12-09" in the cache
+                    val parts = date.split("-")
+                    if (parts.size != 3) continue
+                    val iso = parts[2] + "-" + parts[1] + "-" + parts[0]
+                    val minutes = intArrayOf(
+                        minutesOf(timings.optString("Fajr")),
+                        minutesOf(timings.optString("Sunrise")),
+                        minutesOf(timings.optString("Dhuhr")),
+                        minutesOf(timings.optString("Asr")),
+                        minutesOf(timings.optString("Maghrib")),
+                        minutesOf(timings.optString("Isha"))
+                    )
+                    if (minutes.any { it < 0 }) continue
+                    out.put(iso, org.json.JSONArray(minutes.toList()))
+                }
+            }
+            out
+        }.getOrNull()
     }
 
     /** "05:08" or "05:08 (EET)" to minutes after midnight, or -1. */
