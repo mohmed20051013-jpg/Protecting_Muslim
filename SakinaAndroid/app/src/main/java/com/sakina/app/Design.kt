@@ -1,0 +1,304 @@
+package com.sakina.app
+
+import android.os.Build
+import android.view.HapticFeedbackConstants
+import android.view.View
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+/** Every screen moves on the same clock. */
+object Motion {
+    const val TAP = 120
+    const val FAST = 180
+    const val MEDIUM = 280
+    const val SLOW = 420
+}
+
+/** A short physical answer to a touch, so the app feels handled, not clicked. */
+object Haptics {
+    fun tap(view: View) {
+        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+    }
+
+    fun select(view: View) {
+        view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+    }
+
+    fun done(view: View) {
+        val kind = if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.LONG_PRESS
+        view.performHapticFeedback(kind)
+    }
+}
+
+/**
+ * Per-category colour, so each part of the app has its own identity on the same
+ * dark ground: emerald for prayer, midnight for adhkar, gold for du'as, sand for
+ * focus, teal for the qibla.
+ */
+object Accent {
+    val prayer = Color(0xFF2E8B6F)
+    val prayerDeep = Color(0xFF0E3A2C)
+    val adhkar = Color(0xFF3C6E9F)
+    val adhkarDeep = Color(0xFF0C2238)
+    val dua = Color(0xFFD8BD76)
+    val duaDeep = Color(0xFF4A3A16)
+    val focus = Color(0xFFC08A4E)
+    val focusDeep = Color(0xFF3B2714)
+    val qibla = Color(0xFF3FA0A0)
+    val qiblaDeep = Color(0xFF0B3232)
+}
+
+/** A card of tinted glass: the page gradient always shows through it. */
+@Composable
+fun GlassCard(
+    modifier: Modifier = Modifier,
+    accent: Color? = null,
+    shape: RoundedCornerShape = RoundedCornerShape(26.dp),
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val edge = accent ?: MaterialTheme.colorScheme.onSurfaceVariant
+    Column(
+        modifier
+            .clip(shape)
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        MaterialTheme.colorScheme.surface,
+                        (accent?.copy(alpha = 0.16f) ?: MaterialTheme.colorScheme.surfaceVariant)
+                    )
+                )
+            )
+            .border(1.dp, edge.copy(alpha = 0.22f), shape)
+            .padding(18.dp),
+        content = content
+    )
+}
+
+/** A card that answers the finger: it dips, it buzzes, then it acts. */
+@Composable
+fun PressableCard(
+    accent: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    shape: RoundedCornerShape = RoundedCornerShape(24.dp),
+    padding: Dp = 16.dp,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val view = LocalView.current
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        if (pressed) 0.965f else 1f,
+        spring(dampingRatio = 0.55f, stiffness = 900f),
+        label = "press"
+    )
+    Column(
+        modifier
+            .scale(scale)
+            .clip(shape)
+            .background(
+                Brush.verticalGradient(
+                    listOf(accent.copy(alpha = 0.34f), accent.copy(alpha = 0.10f))
+                )
+            )
+            .border(1.dp, accent.copy(alpha = 0.30f), shape)
+            .clickable(interactionSource = interaction, indication = null) {
+                Haptics.tap(view)
+                onClick()
+            }
+            .padding(padding),
+        content = content
+    )
+}
+
+/** The hero ring: a wide soft glow under a gold arc that fills as time passes. */
+@Composable
+fun HeroRing(
+    progress: Float,
+    accent: Color,
+    diameter: Dp = 190.dp,
+    stroke: Float = 13f,
+    label: @Composable () -> Unit
+) {
+    val filled by animateFloatAsState(progress.coerceIn(0f, 1f), tween(Motion.SLOW), label = "ring")
+    Box(Modifier.size(diameter), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            drawArc(
+                color = accent.copy(alpha = 0.10f),
+                startAngle = -90f,
+                sweepAngle = 360f,
+                useCenter = false,
+                style = Stroke(stroke * 2.4f, cap = StrokeCap.Round)
+            )
+            drawArc(
+                color = accent.copy(alpha = 0.18f),
+                startAngle = -90f,
+                sweepAngle = 360f,
+                useCenter = false,
+                style = Stroke(stroke, cap = StrokeCap.Round)
+            )
+            drawArc(
+                color = accent,
+                startAngle = -90f,
+                sweepAngle = 360f * filled,
+                useCenter = false,
+                style = Stroke(stroke, cap = StrokeCap.Round)
+            )
+        }
+        label()
+    }
+}
+
+/** A section heading with an optional quiet action on the far side. */
+@Composable
+fun SectionTitle(text: String, action: String? = null, onAction: (() -> Unit)? = null) {
+    Row(
+        Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(text, color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        if (action != null && onAction != null) {
+            Text(
+                action,
+                color = Gold,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable { onAction() }
+                    .padding(horizontal = 6.dp, vertical = 2.dp)
+            )
+        }
+    }
+}
+
+/** A category tile: its own colour, its own icon, its own door into a screen. */
+@Composable
+fun CategoryTile(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    accent: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    height: Dp = 132.dp
+) {
+    PressableCard(accent = accent, onClick = onClick, modifier = modifier.height(height)) {
+        Box(
+            Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(accent.copy(alpha = 0.24f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(21.dp))
+        }
+        Spacer(Modifier.height(10.dp))
+        Text(title, color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(2.dp))
+        Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, maxLines = 2)
+    }
+}
+
+/** A small pill of text, used for places, dates and states. */
+@Composable
+fun Pill(text: String, accent: Color, modifier: Modifier = Modifier) {
+    Row(
+        modifier
+            .clip(RoundedCornerShape(50))
+            .background(accent.copy(alpha = 0.16f))
+            .border(1.dp, accent.copy(alpha = 0.30f), RoundedCornerShape(50))
+            .padding(horizontal = 10.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        Text(text, color = accent, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+    }
+}
+
+/** A thin gold divider that fades at both ends, for layering without lines. */
+@Composable
+fun GlowDivider(accent: Color, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(1.dp)
+            .background(
+                Brush.horizontalGradient(
+                    listOf(Color.Transparent, accent.copy(alpha = 0.35f), Color.Transparent)
+                )
+            )
+    )
+}
+
+/** A one-line entry card used by the horizontal rails. */
+@Composable
+fun RailCard(
+    icon: ImageVector,
+    kicker: String,
+    title: String,
+    note: String,
+    accent: Color,
+    onClick: () -> Unit,
+    width: Dp = 168.dp
+) {
+    PressableCard(accent = accent, onClick = onClick, modifier = Modifier.width(width).height(158.dp)) {
+        Box(
+            Modifier
+                .size(34.dp)
+                .clip(CircleShape)
+                .background(accent.copy(alpha = 0.26f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
+        }
+        Spacer(Modifier.height(10.dp))
+        Text(kicker, color = accent, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.height(2.dp))
+        Text(title, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 2)
+        Spacer(Modifier.weight(1f))
+        Text(note, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, maxLines = 2)
+    }
+}

@@ -29,6 +29,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -117,6 +118,16 @@ private enum class Screen(val title: String, val icon: ImageVector) {
     SETTINGS("الإعدادات", Icons.Rounded.Settings)
 }
 
+/** Opens the screen an outside launch asked for, so every screen is reachable on its own. */
+private fun screenFrom(intent: Intent?): Screen = when (intent?.getStringExtra("screen")?.lowercase()) {
+    "prayer" -> Screen.PRAYER
+    "qibla" -> Screen.QIBLA
+    "adhkar" -> Screen.ADHKAR
+    "commit" -> Screen.COMMIT
+    "settings" -> Screen.SETTINGS
+    else -> Screen.HOME
+}
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -129,6 +140,9 @@ class MainActivity : ComponentActivity() {
         }
         themeIndex.intValue = ThemeStore.read(this)
         darkMode.value = ThemeStore.readDark(this)
+        // A launch can ask for a look or a screen, which is how each screen is
+        // captured on its own; nothing about it is saved.
+        intent?.getStringExtra("theme")?.let { darkMode.value = it != "light" }
         PrayerCalendar.ensure(this)
         Scheduler.scheduleAll(this)
         Scheduler.restoreActiveWindow(this)
@@ -161,11 +175,14 @@ private fun SakinaApp(activity: MainActivity) {
     }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl, LocalBrand provides brand) {
         MaterialTheme(colorScheme = colors) {
-            var screen by remember { mutableStateOf(Screen.HOME) }
+            var screen by remember { mutableStateOf(screenFrom(activity.intent)) }
             var onboarded by remember {
-                mutableStateOf(activity.getSharedPreferences("sakina", Context.MODE_PRIVATE).getBoolean("onboarded", false))
+                val saved = activity.getSharedPreferences("sakina", Context.MODE_PRIVATE).getBoolean("onboarded", false)
+                mutableStateOf(saved || activity.intent?.getBooleanExtra("onboarded", false) == true)
             }
-            var readyShown by remember { mutableStateOf(false) }
+            var readyShown by remember {
+                mutableStateOf(activity.intent?.getBooleanExtra("skip_intro", false) == true)
+            }
             if (!onboarded) {
                 if (!readyShown) {
                     OnboardingScreen { readyShown = true }
@@ -203,6 +220,7 @@ private fun SakinaApp(activity: MainActivity) {
                                 Screen.HOME -> HomeScreen(
                                     activity = activity,
                                     onPrayer = { screen = Screen.PRAYER },
+                                    onQibla = { screen = Screen.QIBLA },
                                     onAdhkar = { screen = Screen.ADHKAR },
                                     onCommit = { screen = Screen.COMMIT }
                                 )
@@ -238,6 +256,7 @@ private fun FaintPattern(accent: Color) {
 
 @Composable
 private fun SakinaBottomBar(current: Screen, onSelect: (Screen) -> Unit) {
+    val view = LocalView.current
     Surface(
         color = MaterialTheme.colorScheme.surface,
         tonalElevation = 6.dp,
@@ -258,7 +277,10 @@ private fun SakinaBottomBar(current: Screen, onSelect: (Screen) -> Unit) {
                     Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(18.dp))
-                        .clickable { onSelect(item) }
+                        .clickable {
+                            Haptics.select(view)
+                            onSelect(item)
+                        }
                         .padding(vertical = 6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(3.dp)
@@ -328,43 +350,163 @@ private fun minuteOfDay(now: Long): Int {
 private fun HomeScreen(
     activity: MainActivity,
     onPrayer: () -> Unit,
+    onQibla: () -> Unit,
     onAdhkar: () -> Unit,
     onCommit: () -> Unit
 ) {
     val now = rememberNow()
     val tick = now / 60_000L
-    val times = remember(tick) { PrayerCalendar.get(activity, LocalDate.now(PrayerCalculator.zone)) }
+    val today = LocalDate.now(PrayerCalculator.zone)
     val next = remember(tick) { SchedulePlan.upcoming(activity, now) }
     val streak = remember(tick) { Commitment.streak(activity) }
     val total = remember(tick) { Commitment.total(activity) }
     val place = remember(tick) { PrayerSettings.read(activity).label }
+    val dua = remember(today) { Duas.ofDay(today.dayOfYear) }
+    val running = next?.isRunning(now) == true
+    val progress = if (next == null) 0f else if (running) {
+        ((now - next.startAt).toFloat() / (next.endAt - next.startAt).coerceAtLeast(1L)).coerceIn(0f, 1f)
+    } else 0f
+    val gold = GoldBright
+    val emerald = Accent.prayer
+    val midnight = Accent.adhkar
+    val sand = Accent.focus
 
     Column(
         Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .statusBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        HeroCard(place)
-        NextWindowCard(next, now)
-        PrayerStrip(times, minuteOfDay(now), onPrayer)
-        DuaOfDayCard()
-        CommitmentCard(streak, total, onCommit)
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            ActionTile("الأذكار", "بعد الصلاة وقبل النوم", Icons.Rounded.MenuBook, Modifier.weight(1f), onAdhkar)
-            ActionTile("المواقيت", "اليوم كاملاً بالتفصيل", Icons.Rounded.AccessTime, Modifier.weight(1f), onPrayer)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(
+                    "السلام عليكم",
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    arabicDate(today) + " · " + Hijri.of(today).text,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 11.sp
+                )
+            }
+            Image(
+                painter = painterResource(R.drawable.sakina_mark),
+                contentDescription = null,
+                modifier = Modifier.size(46.dp).clip(RoundedCornerShape(15.dp)),
+                contentScale = ContentScale.Crop
+            )
         }
-        HonestyCard()
+
+        // The hero: the window that matters now, as a ring that fills.
+        GlassCard(Modifier.fillMaxWidth(), accent = emerald) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Pill(place, gold)
+                    Text(
+                        next?.label ?: "لا فترة حماية",
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        when {
+                            next == null -> "فعّل الفترات من الإعدادات"
+                            running -> "الحماية جارية الآن"
+                            else -> "الحماية القادمة"
+                        },
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 11.sp
+                    )
+                    if (next != null) {
+                        Text(
+                            clockOf(next.startAt) + " — " + clockOf(next.endAt),
+                            color = gold,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+                Spacer(Modifier.width(8.dp))
+                HeroRing(progress, gold, diameter = 126.dp, stroke = 11f) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            if (next == null) "—" else shortSpan(if (running) next.endAt - now else next.startAt - now),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            if (running) "متبقي" else "قادم",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 10.sp
+                        )
+                    }
+                }
+            }
+        }
+
+        SectionTitle("اختصارات", "المواقيت", onPrayer)
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            item {
+                RailCard(
+                    Icons.Rounded.AccessTime, "الصلاة", next?.label ?: "غير مفعّل",
+                    if (next != null) clockOf(next.startAt) else "من الإعدادات",
+                    emerald, onPrayer
+                )
+            }
+            item {
+                RailCard(
+                    Icons.Rounded.MenuBook, "دعاء اليوم", dua.title,
+                    "حصن المسلم", gold, onAdhkar
+                )
+            }
+            item {
+                RailCard(
+                    Icons.Rounded.Explore, "القبلة", "اتجاه الكعبة",
+                    "بوصلة دقيقة", Accent.qibla, onQibla
+                )
+            }
+            item {
+                RailCard(
+                    Icons.Rounded.EmojiEvents, "الالتزام", "$streak يوم متتابع",
+                    "$total يوم إجمالاً", sand, onCommit
+                )
+            }
+        }
+
+        SectionTitle("أقسام")
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            CategoryTile(
+                Icons.Rounded.AccessTime, "المواقيت", "الصلوات الخمس وفترات الحماية",
+                emerald, onPrayer, Modifier.weight(1f)
+            )
+            CategoryTile(
+                Icons.Rounded.MenuBook, "الأذكار", "صباح ومساء ونوم",
+                midnight, onAdhkar, Modifier.weight(1f)
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            CategoryTile(
+                Icons.Rounded.Explore, "القبلة", "اتجاه الكعبة من مكانك",
+                Accent.qibla, onQibla, Modifier.weight(1f)
+            )
+            CategoryTile(
+                Icons.Rounded.EmojiEvents, "الالتزام", "سلسلة أيامك مع سكينة",
+                sand, onCommit, Modifier.weight(1f)
+            )
+        }
+
         Text(
             "سكينة 1.3.0 · الحساب فلكي على الجهاز دون إنترنت",
-            fontSize = 11.sp,
+            fontSize = 10.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
             textAlign = TextAlign.Center
         )
-        Spacer(Modifier.height(4.dp))
     }
 }
 

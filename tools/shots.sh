@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # Screenshots of every Sakina screen from a real emulator run.
+# Each screen opens directly through the app's own launch extras, so no screen
+# depends on a tap landing in the right place.
 set -uo pipefail
 
 PKG=com.sakina.app
@@ -8,88 +10,48 @@ OUT=shots
 mkdir -p "$OUT"
 
 shot() { adb exec-out screencap -p > "$OUT/$1.png" 2>/dev/null; echo "shot $1"; }
-
-# Tap the bottom-bar item whose label contains $1 (lowest node on screen wins,
-# so a matching tile further up the page is never picked by mistake).
-tap_bar() {
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-  adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1
-  local xy
-  xy=$(python3 - "$OUT/ui.xml" "$1" <<'PY'
-import re, sys
-path, needle = sys.argv[1], sys.argv[2]
-try:
-    xml = open(path, encoding='utf-8').read()
-except OSError:
-    print("")
-    raise SystemExit
-best = None
-for m in re.finditer(r'text="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml):
-    if needle in m.group(1):
-        x1, y1, x2, y2 = map(int, m.group(2, 3, 4, 5))
-        if best is None or y2 > best[3]:
-            best = (x1, y1, x2, y2)
-if best:
-    print(f"{(best[0] + best[2]) // 2} {(best[1] + best[3]) // 2}")
-else:
-    print("")
-PY
-)
-  if [ -z "$xy" ]; then echo "not found on screen: $1"; return 1; fi
-  adb shell input tap $xy >/dev/null 2>&1
-  sleep 3
+open_screen() { # $1 name, $2 screen, $3 theme, extra flags...
+  local name="$1" screen="$2" theme="$3"; shift 3
+  adb shell am start -S -n "$PKG/.MainActivity" --es screen "$screen" --es theme "$theme" --ez onboarded true "$@" >/dev/null 2>&1
+  sleep 6
+  shot "$name"
 }
 
 adb wait-for-device
-# root lets the run move the emulator clock so the app's own alarm can fire
 adb root >/dev/null 2>&1
 adb wait-for-device
 adb shell date 120912252026.00 >/dev/null 2>&1
 adb install -r "$APK" >/dev/null 2>&1 || { echo "install failed"; exit 1; }
-# Grant up front: the runtime permission dialog would sit over the first screenshot
-# and hide every label the run needs to tap.
 adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1
 adb shell pm grant "$PKG" android.permission.ACCESS_COARSE_LOCATION >/dev/null 2>&1
 adb shell appops set "$PKG" SCHEDULE_EXACT_ALARM allow >/dev/null 2>&1
 adb shell settings put secure immersive_mode_confirmations confirmed >/dev/null 2>&1
 
-adb shell cmd uimode night no >/dev/null 2>&1
-adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1
-sleep 18
-shot 00-onboarding
-tap_bar "ابدأ" || true
-sleep 4
-shot 00b-readiness
-tap_bar "تم، ابدأ" || true
-sleep 3
-shot 01-home-light
-tap_bar "المواقيت" && shot 02-prayer-light
-# The summer-time control and the city picker sit at the bottom of this screen.
-for i in 1 2 3 4 5 6 7 8; do adb shell input swipe 540 1800 540 500 200 >/dev/null 2>&1; sleep 1; done
-shot 02b-prayer-time-controls
-tap_bar "مفعّل" && shot 02c-prayer-dst-on
-tap_bar "الأذكار" && shot 03-adhkar-light
-tap_bar "الالتزام" && shot 04-commit-light
-tap_bar "الإعدادات" && shot 05-settings-light
-tap_bar "نيل" && sleep 2 && shot 05b-theme-nile
-tap_bar "فاتح" && sleep 2 && shot 05c-light-mode
-tap_bar "داكن" && sleep 2
-
+# First run: the intro, then the readiness screen, untouched prefs.
 adb shell cmd uimode night yes >/dev/null 2>&1
 adb shell am force-stop "$PKG" >/dev/null 2>&1
 adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1
-sleep 9
-shot 06-home-dark
-tap_bar "المواقيت" && shot 07-prayer-dark
-tap_bar "الأذكار" && shot 08-adhkar-dark
-tap_bar "الالتزام" && shot 09-commit-dark
+sleep 10
+shot 00-onboarding
+adb shell am start -S -n "$PKG/.MainActivity" --ez skip_intro true >/dev/null 2>&1
+sleep 6
+shot 00b-readiness
 
-# The lock activity is not exported (on purpose), so it opens the way a real
-# phone opens it: the app's own prayer alarm. The clock was set to 14:25 Cairo
-# before the install, so the Asr alarm is pending.
-adb shell cmd uimode night no >/dev/null 2>&1
+# Dark is the default look: every screen on its own.
+open_screen 01-home-dark home dark
+open_screen 02-prayer-dark prayer dark
+open_screen 03-qibla-dark qibla dark
+open_screen 04-adhkar-dark adhkar dark
+open_screen 05-commit-dark commit dark
+open_screen 06-settings-dark settings dark
+
+# The light option, for comparison only.
+open_screen 07-home-light home light
+open_screen 08-prayer-light prayer light
+
+# The lock opens the way a real phone opens it: the app's own prayer alarm.
 adb shell am force-stop "$PKG" >/dev/null 2>&1
-adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1
+adb shell am start -n "$PKG/.MainActivity" --ez onboarded true >/dev/null 2>&1
 sleep 8
 adb shell input keyevent 26 >/dev/null 2>&1
 sleep 2
