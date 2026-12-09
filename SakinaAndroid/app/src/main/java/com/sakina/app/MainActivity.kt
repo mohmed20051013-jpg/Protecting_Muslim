@@ -76,6 +76,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -328,6 +329,7 @@ private fun HomeScreen(
         HeroCard(place)
         NextWindowCard(next, now)
         PrayerStrip(times, minuteOfDay(now), onPrayer)
+        DuaOfDayCard()
         CommitmentCard(streak, total, onCommit)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             ActionTile("الأذكار", "بعد الصلاة وقبل النوم", Icons.Rounded.MenuBook, Modifier.weight(1f), onAdhkar)
@@ -335,7 +337,7 @@ private fun HomeScreen(
         }
         HonestyCard()
         Text(
-            "سكينة 1.2.0 · الحساب فلكي على الجهاز دون إنترنت",
+            "سكينة 1.3.0 · الحساب فلكي على الجهاز دون إنترنت",
             fontSize = 11.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.fillMaxWidth(),
@@ -382,6 +384,59 @@ private fun HeroCard(place: String) {
             Text(arabicDate(LocalDate.now(PrayerCalculator.zone)), color = Mist, fontSize = 11.sp)
             Text(" · ", color = Mist, fontSize = 11.sp)
             Text(Hijri.of(LocalDate.now(PrayerCalculator.zone)).text, color = GoldBright, fontSize = 11.sp)
+        }
+    }
+}
+
+@Composable
+private fun DuaOfDayCard() {
+    var offset by rememberSaveable { mutableIntStateOf(0) }
+    val dua = Duas.ofDay(LocalDate.now(PrayerCalculator.zone).dayOfYear + offset)
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(26.dp),
+        tonalElevation = 2.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "دعاء اليوم",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Spacer(Modifier.weight(1f))
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    shape = RoundedCornerShape(50),
+                    modifier = Modifier.clickable { offset += 1 }
+                ) {
+                    Text(
+                        "دعاء آخر",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                    )
+                }
+            }
+            Text(
+                dua.title,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                dua.text,
+                fontSize = 16.sp,
+                lineHeight = 29.sp,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                "حصن المسلم · " + dua.source,
+                fontSize = 10.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
@@ -1393,13 +1448,16 @@ private fun StatusLine(label: String, value: String, ok: Boolean) {
 
 @Composable
 private fun DhikrCard(dhikr: Adhkar.Dhikr) {
+    var count by rememberSaveable(dhikr.text) { mutableIntStateOf(0) }
+    val target = dhikr.repeat.coerceAtLeast(1)
+    val done = count >= target
     Surface(
         color = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(22.dp),
         tonalElevation = 2.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
                 dhikr.text,
                 fontSize = 18.sp,
@@ -1408,11 +1466,29 @@ private fun DhikrCard(dhikr: Adhkar.Dhikr) {
                 textAlign = TextAlign.Start
             )
             if (dhikr.repeat > 1) {
-                Text(
-                    "تُكرَّر " + dhikr.repeat + " مرة",
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.secondary
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Surface(
+                        color = if (done) GoldBright else MaterialTheme.colorScheme.surfaceVariant,
+                        shape = RoundedCornerShape(50),
+                        modifier = Modifier.clickable { count = if (done) 0 else count + 1 }
+                    ) {
+                        Text(
+                            if (done) "تم ✓" else "$count / $target",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (done) Forest else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp)
+                        )
+                    }
+                    Text(
+                        if (done) "أتممت الذكر، اضغط للتصفير" else "اضغط للعد، تُكرَّر $target مرة",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
     }
