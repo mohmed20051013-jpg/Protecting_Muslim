@@ -203,6 +203,10 @@ class LockActivity : ComponentActivity() {
                             {
                                 runCatching { startActivity(dial) }
                                     .onFailure { android.util.Log.e("SakinaLock", "dialer refused", it) }
+                                // The lock is shown over the keyguard, so it can sit
+                                // above an ordinary app even when that app was started.
+                                // It steps behind for the pass instead of covering the call.
+                                runCatching { moveTaskToBack(true) }
                             },
                             600L
                         )

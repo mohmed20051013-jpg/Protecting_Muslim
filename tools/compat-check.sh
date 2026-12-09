@@ -199,6 +199,10 @@ elif emergency_button; then
     ok "2 emergency call: the dialer opened and stayed in front for 12 s, the lock did not pull it back"
   else
     bad "2 emergency call: dialer not in front ($TOP then $TOP2)"
+  # The reason is in the system and app logs, so it is kept with the failure.
+  adb shell dumpsys activity activities 2>/dev/null | grep -E "mResumedActivity|topResumedActivity" | head -3
+  adb shell logcat -d -t 400 2>/dev/null | grep -iE "sakinalock|locktask|pinned|dialtacts|Dialer" | tail -25
+  say ""
     {
       echo "== activity stack after the emergency tap"
       adb shell dumpsys activity activities 2>/dev/null | grep -E 'Hist|mResumedActivity|topResumedActivity' | head -12
