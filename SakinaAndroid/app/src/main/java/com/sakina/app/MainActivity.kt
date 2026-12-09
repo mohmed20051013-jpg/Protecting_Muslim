@@ -168,10 +168,12 @@ private fun SakinaApp(activity: MainActivity) {
                 if (!readyShown) {
                     OnboardingScreen { readyShown = true }
                 } else {
-                    ReadinessScreen(activity) {
-                        activity.getSharedPreferences("sakina", Context.MODE_PRIVATE).edit()
-                            .putBoolean("onboarded", true).apply()
-                        onboarded = true
+                    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                        ReadinessScreen(activity) {
+                            activity.getSharedPreferences("sakina", Context.MODE_PRIVATE).edit()
+                                .putBoolean("onboarded", true).apply()
+                            onboarded = true
+                        }
                     }
                 }
                 return@MaterialTheme

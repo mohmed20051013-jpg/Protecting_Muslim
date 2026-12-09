@@ -224,7 +224,7 @@ internal fun ReadinessScreen(activity: Activity, onClose: () -> Unit) {
                     if (ready == items.size) "كل ما يحتاجه سكينة مفعّل. يكفي أن تتركه يعمل."
                     else "$ready من ${items.size} جاهزة. افتح كل بند مرة واحدة فقط.",
                     fontSize = 12.sp,
-                    color = if (ready == items.size) CreamSoft else MaterialTheme.colorScheme.onSurfaceVariant
+                    color = CreamSoft
                 )
             }
         }
