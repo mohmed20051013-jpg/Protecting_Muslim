@@ -347,11 +347,14 @@ object Scheduler {
             if (exactAllowed) {
                 if (Build.VERSION.SDK_INT >= 23) manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
                 else manager.setExact(AlarmManager.RTC_WAKEUP, at, pending)
+                android.util.Log.i("SakinaLock", "alarm: exact at $at")
             } else {
                 // Android 14 and later deny exact alarms by default. An alarm clock is
                 // still delivered exactly, without that permission, and a prayer time
                 // should not wait for the system to batch it.
-                if (!useAlarmClock(context, manager, pending, at)) useInexact(manager, pending, at)
+                val clock = useAlarmClock(context, manager, pending, at)
+                if (!clock) useInexact(manager, pending, at)
+                android.util.Log.i("SakinaLock", "alarm: exact refused, alarmClock=$clock at $at")
             }
         } catch (_: SecurityException) {
             // The permission check can say yes while the system still refuses, so the

@@ -91,6 +91,18 @@ class WatchService : Service() {
                     continue
                 }
                 val next = Scheduler.nextWindow(this@WatchService)
+                // A skipped window is a failure nobody would ever see, so the
+                // reason it was skipped is written down.
+                if (current != null) {
+                    android.util.Log.i(
+                        "SakinaLock",
+                        "watch: window ${current.title} open until ${current.end}, key=" +
+                            SecretKey.hasKey(this@WatchService) +
+                            " exact=" + Scheduler.exactAlarmsAllowed(this@WatchService) +
+                            " dismissed=" + dismissed +
+                            " lock_until=" + prefs.getLong("lock_until", 0L)
+                    )
+                }
                 if (next == null) {
                     delay(10 * 60_000L)
                     continue
