@@ -26,19 +26,20 @@ jobs:
           sdkmanager --version 2>&1 | head -5 || echo "sdkmanager rc=$?"
           df -h / | tail -1
 
-      - name: Free disk space for the emulator
+      - name: Probe which removal breaks java
         run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android/sdk/ndk /opt/ghc /usr/local/share/boost /usr/local/share/powershell /usr/lib/jvm /opt/microsoft || true
+          echo "real JAVA_HOME: $(readlink -f "$JAVA_HOME")"
+          check() {
+            if [ -x "$JAVA_HOME/bin/java" ]; then echo "java OK after: $1"; else echo "JAVA GONE after: $1"; fi
+          }
+          for d in /usr/share/dotnet /usr/local/lib/android/sdk/ndk /opt/ghc /usr/local/share/boost /usr/local/share/powershell /usr/lib/jvm /opt/microsoft; do
+            sudo rm -rf "$d" || true
+            check "$d"
+          done
           sudo apt-get clean || true
+          check apt-get-clean
           sudo swapoff -a || true
+          check swapoff
           sudo rm -f /mnt/swapfile || true
-          df -h / | tail -1
-
-      - name: Probe after
-        run: |
-          echo "JAVA_HOME=$JAVA_HOME"
-          ls -la "$JAVA_HOME/bin/java" || true
-          which java || true
-          java -version 2>&1 | head -3 || true
-          sdkmanager --version 2>&1 | head -5 || echo "sdkmanager rc=$?"
+          check swapfile
           df -h / | tail -1
