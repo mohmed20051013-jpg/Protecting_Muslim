@@ -9,7 +9,14 @@ APK=SakinaAndroid/app/build/outputs/apk/debug/app-debug.apk
 OUT=shots
 mkdir -p "$OUT"
 
-shot() { adb exec-out screencap -p > "$OUT/$1.png" 2>/dev/null; echo "shot $1"; }
+# Heads-up notifications would sit over the top of every capture, so they are
+# closed before the screen is grabbed.
+shot() {
+  adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1
+  sleep 1
+  adb exec-out screencap -p > "$OUT/$1.png" 2>/dev/null
+  echo "shot $1"
+}
 # Waits until the app is resumed and its window has focus, so a capture can
 # never be the splash screen.
 settle() {

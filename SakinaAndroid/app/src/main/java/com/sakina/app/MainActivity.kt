@@ -1380,7 +1380,7 @@ private fun CommitScreen(activity: MainActivity) {
             }
         }
 
-        Block {
+        Block(Accent.commit) {
             Text(
                 "آخر أسبوعين",
                 fontSize = 14.sp,
@@ -1424,7 +1424,7 @@ private fun CommitScreen(activity: MainActivity) {
             }
         }
 
-        Block {
+        Block(Accent.commit) {
             Text(
                 "الأوسمة",
                 fontSize = 14.sp,
@@ -1468,7 +1468,7 @@ private fun CommitScreen(activity: MainActivity) {
             )
         }
 
-        Block {
+        Block(Accent.commit) {
             Text(
                 "كيف تُحتسب الأيام",
                 fontSize = 14.sp,
@@ -1545,7 +1545,7 @@ private fun SettingsScreen(activity: MainActivity) {
             )
         }
 
-        Block {
+        Block(Accent.settings) {
             Text("المظهر", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
             Text(
                 "أربعة أشكال، كلها ليلية بألوان غنية.",
@@ -1585,7 +1585,7 @@ private fun SettingsScreen(activity: MainActivity) {
             status = if (it) "تم تشغيل المجاهدة الليلية." else "تم إيقاف المجاهدة الليلية."
         }
 
-        Block {
+        Block(Accent.settings) {
             Text("تذكير قبل الأذان", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
             Text(
                 if (remind == 0) "لا يوجد تذكير إضافي الآن."
@@ -1610,7 +1610,7 @@ private fun SettingsScreen(activity: MainActivity) {
             }
         }
 
-        Block {
+        Block(Accent.settings) {
             Text("تخصيص وقت الصلاة", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
             NumberSetting("قبل الأذان بدقائق", before) { before = it }
             NumberSetting("من الأذان إلى الإقامة", iqama) { iqama = it }
@@ -1636,7 +1636,7 @@ private fun SettingsScreen(activity: MainActivity) {
             ) { Text("حفظ مدد الصلاة") }
         }
 
-        Block {
+        Block(Accent.settings) {
             Text("المفتاح السري", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
             Text(
                 if (SecretKey.hasKey(activity)) "مفتاحك محفوظ مشفّراً، ولا يمكن قراءته."
@@ -1667,7 +1667,7 @@ private fun SettingsScreen(activity: MainActivity) {
             ) { Text("حفظ المفتاح") }
         }
 
-        Block {
+        Block(Accent.settings) {
             Text("قوة الحماية", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
             StatusLine("مسؤول الجهاز", if (isOwner) "مالك الجهاز مفعّل" else if (isAdmin) "مسؤول جهاز عادي فقط" else "غير مفعّل", isOwner)
             StatusLine("التنبيهات الدقيقة", if (exactAllowed) "مسموح" else "يحتاج إذناً", exactAllowed)
@@ -1776,14 +1776,20 @@ internal fun ScreenTitle(title: String, subtitle: String) {
 }
 
 @Composable
-private fun Block(content: @Composable ColumnScope.() -> Unit) {
-    Surface(
-        color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(22.dp),
-        tonalElevation = 2.dp,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp), content = content)
+private fun Block(accent: Color? = null, content: @Composable ColumnScope.() -> Unit) {
+    if (accent == null) {
+        Surface(
+            color = MaterialTheme.colorScheme.surface,
+            shape = RoundedCornerShape(22.dp),
+            tonalElevation = 2.dp,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp), content = content)
+        }
+    } else {
+        GlassCard(Modifier.fillMaxWidth(), accent = accent, shape = RoundedCornerShape(22.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(9.dp), content = content)
+        }
     }
 }
 
