@@ -319,9 +319,10 @@ private fun LockScreen(
                 .background(
                     Brush.verticalGradient(
                         listOf(
-                            LockInk.copy(alpha = 0.86f),
-                            LockInk.copy(alpha = 0.62f),
-                            LockInk.copy(alpha = 0.94f)
+                            Accent.qibla.copy(alpha = 0.55f),
+                            LockInk.copy(alpha = 0.88f),
+                            Accent.prayer.copy(alpha = 0.30f),
+                            LockInk.copy(alpha = 0.96f)
                         )
                     )
                 )
@@ -368,29 +369,32 @@ private fun LockScreen(
                         Text("تُكرَّر ${dhikr.repeat} مرة", color = LockMint, fontSize = 13.sp)
                     }
                     TextButton(onClick = onNextDhikr, modifier = Modifier.align(Alignment.End)) {
-                        Text("الذكر التالي", color = LockMint)
+                        Text("الذكر التالي", color = Accent.qibla)
                     }
                 }
             }
 
             Spacer(Modifier.height(26.dp))
-            Text("يتبقى", color = LockMint, fontSize = 13.sp)
+            Text("يتبقى", color = LockGold, fontSize = 13.sp)
             Text(
                 formatRemaining(remaining),
-                color = LockCream, fontSize = 46.sp, fontWeight = FontWeight.SemiBold
+                color = LockGold, fontSize = 46.sp, fontWeight = FontWeight.SemiBold
             )
             Text("ينتهي الوقت وحده، وتعود كما كنت", color = LockMint, fontSize = 12.sp)
             Spacer(Modifier.height(26.dp))
 
             Button(
                 onClick = onEmergencyCall,
-                colors = ButtonDefaults.buttonColors(containerColor = Color.White.copy(alpha = 0.14f), contentColor = LockCream),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Accent.prayer.copy(alpha = 0.24f),
+                    contentColor = Accent.prayer
+                ),
                 shape = RoundedCornerShape(18.dp),
                 modifier = Modifier.fillMaxWidth()
             ) { Text("مكالمة ضرورية") }
 
             TextButton(onClick = onOpenPin) {
-                Text("خروج بالمفتاح السري", color = LockMint)
+                Text("خروج بالمفتاح السري", color = Accent.qibla)
             }
         }
     }
