@@ -151,6 +151,9 @@ fi
 shot 03-after-release
 
 # ---------- 4. exact alarms denied ----------
+# Revoke the permission itself as well as the app op, so canScheduleExactAlarms()
+# really reports false the way it does on a fresh Android 14 install.
+adb shell pm revoke $PKG android.permission.SCHEDULE_EXACT_ALARM >/dev/null 2>&1
 adb shell appops set $PKG SCHEDULE_EXACT_ALARM deny >/dev/null 2>&1
 adb shell am force-stop $PKG >/dev/null 2>&1
 adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1
@@ -202,6 +205,7 @@ sleep 2
 # ---------- 6. a process restart during a lock is not a trap ----------
 adb shell appops set $PKG USE_FULL_SCREEN_INTENT allow >/dev/null 2>&1
 adb shell appops set $PKG SCHEDULE_EXACT_ALARM allow >/dev/null 2>&1
+adb shell pm grant $PKG android.permission.SCHEDULE_EXACT_ALARM >/dev/null 2>&1
 adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1
 sleep 6
 adb shell am force-stop $PKG >/dev/null 2>&1   # kill the process while a lock is active

@@ -147,16 +147,30 @@ object Scheduler {
                 // Android 14 and later deny exact alarms by default. An alarm clock is
                 // still delivered exactly, without that permission, and a prayer time
                 // should not wait for the system to batch it.
-                val show = PendingIntent.getActivity(
-                    context, 0, Intent(context, MainActivity::class.java),
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                )
-                manager.setAlarmClock(AlarmManager.AlarmClockInfo(at, show), pending)
+                if (!useAlarmClock(context, manager, pending, at)) useInexact(manager, pending, at)
             }
         } catch (_: SecurityException) {
-            if (Build.VERSION.SDK_INT >= 23) manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
-            else manager.set(AlarmManager.RTC_WAKEUP, at, pending)
+            // The permission check can say yes while the system still refuses, so the
+            // same exact fallback has to cover the refusal.
+            if (!useAlarmClock(context, manager, pending, at)) useInexact(manager, pending, at)
         }
+    }
+
+    private fun useAlarmClock(context: Context, manager: AlarmManager, pending: PendingIntent, at: Long): Boolean =
+        try {
+            val show = PendingIntent.getActivity(
+                context, 0, Intent(context, MainActivity::class.java),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            manager.setAlarmClock(AlarmManager.AlarmClockInfo(at, show), pending)
+            true
+        } catch (_: Exception) {
+            false
+        }
+
+    private fun useInexact(manager: AlarmManager, pending: PendingIntent, at: Long) {
+        if (Build.VERSION.SDK_INT >= 23) manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
+        else manager.set(AlarmManager.RTC_WAKEUP, at, pending)
     }
 
     private fun cancelGeneratedAlarms(context: Context, manager: AlarmManager) {
