@@ -81,6 +81,9 @@ private val LockMint: Color
 class LockActivity : ComponentActivity() {
     private val handler = Handler(Looper.getMainLooper())
     private var allowLeaveUntil = 0L
+    // Android shows its own "pin this app" dialog the first time; the re-assert
+    // stands back for a moment so that dialog can be answered.
+    private var pinGraceUntil = 0L
     @Volatile private var exiting = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -116,6 +119,7 @@ class LockActivity : ComponentActivity() {
         // that Home and Recents are blocked by Android itself instead of by our
         // re-assert. Both are better than a re-assert alone, so try it either way.
         val dpm = getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
+        pinGraceUntil = System.currentTimeMillis() + 6_000L
         runCatching { startLockTask() }
 
         lifecycleScope.launch {
@@ -234,6 +238,7 @@ class LockActivity : ComponentActivity() {
         val until = getSharedPreferences("sakina", MODE_PRIVATE).getLong("lock_until", 0L)
         if (until <= System.currentTimeMillis()) return
         if (System.currentTimeMillis() < allowLeaveUntil) return
+        if (System.currentTimeMillis() < pinGraceUntil) return
         handler.removeCallbacks(returnToLock)
         handler.postDelayed(returnToLock, 350L)
     }
@@ -243,6 +248,7 @@ class LockActivity : ComponentActivity() {
         val prefs = getSharedPreferences("sakina", MODE_PRIVATE)
         if (prefs.getLong("lock_until", 0L) <= System.currentTimeMillis()) return@Runnable
         if (System.currentTimeMillis() < allowLeaveUntil) return@Runnable
+        if (System.currentTimeMillis() < pinGraceUntil) return@Runnable
         startActivity(
             Intent(this, LockActivity::class.java)
                 .addFlags(
