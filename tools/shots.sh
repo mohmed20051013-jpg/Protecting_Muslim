@@ -17,24 +17,19 @@ mkdir -p "$OUT"
 dismiss_pinned() {
   local attempt centre
   for attempt in 1 2 3 4; do
-    if ! adb shell uiautomator dump /sdcard/pin.xml >/dev/null 2>&1; then sleep 2; continue; fi
+    adb shell uiautomator dump /sdcard/pin.xml >/dev/null 2>&1 || { sleep 2; continue; }
     adb pull /sdcard/pin.xml /tmp/pin.xml >/dev/null 2>&1
     if ! grep -qi "pinned" /tmp/pin.xml 2>/dev/null; then return 0; fi
     centre=$(tr '>' '\n' < /tmp/pin.xml \
       | grep 'text="GOT IT"' \
       | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' \
       | head -1 | awk '{print int(($1+$3)/2), int(($2+$4)/2)}')
-    if [ -n "$centre" ]; then
-      echo "  pinning sheet: pressing GOT IT at $centre"
-      adb shell input tap $centre >/dev/null 2>&1
-    else
-      echo "  pinning sheet: GOT IT not found, pressing the known place"
-      adb shell input tap 857 1996 >/dev/null 2>&1
-    fi
-    sleep 3
-    echo "  after pressing: $(adb shell dumpsys activity activities 2>/dev/null | grep -m1 'mResumedActivity' | tr -d '\r')"
+    [ -n "$centre" ] || centre="857 1996"
+    echo "  pinning sheet: pressing GOT IT at $centre"
+    adb shell input tap $centre >/dev/null 2>&1
+    sleep 4
   done
-  grep -qi "pinned" /tmp/pin.xml 2>/dev/null && echo "WARNING: the pinning sheet is still up for $1"
+  if grep -qi "pinned" /tmp/pin.xml 2>/dev/null; then echo "WARNING: the pinning sheet is still up for $1"; fi
   return 0
 }
 
@@ -133,8 +128,10 @@ adb shell date 120912312026.00 >/dev/null 2>&1
 adb shell am start -n "$PKG/.MainActivity" --ez show_lock true --es setup_key 4711 >/dev/null 2>&1
 # The alarm is what opens the lock; the capture waits for it rather than for a
 # fixed number of seconds, so a slow runner cannot photograph a black screen.
+# The system's pinning sheet takes the focus away from the lock, so the lock
+# counts as up while it is in the window list, not only while it has focus.
 lock_up() {
-  adb shell dumpsys activity activities 2>/dev/null | grep -q "mResumedActivity.*LockActivity"
+  adb shell dumpsys activity activities 2>/dev/null | grep -q "LockActivity"
 }
 for _ in $(seq 1 30); do
   if lock_up; then break; fi
