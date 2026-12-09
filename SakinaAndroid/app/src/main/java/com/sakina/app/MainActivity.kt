@@ -93,6 +93,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -855,6 +856,54 @@ private fun HonestyCard() {
     }
 }
 
+/** The prayer tab opens on the one prayer that matters now: its name and its ring. */
+@Composable
+private fun PrayerHero(times: PrayerCalculator.Times, now: Long, place: String) {
+    val context = LocalContext.current
+    val entries = dayPrayers(times).filter { !it.sunrise }
+    val nowMinute = minuteOfDay(now)
+    val nextEntry = entries.firstOrNull { it.minute > nowMinute } ?: entries.first()
+    val nextAt = EgyptTime.epoch(context, LocalDate.now(PrayerCalculator.zone), nextEntry.minute)
+    val until = (nextAt - now).coerceAtLeast(0L)
+    val progress = (1f - until.toFloat() / (6f * 60f * 60_000f)).coerceIn(0f, 1f)
+    GlassCard(Modifier.fillMaxWidth(), accent = Accent.prayer) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Pill(place, GoldBright)
+                Text(
+                    "الصلاة القادمة",
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    nextEntry.name,
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    PrayerCalculator.label(nextEntry.minute),
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = GoldBright
+                )
+            }
+            Spacer(Modifier.width(10.dp))
+            HeroRing(progress, GoldBright, diameter = 118.dp, stroke = 10f) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        shortSpan(until),
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text("متبقي", fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun PrayerScreen(activity: MainActivity) {
     val now = rememberNow()
@@ -900,8 +949,9 @@ private fun PrayerScreen(activity: MainActivity) {
         ScreenTitle(
             "المواقيت",
             arabicDate(LocalDate.now(PrayerCalculator.zone)) + " · " +
-                Hijri.of(LocalDate.now(PrayerCalculator.zone), hijriShift).text + " · " + place.label
+                Hijri.of(LocalDate.now(PrayerCalculator.zone), hijriShift).text
         )
+        PrayerHero(times, now, place.label)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("التاريخ الهجري", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             OutlinedButton(onClick = {
@@ -919,13 +969,8 @@ private fun PrayerScreen(activity: MainActivity) {
             )
         }
 
-        Surface(
-            color = MaterialTheme.colorScheme.surface,
-            shape = RoundedCornerShape(26.dp),
-            tonalElevation = 2.dp,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(Modifier.padding(vertical = 8.dp, horizontal = 18.dp)) {
+        GlassCard(Modifier.fillMaxWidth(), accent = Accent.prayer) {
+            Column(Modifier.padding(vertical = 2.dp)) {
                 entries.forEachIndexed { index, entry ->
                     val active = index == nextIndex
                     Row(
