@@ -848,7 +848,7 @@ private fun PrayerScreen(activity: MainActivity) {
                             PrayerCalendar.ensure(activity)
                             Scheduler.scheduleAll(activity)
                             refresh++
-                            status = if (ok) "تم تنزيل مواقيت الشهر وحفظها على الهاتف."
+                            status = if (ok) "تم تنزيل مواقيت السنة كلها وحفظها على الهاتف."
                             else "تعذر التنزيل. الحساب على الجهاز مستمر."
                         }
                     }.start()
@@ -857,11 +857,6 @@ private fun PrayerScreen(activity: MainActivity) {
             ) { Text("تنزيل مواقيت السنة الآن") }
             Text(
                 "الخصوصية: عند التنزيل تُرسل إحداثيات مكانك إلى api.aladhan.com لجلب المواقيت، والبحث بالاسم يُرسل إلى خدمة تحديد المواقع في هاتفك. لا يُرسل شيء آخر، ويمكنك البقاء على الحساب داخل الهاتف دون أي اتصال.",
-                fontSize = 11.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                "الأوقات بتوقيت القاهرة. لو غيّرت الموقع خارج مصر، غيّر المنطقة الزمنية للهاتف أيضاً.",
                 fontSize = 11.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -877,9 +872,8 @@ private fun PrayerScreen(activity: MainActivity) {
                 color = MaterialTheme.colorScheme.primary
             )
             Text(
-                (if (ruleSummer) "قاعدة مصر داخل التطبيق: صيف الآن، الساعة +3."
-                else "قاعدة مصر داخل التطبيق: شتاء الآن، الساعة +2.") +
-                    " الأوقات المعروضة لا تتغيّر، وهذا الاختيار يحدّد فقط كيف تُحوَّل إلى لحظة التنبيه.",
+                (if (ruleSummer) "قاعدة مصر: صيف الآن، الساعة +3."
+                else "قاعدة مصر: شتاء الآن، الساعة +2.") + " الأوقات المعروضة لا تتغيّر.",
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -899,7 +893,7 @@ private fun PrayerScreen(activity: MainActivity) {
                 }
             }
             Text(
-                "لا علاقة لهذا الاختيار بساعة الهاتف: التطبيق يحسب لحظة التنبيه بقاعدة مصر التي يملكها. لو كانت ساعة هاتفك لا تعرف التوقيت الصيفي فاختر مفعّل صيفاً، وسيضرب التنبيه في وقته الحقيقي وإن أظهرت ساعة الهاتف غير ذلك.",
+                "التنبيه يضرب على الساعة المعروضة في الجدول.",
                 fontSize = 11.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

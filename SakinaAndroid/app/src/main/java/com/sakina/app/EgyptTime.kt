@@ -32,10 +32,10 @@ object EgyptTime {
     /** The app's own rule, independent of the phone. */
     fun ruleSaysSummer(date: LocalDate): Boolean {
         if (date.year < 2023) return false
-        val start = date.with(TemporalAdjusters.lastInMonth(DayOfWeek.FRIDAY))
-            .withMonth(4)
-        val end = date.with(TemporalAdjusters.lastInMonth(DayOfWeek.THURSDAY))
-            .withMonth(10)
+        val start = LocalDate.of(date.year, 4, 1)
+            .with(TemporalAdjusters.lastInMonth(DayOfWeek.FRIDAY))
+        val end = LocalDate.of(date.year, 10, 1)
+            .with(TemporalAdjusters.lastInMonth(DayOfWeek.THURSDAY))
         return !date.isBefore(start) && !date.isAfter(end)
     }
 

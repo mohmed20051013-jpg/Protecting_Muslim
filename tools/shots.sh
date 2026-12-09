@@ -58,6 +58,10 @@ adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1
 sleep 18
 shot 01-home-light
 tap_bar "المواقيت" && shot 02-prayer-light
+# The summer-time control and the city picker sit at the bottom of this screen.
+for i in 1 2 3 4 5 6 7 8; do adb shell input swipe 540 1800 540 500 200 >/dev/null 2>&1; sleep 1; done
+shot 02b-prayer-time-controls
+tap_bar "مفعّل" && shot 02c-prayer-dst-on
 tap_bar "الأذكار" && shot 03-adhkar-light
 tap_bar "الالتزام" && shot 04-commit-light
 tap_bar "الإعدادات" && shot 05-settings-light
