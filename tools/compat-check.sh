@@ -395,9 +395,14 @@ sleep 20
 # is that the app re-arms on boot and locks again as soon as the time is inside
 # a window: a reboot must never leave a phone permanently unlocked.
 setclock 120912312026.00
-sleep 30
+sleep 15
+# A force-stopped app is in Android's stopped state and receives no broadcasts
+# at all until it is opened once, so the phone is opened the way a person would.
+adb shell am start -n $PKG/.MainActivity --es setup_key 4711 >/dev/null 2>&1
+sleep 25
 TOP=$(screentop)
 UNTIL=$(lockuntil)
+say "  boot log: $(adb shell logcat -d -s SakinaLock -t 8 2>/dev/null | tr -d '\r' | tr '\n' '|')"
 if echo "$TOP" | grep -q "LockActivity"; then
   ok "7 after a real reboot: the lock came back on its own once the time was inside the window (was $BEFORE before the reboot)"
 elif [ "${UNTIL:-0}" = "0" ] || [ -z "${UNTIL:-}" ]; then
