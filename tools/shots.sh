@@ -11,32 +11,38 @@ mkdir -p "$OUT"
 
 # Heads-up notifications would sit over the top of every capture, so they are
 # closed before the screen is grabbed.
-shot() {
-  adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1
-  sleep 1
-  # The system's "App is pinned" sheet covers the lock the first time it pins
-  # itself. Its dump often fails while the sheet animates, so it is retried.
+# The system's "App is pinned" sheet covers the lock the first time it pins
+# itself, and pressing its own button is the only safe way past it: Back would
+# leave the lock entirely. Every press is reported so a wrong tap is visible.
+dismiss_pinned() {
   local attempt centre
-  for attempt in 1 2 3 4 5 6; do
+  for attempt in 1 2 3 4; do
     if ! adb shell uiautomator dump /sdcard/pin.xml >/dev/null 2>&1; then sleep 2; continue; fi
     adb pull /sdcard/pin.xml /tmp/pin.xml >/dev/null 2>&1
-    if ! grep -qi "pinned" /tmp/pin.xml 2>/dev/null; then break; fi
-    # The sheet's own button is the only thing pressed: Back would leave the
-    # lock entirely, and the sheet ignores everything else.
+    if ! grep -qi "pinned" /tmp/pin.xml 2>/dev/null; then return 0; fi
     centre=$(tr '>' '\n' < /tmp/pin.xml \
       | grep 'text="GOT IT"' \
       | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' \
       | head -1 | awk '{print int(($1+$3)/2), int(($2+$4)/2)}')
     if [ -n "$centre" ]; then
+      echo "  pinning sheet: pressing GOT IT at $centre"
       adb shell input tap $centre >/dev/null 2>&1
     else
-      adb shell input tap 845 2114 >/dev/null 2>&1
+      echo "  pinning sheet: GOT IT not found, pressing the known place"
+      adb shell input tap 857 1996 >/dev/null 2>&1
     fi
     sleep 3
   done
-  if grep -qi "pinned" /tmp/pin.xml 2>/dev/null; then
-    echo "WARNING: the pinning sheet is still on screen for $1"
-  fi
+  grep -qi "pinned" /tmp/pin.xml 2>/dev/null && echo "WARNING: the pinning sheet is still up for $1"
+  return 0
+}
+
+shot() {
+  adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1
+  sleep 1
+  # The system's "App is pinned" sheet covers the lock the first time it pins
+  # itself. Its dump often fails while the sheet animates, so it is retried.
+  dismiss_pinned "$1"
   adb exec-out screencap -p > "$OUT/$1.png" 2>/dev/null
   echo "shot $1"
 }
@@ -119,12 +125,26 @@ adb shell date 120912312026.00 >/dev/null 2>&1
 adb shell am start -n "$PKG/.MainActivity" --ez show_lock true --es setup_key 4711 >/dev/null 2>&1
 # The alarm is what opens the lock; the capture waits for it rather than for a
 # fixed number of seconds, so a slow runner cannot photograph a black screen.
+lock_up() {
+  adb shell dumpsys activity activities 2>/dev/null | grep -q "mResumedActivity.*LockActivity"
+}
 for _ in $(seq 1 30); do
-  if adb shell dumpsys activity activities 2>/dev/null | grep -q "mResumedActivity.*LockActivity"; then break; fi
+  if lock_up; then break; fi
   sleep 2
 done
 adb shell input keyevent 224 >/dev/null 2>&1
 sleep 3
-shot 10-lock-prayer
+# If the pinning sheet has to be answered, the lock is checked afterwards and
+# opened again when that press took it away, so the picture is always the lock.
+for attempt in 1 2 3; do
+  dismiss_pinned 10-lock-prayer
+  if lock_up; then break; fi
+  echo "  the lock left the screen, opening it again"
+  adb shell am start -n "$PKG/.MainActivity" --ez show_lock true --es setup_key 4711 >/dev/null 2>&1
+  sleep 6
+done
+if ! lock_up; then echo "WARNING: the lock is not on screen for the picture"; fi
+adb exec-out screencap -p > "$OUT/10-lock-prayer.png" 2>/dev/null
+echo "shot 10-lock-prayer"
 
 ls -l "$OUT"
