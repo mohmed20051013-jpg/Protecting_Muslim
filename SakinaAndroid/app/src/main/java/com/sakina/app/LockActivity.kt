@@ -363,28 +363,36 @@ private fun LockScreen(
                     )
                 )
         )
+        // The way out and the way to a call are pinned to the bottom of the
+        // screen, outside the scroll: a person reaching for an emergency call
+        // must never have to scroll a lock screen to find it.
         Column(
             Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 36.dp),
+                .padding(horizontal = 24.dp, vertical = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+        Column(
+            Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Image(
                 painter = painterResource(R.drawable.sakina_mark),
                 contentDescription = null,
                 modifier = Modifier
-                    .size(76.dp)
-                    .clip(RoundedCornerShape(24.dp)),
+                    .size(68.dp)
+                    .clip(RoundedCornerShape(22.dp)),
                 contentScale = ContentScale.Crop
             )
-            Spacer(Modifier.height(12.dp))
-            Text("سَكِينَة", color = LockCream, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(10.dp))
+            Text("سَكِينَة", color = LockCream, fontSize = 26.sp, fontWeight = FontWeight.Bold)
             Text(
                 if (night) "الهاتف في راحة، وأنت مع ربك" else "حان وقت الصلاة",
                 color = LockGold, fontSize = 18.sp, fontWeight = FontWeight.SemiBold
             )
-            Spacer(Modifier.height(22.dp))
+            Spacer(Modifier.height(16.dp))
 
             Surface(
                 color = Accent.qibla.copy(alpha = 0.20f),
@@ -392,14 +400,14 @@ private fun LockScreen(
                 border = androidx.compose.foundation.BorderStroke(1.dp, Accent.qibla.copy(alpha = 0.45f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         if (night) "أذكار النوم" else "أذكار بعد الصلاة",
                         color = LockGold, fontSize = 14.sp, fontWeight = FontWeight.Bold
                     )
                     Text(
                         dhikr.text,
-                        color = LockCream, fontSize = 20.sp, lineHeight = 34.sp, textAlign = TextAlign.Center,
+                        color = LockCream, fontSize = 18.sp, lineHeight = 30.sp, textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth()
                     )
                     if (dhikr.repeat > 1) {
@@ -424,14 +432,16 @@ private fun LockScreen(
                 }
             }
 
-            Spacer(Modifier.height(26.dp))
+        }
+
+            Spacer(Modifier.height(14.dp))
             Text("يتبقى", color = LockGold, fontSize = 13.sp)
             Text(
                 formatRemaining(remaining),
-                color = LockGold, fontSize = 46.sp, fontWeight = FontWeight.SemiBold
+                color = LockGold, fontSize = 40.sp, fontWeight = FontWeight.SemiBold
             )
             Text("ينتهي الوقت وحده، وتعود كما كنت", color = LockMint, fontSize = 12.sp)
-            Spacer(Modifier.height(26.dp))
+            Spacer(Modifier.height(14.dp))
 
             Button(
                 onClick = onEmergencyCall,
