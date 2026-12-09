@@ -1,0 +1,301 @@
+package com.sakina.app
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowForward
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/**
+ * The Quran as a mushaf rather than a feed: the surah list opens a reader for
+ * one surah, every ayah carries its number, and the tafsir of the ayah the
+ * reader taps sits under the page. The text and the tafsir are shown exactly as
+ * they came from Tanzil and from the Muyassar tafsir, with the two credit lines
+ * the sources require.
+ */
+@Composable
+fun QuranScreen() {
+    var open by remember { mutableStateOf<Int?>(null) }
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        val number = open
+        if (number == null) {
+            SurahList(onOpen = { open = it })
+        } else {
+            SurahReader(number = number, onBack = { open = null })
+        }
+    }
+}
+
+@Composable
+private fun SurahList(onOpen: (Int) -> Unit) {
+    val context = LocalContext.current
+    val surahs by produceState(initialValue = emptyList<SurahInfo>()) {
+        value = withContext(Dispatchers.IO) { QuranData.index(context) }
+    }
+    Column(
+        Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        ScreenTitle("القرآن الكريم", "١١٤ سورة · التفسير الميسر مع كل آية")
+        LazyColumn(
+            Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            items(surahs, key = { it.number }) { surah ->
+                SurahRow(surah) { onOpen(surah.number) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SurahRow(surah: SurahInfo, onClick: () -> Unit) {
+    val accent = Accent.adhkar
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(
+            Modifier
+                .size(38.dp)
+                .clip(CircleShape)
+                .background(accent.copy(alpha = 0.20f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(arabicDigits(surah.number), color = accent, fontSize = 13.sp)
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(surah.nameAr, color = MaterialTheme.colorScheme.onSurface, fontSize = 17.sp)
+            Text(
+                (if (surah.meccan) "مكية" else "مدنية") + " · " +
+                    arabicDigits(surah.ayahCount) + " آية · صفحة " + arabicDigits(surah.pageStart),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 11.sp
+            )
+        }
+    }
+}
+
+@Composable
+private fun SurahReader(number: Int, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val detail by produceState<SurahDetail?>(initialValue = null, number) {
+        value = withContext(Dispatchers.IO) { QuranData.surah(context, number) }
+    }
+    val accent = Accent.adhkar
+    var selected by remember(number) { mutableStateOf(1) }
+    val loaded = detail
+    Column(
+        Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Icon(
+                Icons.Rounded.ArrowForward,
+                contentDescription = "رجوع",
+                tint = accent,
+                modifier = Modifier
+                    .size(30.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onBack)
+            )
+            Column(Modifier.weight(1f)) {
+                Text(
+                    loaded?.info?.nameAr ?: "…",
+                    fontSize = 24.sp,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                if (loaded != null) {
+                    Text(
+                        (if (loaded.info.meccan) "مكية" else "مدنية") + " · " +
+                            arabicDigits(loaded.info.ayahCount) + " آية · الجزء " +
+                            arabicDigits(loaded.ayahs.first().juz),
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+        if (loaded == null) {
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Text("جارٍ فتح السورة…", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+            }
+        } else {
+            val chosen = loaded.ayahs.firstOrNull { it.n == selected } ?: loaded.ayahs.first()
+            Column(
+                Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                GlassCard(Modifier.fillMaxWidth(), accent = accent, shape = RoundedCornerShape(26.dp)) {
+                    loaded.bismillahText?.let { text ->
+                        Text(
+                            text,
+                            fontFamily = quranFont,
+                            fontSize = 22.sp,
+                            lineHeight = 44.sp,
+                            color = accent,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        GlowDivider(accent)
+                        Spacer(Modifier.height(8.dp))
+                    }
+                    var page = 0
+                    loaded.ayahs.forEach { ayah ->
+                        if (page != 0 && ayah.page != page) {
+                            Text(
+                                "صفحة " + arabicDigits(ayah.page),
+                                fontSize = 10.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                        page = ayah.page
+                        AyahLine(
+                            ayah = ayah,
+                            accent = accent,
+                            isSelected = ayah.n == chosen.n,
+                            onClick = { selected = ayah.n }
+                        )
+                    }
+                }
+                TafsirPanel(ayah = chosen)
+                Text(
+                    quranCredit,
+                    fontSize = 10.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Center
+                )
+                Text(
+                    tafsirCredit,
+                    fontSize = 10.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+    }
+}
+
+/** One ayah: its number in a marker at the head of the line, then the text. */
+@Composable
+private fun AyahLine(ayah: Ayah, accent: Color, isSelected: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(if (isSelected) accent.copy(alpha = 0.10f) else Color.Transparent)
+            .clickable(onClick = onClick)
+            .padding(vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Box(
+            Modifier
+                .size(26.dp)
+                .clip(CircleShape)
+                .background(accent.copy(alpha = if (isSelected) 0.85f else 0.30f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                arabicDigits(ayah.n),
+                fontSize = 11.sp,
+                color = if (isSelected) MaterialTheme.colorScheme.onPrimary else accent
+            )
+        }
+        Column(Modifier.weight(1f)) {
+            Text(
+                ayah.text,
+                fontFamily = quranFont,
+                fontSize = 24.sp,
+                lineHeight = 48.sp,
+                textAlign = TextAlign.Justify,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            if (ayah.sajda) {
+                Text("۩ آية سجدة", fontSize = 10.sp, color = accent)
+            }
+        }
+    }
+}
+
+@Composable
+private fun TafsirPanel(ayah: Ayah) {
+    GlassCard(Modifier.fillMaxWidth(), accent = Accent.dua, shape = RoundedCornerShape(24.dp)) {
+        Text(
+            "التفسير الميسر — الآية " + arabicDigits(ayah.n),
+            fontSize = 12.sp,
+            color = Accent.dua
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            ayah.tafsir,
+            fontSize = 15.sp,
+            lineHeight = 30.sp,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+    }
+}
+
+private val quranFont = FontFamily(Font(R.font.amiri_quran))
+
+// The two credit lines the sources require, kept exactly as they were given.
+private const val quranCredit = "النص القرآني: مشروع تنزيل — tanzil.net"
+private const val tafsirCredit = "التفسير الميسر — مجمع الملك فهد لطباعة المصحف الشريف، عن alquran.cloud"

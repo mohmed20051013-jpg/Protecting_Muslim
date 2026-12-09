@@ -54,6 +54,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccessTime
+import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Explore
@@ -119,7 +120,8 @@ private enum class Screen(val title: String, val icon: ImageVector, val inBar: B
     ADHKAR("الأذكار", Icons.Rounded.MenuBook),
     COMMIT("الالتزام", Icons.Rounded.EmojiEvents),
     SETTINGS("الإعدادات", Icons.Rounded.Settings),
-    DUAS("الأدعية", Icons.Rounded.MenuBook, inBar = false)
+    DUAS("الأدعية", Icons.Rounded.MenuBook, inBar = false),
+    QURAN("القرآن", Icons.Rounded.AutoStories, inBar = false)
 }
 
 /** Opens the screen an outside launch asked for, so every screen is reachable on its own. */
@@ -128,6 +130,7 @@ private fun screenFrom(intent: Intent?): Screen = when (intent?.getStringExtra("
     "qibla" -> Screen.QIBLA
     "adhkar" -> Screen.ADHKAR
     "duas" -> Screen.DUAS
+    "quran" -> Screen.QURAN
     "commit" -> Screen.COMMIT
     "settings" -> Screen.SETTINGS
     else -> Screen.HOME
@@ -249,6 +252,7 @@ private fun SakinaApp(activity: MainActivity) {
                                     onQibla = { screen = Screen.QIBLA },
                                     onAdhkar = { screen = Screen.ADHKAR },
                                     onDuas = { screen = Screen.DUAS },
+                                    onQuran = { screen = Screen.QURAN },
                                     onCommit = { screen = Screen.COMMIT }
                                 )
                                 Screen.PRAYER -> PrayerScreen(activity)
@@ -257,6 +261,7 @@ private fun SakinaApp(activity: MainActivity) {
                                 Screen.COMMIT -> CommitScreen(activity)
                                 Screen.SETTINGS -> SettingsScreen(activity)
                                 Screen.DUAS -> DuasScreen()
+                                Screen.QURAN -> QuranScreen()
                             }
                         }
                     }
@@ -291,6 +296,7 @@ private fun accentOf(screen: Screen): Color = when (screen) {
     Screen.COMMIT -> Accent.commit
     Screen.SETTINGS -> Accent.settings
     Screen.DUAS -> Accent.dua
+    Screen.QURAN -> Accent.adhkar
 }
 
 @Composable
@@ -392,6 +398,7 @@ private fun HomeScreen(
     onQibla: () -> Unit,
     onAdhkar: () -> Unit,
     onDuas: () -> Unit,
+    onQuran: () -> Unit,
     onCommit: () -> Unit
 ) {
     val now = rememberNow()
@@ -527,6 +534,16 @@ private fun HomeScreen(
             CategoryTile(
                 Icons.Rounded.MenuBook, "الأذكار", "صباح ومساء ونوم",
                 Accent.adhkar, onAdhkar, Modifier.weight(1f)
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            CategoryTile(
+                Icons.Rounded.AutoStories, "القرآن الكريم", "المصحف كاملاً مع التفسير الميسر",
+                Accent.adhkar, onQuran, Modifier.weight(1f)
+            )
+            CategoryTile(
+                Icons.Rounded.MenuBook, "الأدعية", "من حصن المسلم",
+                Accent.dua, onDuas, Modifier.weight(1f)
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

@@ -1,0 +1,497 @@
+{
+ "quran_text": {
+  "primary": "Tanzil Quran Text, Uthmani (tanzil.net)",
+  "comparisons": [
+   {
+    "source": "Quran Foundation, api.quran.com (text_uthmani) - full 6,236 verses",
+    "verses_compared": 6236,
+    "letter_level_differences": 0,
+    "difference_refs": []
+   },
+   {
+    "source": "alquran.cloud (quran-uthmani) - full 6,236 verses",
+    "verses_compared": 6236,
+    "letter_level_differences": 5,
+    "difference_refs": [
+     "2:181",
+     "8:6",
+     "12:39",
+     "12:41",
+     "13:37"
+    ]
+   }
+  ]
+ },
+ "tafsir": {
+  "primary": "Tafsir al-Muyassar, alquran.cloud edition ar.muyassar (6,236 ayahs)",
+  "cross_check": "Tafsir al-Muyassar, Quran Foundation resource 16 (api.quran.com)",
+  "ayahs_cross_checked": 2595,
+  "surahs_cross_checked": "1-22",
+  "identical_word_for_word": 1952,
+  "mean_word_agreement": 0.9894,
+  "ayahs_below_0.95": 113,
+  "differences": [
+   {
+    "ayah": "1:1",
+    "agreement": 0.712
+   },
+   {
+    "ayah": "1:7",
+    "agreement": 0.777
+   },
+   {
+    "ayah": "2:9",
+    "agreement": 0.929
+   },
+   {
+    "ayah": "1:2",
+    "agreement": 0.902
+   },
+   {
+    "ayah": "2:15",
+    "agreement": 0.917
+   },
+   {
+    "ayah": "2:21",
+    "agreement": 0.938
+   },
+   {
+    "ayah": "2:53",
+    "agreement": 0.944
+   },
+   {
+    "ayah": "2:56",
+    "agreement": 0.947
+   },
+   {
+    "ayah": "2:81",
+    "agreement": 0.943
+   },
+   {
+    "ayah": "2:120",
+    "agreement": 0.926
+   },
+   {
+    "ayah": "2:128",
+    "agreement": 0.926
+   },
+   {
+    "ayah": "2:132",
+    "agreement": 0.789
+   },
+   {
+    "ayah": "2:153",
+    "agreement": 0.947
+   },
+   {
+    "ayah": "2:161",
+    "agreement": 0.905
+   },
+   {
+    "ayah": "2:179",
+    "agreement": 0.944
+   },
+   {
+    "ayah": "2:203",
+    "agreement": 0.798
+   },
+   {
+    "ayah": "2:219",
+    "agreement": 0.635
+   },
+   {
+    "ayah": "2:220",
+    "agreement": 0.348
+   },
+   {
+    "ayah": "2:221",
+    "agreement": 0.944
+   },
+   {
+    "ayah": "2:263",
+    "agreement": 0.893
+   },
+   {
+    "ayah": "2:268",
+    "agreement": 0.939
+   },
+   {
+    "ayah": "3:29",
+    "agreement": 0.949
+   },
+   {
+    "ayah": "3:44",
+    "agreement": 0.947
+   },
+   {
+    "ayah": "3:46",
+    "agreement": 0.69
+   },
+   {
+    "ayah": "3:74",
+    "agreement": 0.875
+   },
+   {
+    "ayah": "3:131",
+    "agreement": 0.889
+   },
+   {
+    "ayah": "4:8",
+    "agreement": 0.932
+   },
+   {
+    "ayah": "4:28",
+    "agreement": 0.923
+   },
+   {
+    "ayah": "4:43",
+    "agreement": 0.916
+   },
+   {
+    "ayah": "4:99",
+    "agreement": 0.833
+   },
+   {
+    "ayah": "4:157",
+    "agreement": 0.855
+   },
+   {
+    "ayah": "6:8",
+    "agreement": 0.949
+   },
+   {
+    "ayah": "6:5",
+    "agreement": 0.946
+   },
+   {
+    "ayah": "6:70",
+    "agreement": 0.947
+   },
+   {
+    "ayah": "6:92",
+    "agreement": 0.935
+   },
+   {
+    "ayah": "6:96",
+    "agreement": 0.926
+   },
+   {
+    "ayah": "7:130",
+    "agreement": 0.941
+   },
+   {
+    "ayah": "7:177",
+    "agreement": 0.944
+   },
+   {
+    "ayah": "7:193",
+    "agreement": 0.906
+   },
+   {
+    "ayah": "8:31",
+    "agreement": 0.946
+   },
+   {
+    "ayah": "8:29",
+    "agreement": 0.944
+   },
+   {
+    "ayah": "8:51",
+    "agreement": 0.923
+   },
+   {
+    "ayah": "9:89",
+    "agreement": 0.944
+   },
+   {
+    "ayah": "9:95",
+    "agreement": 0.946
+   },
+   {
+    "ayah": "9:96",
+    "agreement": 0.938
+   },
+   {
+    "ayah": "10:8",
+    "agreement": 0.933
+   },
+   {
+    "ayah": "10:35",
+    "agreement": 0.919
+   },
+   {
+    "ayah": "10:65",
+    "agreement": 0.906
+   },
+   {
+    "ayah": "10:86",
+    "agreement": 0.917
+   },
+   {
+    "ayah": "10:92",
+    "agreement": 0.939
+   },
+   {
+    "ayah": "11:22",
+    "agreement": 0.944
+   },
+   {
+    "ayah": "11:78",
+    "agreement": 0.949
+   },
+   {
+    "ayah": "11:87",
+    "agreement": 0.946
+   },
+   {
+    "ayah": "11:105",
+    "agreement": 0.944
+   },
+   {
+    "ayah": "12:19",
+    "agreement": 0.909
+   },
+   {
+    "ayah": "12:82",
+    "agreement": 0.947
+   },
+   {
+    "ayah": "12:83",
+    "agreement": 0.923
+   },
+   {
+    "ayah": "13:15",
+    "agreement": 0.949
+   },
+   {
+    "ayah": "13:23",
+    "agreement": 0.929
+   },
+   {
+    "ayah": "13:41",
+    "agreement": 0.943
+   },
+   {
+    "ayah": "14:2",
+    "agreement": 0.1
+   },
+   {
+    "ayah": "14:6",
+    "agreement": 0.878
+   },
+   {
+    "ayah": "14:16",
+    "agreement": 0.944
+   },
+   {
+    "ayah": "14:30",
+    "agreement": 0.929
+   },
+   {
+    "ayah": "14:33",
+    "agreement": 0.875
+   },
+   {
+    "ayah": "15:17",
+    "agreement": 0.929
+   },
+   {
+    "ayah": "15:50",
+    "agreement": 0.576
+   },
+   {
+    "ayah": "15:52",
+    "agreement": 0.944
+   },
+   {
+    "ayah": "15:49",
+    "agreement": 0.576
+   },
+   {
+    "ayah": "15:51",
+    "agreement": 0.424
+   },
+   {
+    "ayah": "15:63",
+    "agreement": 0.944
+   },
+   {
+    "ayah": "15:70",
+    "agreement": 0.692
+   },
+   {
+    "ayah": "15:80",
+    "agreement": 0.926
+   },
+   {
+    "ayah": "15:97",
+    "agreement": 0.929
+   },
+   {
+    "ayah": "16:8",
+    "agreement": 0.893
+   },
+   {
+    "ayah": "16:15",
+    "agreement": 0.92
+   },
+   {
+    "ayah": "16:33",
+    "agreement": 0.822
+   },
+   {
+    "ayah": "16:45",
+    "agreement": 0.924
+   },
+   {
+    "ayah": "16:58",
+    "agreement": 0.933
+   },
+   {
+    "ayah": "16:64",
+    "agreement": 0.826
+   },
+   {
+    "ayah": "16:128",
+    "agreement": 0.778
+   },
+   {
+    "ayah": "17:5",
+    "agreement": 0.9
+   },
+   {
+    "ayah": "17:37",
+    "agreement": 0.778
+   },
+   {
+    "ayah": "17:50",
+    "agreement": 0.63
+   },
+   {
+    "ayah": "17:51",
+    "agreement": 0.677
+   },
+   {
+    "ayah": "17:74",
+    "agreement": 0.75
+   },
+   {
+    "ayah": "17:75",
+    "agreement": 0.947
+   },
+   {
+    "ayah": "18:106",
+    "agreement": 0.765
+   },
+   {
+    "ayah": "18:107",
+    "agreement": 0.923
+   },
+   {
+    "ayah": "19:3",
+    "agreement": 0.909
+   },
+   {
+    "ayah": "19:44",
+    "agreement": 0.941
+   },
+   {
+    "ayah": "19:62",
+    "agreement": 0.913
+   },
+   {
+    "ayah": "19:83",
+    "agreement": 0.941
+   },
+   {
+    "ayah": "19:81",
+    "agreement": 0.9
+   },
+   {
+    "ayah": "20:2",
+    "agreement": 0.929
+   },
+   {
+    "ayah": "20:3",
+    "agreement": 0.929
+   },
+   {
+    "ayah": "20:5",
+    "agreement": 0.818
+   },
+   {
+    "ayah": "20:9",
+    "agreement": 0.9
+   },
+   {
+    "ayah": "20:23",
+    "agreement": 0.941
+   },
+   {
+    "ayah": "20:24",
+    "agreement": 0.941
+   },
+   {
+    "ayah": "20:42",
+    "agreement": 0.949
+   },
+   {
+    "ayah": "20:97",
+    "agreement": 0.884
+   },
+   {
+    "ayah": "20:113",
+    "agreement": 0.949
+   },
+   {
+    "ayah": "20:131",
+    "agreement": 0.947
+   },
+   {
+    "ayah": "20:130",
+    "agreement": 0.881
+   },
+   {
+    "ayah": "21:31",
+    "agreement": 0.947
+   },
+   {
+    "ayah": "21:33",
+    "agreement": 0.931
+   },
+   {
+    "ayah": "21:60",
+    "agreement": 0.938
+   },
+   {
+    "ayah": "21:61",
+    "agreement": 0.889
+   },
+   {
+    "ayah": "21:58",
+    "agreement": 0.947
+   },
+   {
+    "ayah": "21:75",
+    "agreement": 0.944
+   },
+   {
+    "ayah": "21:95",
+    "agreement": 0.947
+   },
+   {
+    "ayah": "21:100",
+    "agreement": 0.85
+   }
+  ]
+ },
+ "counts": {
+  "surahs": 114,
+  "ayahs": 6236,
+  "pages": 604,
+  "juz": 30,
+  "ayahs_with_quran_text": 6236,
+  "ayahs_with_tafsir": 6236,
+  "ayahs_with_sajda": 15
+ }
+}
