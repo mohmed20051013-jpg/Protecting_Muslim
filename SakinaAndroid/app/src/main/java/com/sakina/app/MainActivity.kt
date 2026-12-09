@@ -1212,31 +1212,73 @@ private fun PrayerScreen(activity: MainActivity) {
 @Composable
 private fun AdhkarScreen() {
     var tab by remember { mutableIntStateOf(0) }
+    val accents = listOf(Accent.adhkar, Accent.prayer, Accent.dua, Accent.focus, Accent.qibla, Accent.adhkar)
+    val view = LocalView.current
     Column(
         Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .statusBarsPadding()
             .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         ScreenTitle("الأذكار", "من حصن المسلم، كما وردت بلا تغيير")
-        Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Adhkar.categories.forEachIndexed { index, category ->
-                CategoryChip(category.title, tab == index, Modifier.width(120.dp)) { tab = index }
+        // A colour per category, so the screen reads as a set of places, not a list.
+        Adhkar.categories.chunked(2).forEachIndexed { rowIndex, pair ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                pair.forEachIndexed { columnIndex, category ->
+                    val index = rowIndex * 2 + columnIndex
+                    val accent = accents[index % accents.size]
+                    val selected = tab == index
+                    PressableCard(
+                        accent = accent,
+                        onClick = {
+                            Haptics.select(view)
+                            tab = index
+                        },
+                        modifier = Modifier.weight(1f).height(104.dp),
+                        shape = RoundedCornerShape(22.dp),
+                        padding = 14.dp
+                    ) {
+                        Text(
+                            category.title,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            "${category.items.size} ذكر",
+                            color = accent,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Spacer(Modifier.weight(1f))
+                        if (selected) {
+                            Text(
+                                "مفتوح",
+                                color = accent,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
+
         AnimatedContent(
             targetState = tab,
-            transitionSpec = { (fadeIn(tween(260)) + slideInHorizontally(tween(300)) { it / 8 })
-                .togetherWith(fadeOut(tween(160))) },
+            transitionSpec = {
+                (fadeIn(tween(260)) + slideInHorizontally(tween(300)) { it / 8 })
+                    .togetherWith(fadeOut(tween(160)))
+            },
             label = "adhkar"
         ) { current ->
+            val accent = accents[current % accents.size]
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Adhkar.categories[current].items.forEach { DhikrCard(it) }
+                Adhkar.categories[current].items.forEach { DhikrCard(it, accent) }
             }
         }
         Text(
@@ -1772,48 +1814,55 @@ private fun StatusLine(label: String, value: String, ok: Boolean) {
 }
 
 @Composable
-private fun DhikrCard(dhikr: Adhkar.Dhikr) {
+private fun DhikrCard(dhikr: Adhkar.Dhikr, accent: Color = Accent.adhkar) {
     var count by rememberSaveable(dhikr.text) { mutableIntStateOf(0) }
     val target = dhikr.repeat.coerceAtLeast(1)
     val done = count >= target
-    Surface(
-        color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(22.dp),
-        tonalElevation = 2.dp,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(
-                dhikr.text,
-                fontSize = 18.sp,
-                lineHeight = 32.sp,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Start
-            )
-            if (dhikr.repeat > 1) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+    val view = LocalView.current
+    GlassCard(Modifier.fillMaxWidth(), accent = accent) {
+        Text(
+            dhikr.text,
+            fontSize = 18.sp,
+            lineHeight = 32.sp,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Start
+        )
+        if (dhikr.repeat > 1) {
+            Spacer(Modifier.height(12.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Box(
+                    Modifier.clickable {
+                        if (done) {
+                            count = 0
+                            Haptics.tap(view)
+                        } else {
+                            count += 1
+                            if (count >= target) Haptics.done(view) else Haptics.tap(view)
+                        }
+                    }
                 ) {
-                    Surface(
-                        color = if (done) GoldBright else MaterialTheme.colorScheme.surfaceVariant,
-                        shape = RoundedCornerShape(50),
-                        modifier = Modifier.clickable { count = if (done) 0 else count + 1 }
+                    HeroRing(
+                        progress = count.toFloat() / target.toFloat(),
+                        accent = if (done) GoldBright else accent,
+                        diameter = 68.dp,
+                        stroke = 6f
                     ) {
                         Text(
-                            if (done) "تم ✓" else "$count / $target",
-                            fontSize = 13.sp,
+                            if (done) "✓" else "$count",
+                            fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
-                            color = if (done) Forest else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp)
+                            color = if (done) GoldBright else MaterialTheme.colorScheme.onSurface
                         )
                     }
-                    Text(
-                        if (done) "أتممت الذكر، اضغط للتصفير" else "اضغط للعد، تُكرَّر $target مرة",
-                        fontSize = 11.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
                 }
+                Text(
+                    if (done) "أتممت الذكر، اضغط للتصفير" else "اضغط للعد، تُكرَّر $target مرة",
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }
