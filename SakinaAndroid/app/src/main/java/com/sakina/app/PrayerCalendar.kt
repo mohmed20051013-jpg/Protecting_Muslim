@@ -45,6 +45,9 @@ object PrayerCalendar {
     }
 
     fun get(context: Context, date: LocalDate): PrayerCalculator.Times {
+        // Downloaded times win when this place has them; otherwise the on-device
+        // calculation below is used, so protection never depends on the network.
+        PrayerTimesApi.cached(context, date)?.let { return it }
         ensure(context)
         val place = PrayerSettings.read(context)
         val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(DATA, null)

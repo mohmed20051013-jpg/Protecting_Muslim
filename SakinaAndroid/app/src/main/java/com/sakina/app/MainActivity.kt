@@ -131,6 +131,15 @@ class MainActivity : ComponentActivity() {
         }
         PrayerCalendar.ensure(this)
         Scheduler.scheduleAll(this)
+        if (PrayerTimesApi.needsRefresh(this)) {
+            val app = this
+            Thread {
+                if (PrayerTimesApi.refresh(app)) {
+                    PrayerCalendar.ensure(app)
+                    Scheduler.scheduleAll(app)
+                }
+            }.start()
+        }
         setContent { SakinaApp(this) }
     }
 }
@@ -599,6 +608,9 @@ private fun PrayerScreen(activity: MainActivity) {
     val entries = dayPrayers(times)
     val nowMinute = minuteOfDay(now)
     val nextIndex = entries.indexOfFirst { !it.sunrise && it.minute > nowMinute }
+    var query by remember { mutableStateOf("") }
+    var hits by remember { mutableStateOf<List<PlaceSearch.Hit>>(emptyList()) }
+    var busy by remember { mutableStateOf(false) }
 
     val locationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) {
@@ -750,6 +762,59 @@ private fun PrayerScreen(activity: MainActivity) {
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it.take(40) },
+                label = { Text("ابحث عن مدينتك أو قريتك") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Button(
+                onClick = {
+                    busy = true
+                    val asked = query
+                    Thread {
+                        val found = PlaceSearch.find(activity, asked)
+                        activity.runOnUiThread {
+                            hits = found
+                            busy = false
+                            if (found.isEmpty()) status = "لم أجد مكاناً بهذا الاسم. جرّب اسم المحافظة أيضاً."
+                        }
+                    }.start()
+                },
+                enabled = query.trim().length >= 2 && !busy,
+                modifier = Modifier.fillMaxWidth()
+            ) { Text(if (busy) "جارٍ البحث..." else "ابحث") }
+            hits.forEach { hit ->
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth().clickable {
+                        hits = emptyList()
+                        query = ""
+                        PrayerSettings.saveLocation(activity, hit.latitude, hit.longitude, hit.label)
+                        PrayerCalendar.ensure(activity)
+                        status = "حُفظ المكان: " + hit.label + ". جارٍ تنزيل المواقيت."
+                        Thread {
+                            val ok = PrayerTimesApi.refresh(activity)
+                            activity.runOnUiThread {
+                                PrayerCalendar.ensure(activity)
+                                Scheduler.scheduleAll(activity)
+                                refresh++
+                                status = if (ok) "تم تنزيل مواقيت الشهر وحفظها على الهاتف."
+                                else "تعذر التنزيل الآن، والحساب على الجهاز يعمل."
+                            }
+                        }.start()
+                    }
+                ) {
+                    Text(
+                        hit.label,
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
+                    )
+                }
+            }
             Button(
                 onClick = { locationLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION) },
                 modifier = Modifier.fillMaxWidth()
@@ -766,8 +831,36 @@ private fun PrayerScreen(activity: MainActivity) {
                 },
                 modifier = Modifier.fillMaxWidth()
             ) { Text("رجوع إلى المنصورة") }
+            val online = PrayerTimesApi.cached(activity, LocalDate.now(PrayerCalculator.zone)) != null
             Text(
-                "الأوقات تُحسب على الجهاز بتوقيت القاهرة. لو غيّرت الموقع خارج مصر، غيّر المنطقة الزمنية للهاتف أيضاً.",
+                if (online) "المواقيت من الإنترنت ومحفوظة على الهاتف، فتعمل بدون شبكة."
+                else "المواقيت محسوبة على الهاتف الآن، وتُستبدل بالمواقيت المنزّلة عند أول اتصال.",
+                fontSize = 11.sp,
+                color = if (online) Leaf else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            OutlinedButton(
+                onClick = {
+                    status = "جارٍ تنزيل مواقيت الشهر..."
+                    Thread {
+                        val ok = PrayerTimesApi.refresh(activity)
+                        activity.runOnUiThread {
+                            PrayerCalendar.ensure(activity)
+                            Scheduler.scheduleAll(activity)
+                            refresh++
+                            status = if (ok) "تم تنزيل مواقيت الشهر وحفظها على الهاتف."
+                            else "تعذر التنزيل. الحساب على الجهاز مستمر."
+                        }
+                    }.start()
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("تنزيل مواقيت الشهر الآن") }
+            Text(
+                "الخصوصية: عند التنزيل تُرسل إحداثيات مكانك إلى api.aladhan.com لجلب المواقيت، والبحث بالاسم يُرسل إلى خدمة تحديد المواقع في هاتفك. لا يُرسل شيء آخر، ويمكنك البقاء على الحساب داخل الهاتف دون أي اتصال.",
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                "الأوقات بتوقيت القاهرة. لو غيّرت الموقع خارج مصر، غيّر المنطقة الزمنية للهاتف أيضاً.",
                 fontSize = 11.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
