@@ -1,5 +1,6 @@
 package com.sakina.app
 
+import android.app.Activity
 import android.app.AlarmManager
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
@@ -25,7 +26,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -49,14 +52,17 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -66,6 +72,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.app.ActivityCompat
+import androidx.core.view.WindowCompat
 import kotlinx.coroutines.delay
 import java.time.Instant
 import java.time.LocalDate
@@ -122,6 +129,13 @@ private fun SakinaApp(activity: MainActivity) {
         surfaceVariant = Color(0xFFEDE7D8),
         onSurfaceVariant = Color(0xFF4A4A4A)
     )
+    val view = LocalView.current
+    SideEffect {
+        val window = (view.context as? Activity)?.window ?: return@SideEffect
+        window.statusBarColor = if (dark) Ink.toArgb() else Cream.toArgb()
+        window.navigationBarColor = if (dark) Ink.toArgb() else Cream.toArgb()
+        WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !dark
+    }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         MaterialTheme(colorScheme = colors) {
             var screen by remember { mutableStateOf(Screen.HOME) }
@@ -159,6 +173,8 @@ private fun HomeScreen(activity: MainActivity, onAdhkar: () -> Unit, onSettings:
         Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
+            .statusBarsPadding()
+            .navigationBarsPadding()
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -183,21 +199,21 @@ private fun HomeScreen(activity: MainActivity, onAdhkar: () -> Unit, onSettings:
         }
 
         Surface(
-            color = MaterialTheme.colorScheme.primary,
+            color = Forest,
             shape = RoundedCornerShape(24.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
             Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("أيام الالتزام", fontSize = 13.sp, color = MaterialTheme.colorScheme.onPrimary)
+                    Text("أيام الالتزام", fontSize = 13.sp, color = CreamSoft)
                     Text(
                         if (streak == 0) "ابدأ اليوم" else "$streak يوم متواصل",
                         fontSize = 24.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimary
+                        color = GoldBright
                     )
                 }
-                Text("$total يوم إجمالاً", fontSize = 12.sp, color = MaterialTheme.colorScheme.onPrimary)
+                Text("$total يوم إجمالاً", fontSize = 12.sp, color = Mist)
             }
         }
 
@@ -306,6 +322,8 @@ private fun AdhkarScreen(onBack: () -> Unit) {
         Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
+            .statusBarsPadding()
+            .navigationBarsPadding()
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -389,6 +407,8 @@ private fun SettingsScreen(activity: MainActivity, onBack: () -> Unit) {
         Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
+            .statusBarsPadding()
+            .navigationBarsPadding()
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
