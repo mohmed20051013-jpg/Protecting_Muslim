@@ -114,6 +114,11 @@ wake_screen() {
   sleep 2
   adb shell wm dismiss-keyguard >/dev/null 2>&1
   sleep 1
+  # The first touch after waking can be eaten by the keyguard's own "tap to
+  # unlock" step, so a harmless tap is spent on the lock's own content first.
+  adb shell input tap 540 1400 >/dev/null 2>&1
+  sleep 1
+  say "  keyguard: $(adb shell dumpsys window 2>/dev/null | grep -m1 -iE 'mDreamingLockscreen|KeyguardShowing|mShowingLockscreen' | tr -d '\r')"
 }
 
 emergency_button() {
@@ -298,6 +303,8 @@ adb shell am force-stop $PKG >/dev/null 2>&1
 adb shell am start -n $PKG/.MainActivity --es setup_key 4711 >/dev/null 2>&1
 sleep 8
 setclock 120914522026.00   # inside the Maghrib window
+say "  watcher: $(adb shell dumpsys activity services com.sakina.app 2>/dev/null | grep -ciE 'WatchService' | tr -d '\r') service record(s)"
+say "  exact allowed: $(adb shell appops get com.sakina.app SCHEDULE_EXACT_ALARM 2>/dev/null | tr -d '\r' | head -1)"
 FIRED=""
 for i in $(seq 1 24); do
   sleep 5
