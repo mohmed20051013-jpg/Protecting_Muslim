@@ -168,6 +168,7 @@ class LockActivity : ComponentActivity() {
                 ) {
                 LockScreen(
                     night = night,
+                    scene = remember { sceneFor(this@LockActivity) },
                     remaining = remaining,
                     dhikr = adhkar[dhikrIndex % adhkar.size],
                     onNextDhikr = { dhikrIndex = (dhikrIndex + 1) % adhkar.size },
@@ -321,6 +322,24 @@ class LockActivity : ComponentActivity() {
         )
     }
 
+    /**
+     * The scene behind the lock, chosen by the prayer the lock is running for:
+     * a mosque at dawn for Fajr, the sun over water for Maghrib, and the night
+     * scene when there is no prayer window (the night vigil).
+     */
+    private fun sceneFor(context: Context): Int {
+        val title = Scheduler.activeWindow(context)?.title ?: ""
+        return when {
+            title.contains("الفجر") -> R.drawable.scene_fajr
+            title.contains("الشروق") -> R.drawable.scene_sunrise
+            title.contains("الظهر") -> R.drawable.scene_dhuhr
+            title.contains("العصر") -> R.drawable.scene_asr
+            title.contains("المغرب") -> R.drawable.scene_maghrib
+            title.contains("العشاء") -> R.drawable.scene_isha
+            else -> R.drawable.scene_isha
+        }
+    }
+
     /** The emergency pass as any instance of this screen sees it. */
     private fun leaveUntilFromStore(): Long =
         getSharedPreferences("sakina", MODE_PRIVATE).getLong("leave_until", 0L)
@@ -335,6 +354,7 @@ class LockActivity : ComponentActivity() {
 @Composable
 private fun LockScreen(
     night: Boolean,
+    scene: Int,
     remaining: Long,
     dhikr: Adhkar.Dhikr,
     onNextDhikr: () -> Unit,
@@ -349,7 +369,7 @@ private fun LockScreen(
 ) {
     Box(Modifier.fillMaxSize()) {
         Image(
-            painter = painterResource(R.drawable.lock_background),
+            painter = painterResource(scene),
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop
@@ -360,10 +380,10 @@ private fun LockScreen(
                 .background(
                     Brush.verticalGradient(
                         listOf(
-                            Accent.qibla.copy(alpha = 0.78f),
-                            LockInk.copy(alpha = 0.90f),
-                            Accent.prayer.copy(alpha = 0.62f),
-                            LockInk.copy(alpha = 0.97f)
+                            LockInk.copy(alpha = 0.34f),
+                            LockInk.copy(alpha = 0.52f),
+                            Accent.prayer.copy(alpha = 0.22f),
+                            LockInk.copy(alpha = 0.95f)
                         )
                     )
                 )
