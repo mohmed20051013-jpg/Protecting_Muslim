@@ -16,11 +16,20 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -28,15 +37,25 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccessTime
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.MenuBook
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -45,18 +64,17 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,6 +82,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
@@ -90,8 +109,15 @@ private val Ink = Color(0xFF0F2A22)
 private val GoldBright = Color(0xFFD8BD76)
 private val CreamSoft = Color(0xFFF1ECDF)
 private val Mist = Color(0xFFAFC7BA)
+private val WarmAmber = Color(0xFF9A6A20)
 
-private enum class Screen { HOME, ADHKAR, SETTINGS }
+private enum class Screen(val title: String, val icon: ImageVector) {
+    HOME("الرئيسية", Icons.Rounded.Home),
+    PRAYER("المواقيت", Icons.Rounded.AccessTime),
+    ADHKAR("الأذكار", Icons.Rounded.MenuBook),
+    COMMIT("الالتزام", Icons.Rounded.EmojiEvents),
+    SETTINGS("الإعدادات", Icons.Rounded.Settings)
+}
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -144,14 +170,34 @@ private fun SakinaApp(activity: MainActivity) {
         MaterialTheme(colorScheme = colors) {
             var screen by remember { mutableStateOf(Screen.HOME) }
             Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                when (screen) {
-                    Screen.HOME -> HomeScreen(
-                        activity = activity,
-                        onAdhkar = { screen = Screen.ADHKAR },
-                        onSettings = { screen = Screen.SETTINGS }
-                    )
-                    Screen.ADHKAR -> AdhkarScreen { screen = Screen.HOME }
-                    Screen.SETTINGS -> SettingsScreen(activity) { screen = Screen.HOME }
+                Column(Modifier.fillMaxSize()) {
+                    Box(Modifier.weight(1f)) {
+                        AnimatedContent(
+                            targetState = screen,
+                            transitionSpec = {
+                                val dir = if (targetState.ordinal >= initialState.ordinal) 1 else -1
+                                (slideInHorizontally(tween(340)) { full -> dir * full / 5 } + fadeIn(tween(240)))
+                                    .togetherWith(
+                                        slideOutHorizontally(tween(340)) { full -> -dir * full / 5 } + fadeOut(tween(180))
+                                    )
+                            },
+                            label = "screen"
+                        ) { current ->
+                            when (current) {
+                                Screen.HOME -> HomeScreen(
+                                    activity = activity,
+                                    onPrayer = { screen = Screen.PRAYER },
+                                    onAdhkar = { screen = Screen.ADHKAR },
+                                    onCommit = { screen = Screen.COMMIT }
+                                )
+                                Screen.PRAYER -> PrayerScreen(activity)
+                                Screen.ADHKAR -> AdhkarScreen()
+                                Screen.COMMIT -> CommitScreen(activity)
+                                Screen.SETTINGS -> SettingsScreen(activity)
+                            }
+                        }
+                    }
+                    SakinaBottomBar(screen) { screen = it }
                 }
             }
         }
@@ -159,7 +205,58 @@ private fun SakinaApp(activity: MainActivity) {
 }
 
 @Composable
-private fun HomeScreen(activity: MainActivity, onAdhkar: () -> Unit, onSettings: () -> Unit) {
+private fun SakinaBottomBar(current: Screen, onSelect: (Screen) -> Unit) {
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 6.dp,
+        shadowElevation = 12.dp
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 6.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Screen.entries.forEach { item ->
+                val selected = item == current
+                val tint by animateFloatAsState(if (selected) 1f else 0f, tween(220), label = "tint")
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(18.dp))
+                        .clickable { onSelect(item) }
+                        .padding(vertical = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Surface(
+                        color = if (selected) Gold.copy(alpha = 0.16f) else Color.Transparent,
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        androidx.compose.material3.Icon(
+                            item.icon,
+                            contentDescription = item.title,
+                            tint = if (selected) Gold else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f + 0.45f * tint),
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp).size(22.dp)
+                        )
+                    }
+                    Text(
+                        item.title,
+                        fontSize = 10.sp,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                        color = if (selected) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun rememberNow(): Long {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -167,75 +264,79 @@ private fun HomeScreen(activity: MainActivity, onAdhkar: () -> Unit, onSettings:
             delay(1_000L)
         }
     }
+    return now
+}
+
+private val WEEKDAYS = listOf("الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت")
+private val MONTHS = listOf(
+    "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
+    "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"
+)
+
+private fun arabicDate(date: LocalDate): String =
+    WEEKDAYS[date.dayOfWeek.value % 7] + " " + date.dayOfMonth + " " + MONTHS[date.monthValue - 1]
+
+private data class PrayerEntry(val name: String, val minute: Int, val sunrise: Boolean = false)
+
+private fun dayPrayers(times: PrayerCalculator.Times): List<PrayerEntry> = listOf(
+    PrayerEntry("الفجر", times.fajr),
+    PrayerEntry("الشروق", times.sunrise, sunrise = true),
+    PrayerEntry("الظهر", times.dhuhr),
+    PrayerEntry("العصر", times.asr),
+    PrayerEntry("المغرب", times.maghrib),
+    PrayerEntry("العشاء", times.isha)
+)
+
+private fun minuteOfDay(now: Long): Int {
+    val time = Instant.ofEpochMilli(now).atZone(PrayerCalculator.zone).toLocalTime()
+    return time.hour * 60 + time.minute
+}
+
+@Composable
+private fun HomeScreen(
+    activity: MainActivity,
+    onPrayer: () -> Unit,
+    onAdhkar: () -> Unit,
+    onCommit: () -> Unit
+) {
+    val now = rememberNow()
     val tick = now / 60_000L
     val times = remember(tick) { PrayerCalendar.get(activity, LocalDate.now(PrayerCalculator.zone)) }
     val next = remember(tick) { SchedulePlan.upcoming(activity, now) }
     val streak = remember(tick) { Commitment.streak(activity) }
     val total = remember(tick) { Commitment.total(activity) }
+    val place = remember(tick) { PrayerSettings.read(activity).label }
 
     Column(
         Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .statusBarsPadding()
-            .navigationBarsPadding()
-            .padding(18.dp),
+            .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        HeaderCard(PrayerSettings.read(activity).label)
+        HeroCard(place)
         NextWindowCard(next, now)
-
-        Surface(
-            color = MaterialTheme.colorScheme.surface,
-            shape = RoundedCornerShape(24.dp),
-            tonalElevation = 2.dp,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("مواقيت اليوم", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                PrayerRow("الفجر", times.fajr, MaterialTheme.colorScheme.onSurface)
-                PrayerRow("الشروق", times.sunrise, MaterialTheme.colorScheme.onSurfaceVariant)
-                PrayerRow("الظهر", times.dhuhr, MaterialTheme.colorScheme.onSurface)
-                PrayerRow("العصر", times.asr, MaterialTheme.colorScheme.onSurface)
-                PrayerRow("المغرب", times.maghrib, MaterialTheme.colorScheme.onSurface)
-                PrayerRow("العشاء", times.isha, MaterialTheme.colorScheme.onSurface)
-            }
-        }
-
-        Surface(
-            color = Forest,
-            shape = RoundedCornerShape(24.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("أيام الالتزام", fontSize = 13.sp, color = CreamSoft)
-                    Text(
-                        if (streak == 0) "ابدأ اليوم" else "$streak يوم متواصل",
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = GoldBright
-                    )
-                }
-                Text("$total يوم إجمالاً", fontSize = 12.sp, color = Mist)
-            }
-        }
-
+        PrayerStrip(times, minuteOfDay(now), onPrayer)
+        CommitmentCard(streak, total, onCommit)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Tile("الأذكار", "بعد الصلاة وقبل النوم", Modifier.weight(1f), onAdhkar)
-            Tile("الإعدادات", "الأوقات والمفتاح السري", Modifier.weight(1f), onSettings)
+            ActionTile("الأذكار", "بعد الصلاة وقبل النوم", Icons.Rounded.MenuBook, Modifier.weight(1f), onAdhkar)
+            ActionTile("المواقيت", "اليوم كاملاً بالتفصيل", Icons.Rounded.AccessTime, Modifier.weight(1f), onPrayer)
         }
-
+        HonestyCard()
         Text(
-            "الحساب فلكي على الجهاز: الفجر 19.5° والعشاء 17.5° (الهيئة المصرية العامة للمساحة). قارنه بتقويم مسجدك.",
+            "سكينة 1.2.0 · الحساب فلكي على الجهاز دون إنترنت",
             fontSize = 11.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.Center
         )
+        Spacer(Modifier.height(4.dp))
     }
 }
 
 @Composable
-private fun HeaderCard(place: String) {
+private fun HeroCard(place: String) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -246,18 +347,28 @@ private fun HeaderCard(place: String) {
             Image(
                 painter = painterResource(R.drawable.sakina_mark),
                 contentDescription = null,
-                modifier = Modifier.size(62.dp).clip(RoundedCornerShape(20.dp)),
+                modifier = Modifier.size(58.dp).clip(RoundedCornerShape(19.dp)),
                 contentScale = ContentScale.Crop
             )
             Spacer(Modifier.width(14.dp))
             Column {
-                Text("سَكِينَة", color = CreamSoft, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-                Text("وقتك لله، وهاتفك ينتظر", color = GoldBright, fontSize = 13.sp)
+                Text("سَكِينَة", color = CreamSoft, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+                Text("وقتك لله، وهاتفك ينتظر", color = GoldBright, fontSize = 12.sp)
             }
         }
-        Spacer(Modifier.height(16.dp))
-        Text(place, color = CreamSoft, fontSize = 13.sp)
-        Text("مواقيت محسوبة على الجهاز دون إنترنت", color = Mist, fontSize = 11.sp)
+        Spacer(Modifier.height(18.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.material3.Icon(
+                Icons.Rounded.LocationOn,
+                contentDescription = null,
+                tint = GoldBright,
+                modifier = Modifier.size(16.dp)
+            )
+            Spacer(Modifier.width(5.dp))
+            Text(place, color = CreamSoft, fontSize = 12.sp)
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(arabicDate(LocalDate.now(PrayerCalculator.zone)), color = Mist, fontSize = 11.sp)
     }
 }
 
@@ -265,31 +376,62 @@ private fun HeaderCard(place: String) {
 private fun NextWindowCard(window: SchedulePlan.Window?, now: Long) {
     Surface(
         color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(26.dp),
         tonalElevation = 2.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("الحماية القادمة", fontSize = 13.sp, color = MaterialTheme.colorScheme.secondary)
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "الحماية القادمة",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.secondary,
+                    modifier = Modifier.weight(1f)
+                )
+                if (window != null) {
+                    val running = window.isRunning(now)
+                    Surface(
+                        color = if (running) Gold.copy(alpha = 0.18f) else MaterialTheme.colorScheme.surfaceVariant,
+                        shape = RoundedCornerShape(50)
+                    ) {
+                        Text(
+                            if (running) "جارية الآن" else "لم تبدأ",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (running) WarmAmber else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+            }
             if (window == null) {
                 Text(
                     "لا توجد فترة حماية مجدولة. فعّلها من الإعدادات.",
-                    fontSize = 15.sp,
+                    fontSize = 14.sp,
                     color = MaterialTheme.colorScheme.onSurface
                 )
             } else {
-                Text(window.label, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                Text(
+                    window.label,
+                    fontSize = 19.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
                 val running = window.isRunning(now)
                 Text(
-                    if (running) "جارية الآن · يتبقى " + shortSpan(window.endAt - now)
-                    else "تبدأ بعد " + shortSpan(window.startAt - now),
-                    fontSize = 24.sp,
+                    (if (running) "يتبقى " else "تبدأ بعد ") + shortSpan(if (running) window.endAt - now else window.startAt - now),
+                    fontSize = 30.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
+                if (running) {
+                    val span = (window.endAt - window.startAt).coerceAtLeast(1L)
+                    val done = ((now - window.startAt).toFloat() / span.toFloat()).coerceIn(0f, 1f)
+                    ThinBar(done)
+                }
                 Text(
                     clockOf(window.startAt) + " — " + clockOf(window.endAt),
-                    fontSize = 13.sp,
+                    fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -298,95 +440,486 @@ private fun NextWindowCard(window: SchedulePlan.Window?, now: Long) {
 }
 
 @Composable
-private fun Tile(title: String, subtitle: String, modifier: Modifier, onClick: () -> Unit) {
-    Surface(
-        color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(22.dp),
-        tonalElevation = 2.dp,
-        modifier = modifier.clickable { onClick() }
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-            Text(subtitle, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
-
-@Composable
-private fun PrayerRow(name: String, minute: Int, color: Color) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(name, color = color, fontSize = 14.sp)
-        Text(PrayerCalculator.label(minute), color = color, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-    }
-}
-
-@Composable
-private fun AdhkarScreen(onBack: () -> Unit) {
-    Column(
+private fun ThinBar(fraction: Float) {
+    Box(
         Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .fillMaxWidth()
+            .height(6.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
     ) {
-        ScreenHeader("الأذكار", onBack)
-        GroupTitle("أذكار بعد السلام من الصلاة")
-        Adhkar.afterPrayer.forEach { DhikrCard(it) }
-        GroupTitle("أذكار النوم")
-        Adhkar.beforeSleep.forEach { DhikrCard(it) }
-        Text(
-            "المصدر: حصن المسلم، سعيد بن علي بن وهف القحطاني، من الموقع الرسمي hisnmuslim.com (بابا الأذكار بعد السلام من الصلاة وأذكار النوم).",
-            fontSize = 11.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+        Box(
+            Modifier
+                .fillMaxWidth(fraction)
+                .height(6.dp)
+                .clip(CircleShape)
+                .background(Gold)
         )
     }
 }
 
 @Composable
-private fun DhikrCard(dhikr: Adhkar.Dhikr) {
+private fun PrayerStrip(times: PrayerCalculator.Times, nowMinute: Int, onOpen: () -> Unit) {
+    val entries = dayPrayers(times).filter { !it.sunrise }
+    val nextIndex = entries.indexOfFirst { it.minute > nowMinute }.let { if (it < 0) 0 else it }
     Surface(
         color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(26.dp),
         tonalElevation = 2.dp,
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth().clickable { onOpen() }
     ) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(vertical = 16.dp, horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
-                dhikr.text,
-                fontSize = 18.sp,
-                lineHeight = 32.sp,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Start
+                "مواقيت اليوم",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
             )
-            if (dhikr.repeat > 1) {
-                Text(
-                    "تُكرَّر ${dhikr.repeat} مرة",
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.secondary
-                )
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                entries.forEachIndexed { index, entry ->
+                    val active = index == nextIndex
+                    Column(
+                        Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(if (active) Gold.copy(alpha = 0.16f) else Color.Transparent)
+                            .padding(vertical = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Text(
+                            entry.name,
+                            fontSize = 10.sp,
+                            color = if (active) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            PrayerCalculator.label(entry.minute),
+                            fontSize = 12.sp,
+                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                            color = if (active) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun GroupTitle(text: String) {
-    Text(text, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-}
-
-@Composable
-private fun ScreenHeader(title: String, onBack: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        TextButton(onClick = onBack) { Text("رجوع") }
-        Spacer(Modifier.width(6.dp))
-        Text(title, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+private fun CommitmentCard(streak: Int, total: Int, onOpen: () -> Unit) {
+    Surface(
+        color = Forest,
+        shape = RoundedCornerShape(26.dp),
+        modifier = Modifier.fillMaxWidth().clickable { onOpen() }
+    ) {
+        Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("أيام الالتزام", fontSize = 12.sp, color = CreamSoft)
+                Text(
+                    if (streak == 0) "ابدأ اليوم" else "$streak يوم متواصل",
+                    fontSize = 23.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = GoldBright
+                )
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("$total", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = CreamSoft)
+                Text("يوماً إجمالاً", fontSize = 10.sp, color = Mist)
+            }
+        }
     }
 }
 
 @Composable
-private fun SettingsScreen(activity: MainActivity, onBack: () -> Unit) {
+private fun ActionTile(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    modifier: Modifier,
+    onClick: () -> Unit
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(22.dp),
+        tonalElevation = 2.dp,
+        modifier = modifier.clickable { onClick() }
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            androidx.compose.material3.Icon(
+                icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.secondary,
+                modifier = Modifier.size(20.dp)
+            )
+            Text(title, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            Text(subtitle, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun HonestyCard() {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+        shape = RoundedCornerShape(22.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.Top) {
+            androidx.compose.material3.Icon(
+                Icons.Rounded.Lock,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(Modifier.width(10.dp))
+            Text(
+                "بدون صلاحية مالك الجهاز لا يستطيع أي تطبيق منع زر الهوم. سكينة تعيد نفسها للمقدمة خلال ثانية، والمكالمات الضرورية تبقى متاحة، والوقت ينتهي وحده.",
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+private fun PrayerScreen(activity: MainActivity) {
+    val now = rememberNow()
+    val tick = now / 60_000L
+    var refresh by remember { mutableIntStateOf(0) }
+    var status by remember { mutableStateOf("") }
+    val times = remember(tick, refresh) { PrayerCalendar.get(activity, LocalDate.now(PrayerCalculator.zone)) }
+    val place = remember(refresh) { PrayerSettings.read(activity) }
+    val next = remember(tick, refresh) { SchedulePlan.upcoming(activity, now) }
+    val entries = dayPrayers(times)
+    val nowMinute = minuteOfDay(now)
+    val nextIndex = entries.indexOfFirst { !it.sunrise && it.minute > nowMinute }
+
+    val locationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) {
+            val fix = PrayerSettings.lastKnown(activity)
+            if (fix == null) {
+                status = "لم يصل موقع بعد. افتح التطبيق في مكان مكشوف وأعد المحاولة."
+            } else {
+                PrayerSettings.saveLocation(activity, fix.first, fix.second, "موقعي الحالي")
+                PrayerCalendar.ensure(activity)
+                Scheduler.scheduleAll(activity)
+                refresh++
+                status = "تم تحديث الموقع وإعادة حساب المواقيت."
+            }
+        } else {
+            status = "بدون إذن الموقع يبقى الحساب على المنصورة."
+        }
+    }
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .statusBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        ScreenTitle("المواقيت", arabicDate(LocalDate.now(PrayerCalculator.zone)) + " · " + place.label)
+
+        Surface(
+            color = MaterialTheme.colorScheme.surface,
+            shape = RoundedCornerShape(26.dp),
+            tonalElevation = 2.dp,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(Modifier.padding(vertical = 8.dp, horizontal = 18.dp)) {
+                entries.forEachIndexed { index, entry ->
+                    val active = index == nextIndex
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(if (active) Gold.copy(alpha = 0.14f) else Color.Transparent)
+                            .padding(horizontal = 10.dp, vertical = 11.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            Modifier
+                                .size(if (active) 11.dp else 8.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    when {
+                                        active -> Gold
+                                        entry.sunrise -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
+                                        else -> MaterialTheme.colorScheme.primary.copy(alpha = 0.75f)
+                                    }
+                                )
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Text(
+                            entry.name,
+                            fontSize = 14.sp,
+                            fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
+                            color = if (active) MaterialTheme.colorScheme.primary
+                            else if (entry.sunrise) MaterialTheme.colorScheme.onSurfaceVariant
+                            else MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            PrayerCalculator.label(entry.minute),
+                            fontSize = 15.sp,
+                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                            color = if (active) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+            }
+        }
+
+        NextWindowCard(next, now)
+
+        Block {
+            Text(
+                "طريقة الحساب",
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            PrayerCalculator.Method.entries.forEach { method ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable {
+                            PrayerSettings.saveMethod(activity, method)
+                            PrayerCalendar.ensure(activity)
+                            Scheduler.scheduleAll(activity)
+                            refresh++
+                            status = "طريقة الحساب: " + method.arabic
+                        }
+                ) {
+                    RadioButton(
+                        selected = place.method == method,
+                        onClick = {
+                            PrayerSettings.saveMethod(activity, method)
+                            PrayerCalendar.ensure(activity)
+                            Scheduler.scheduleAll(activity)
+                            refresh++
+                            status = "طريقة الحساب: " + method.arabic
+                        }
+                    )
+                    Text(method.arabic, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
+                }
+            }
+        }
+
+        Block {
+            Text(
+                "الموقع",
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Text(
+                place.label + " · " + String.format(Locale.US, "%.2f", place.latitude) + ", " +
+                    String.format(Locale.US, "%.2f", place.longitude),
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Button(
+                onClick = { locationLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION) },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("استخدم موقعي الحالي") }
+            OutlinedButton(
+                onClick = {
+                    PrayerSettings.saveLocation(
+                        activity, PrayerCalculator.LATITUDE, PrayerCalculator.LONGITUDE, PrayerSettings.DEFAULT_LABEL
+                    )
+                    PrayerCalendar.ensure(activity)
+                    Scheduler.scheduleAll(activity)
+                    refresh++
+                    status = "رجعنا إلى حساب المنصورة."
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("رجوع إلى المنصورة") }
+            Text(
+                "الأوقات تُحسب على الجهاز بتوقيت القاهرة. لو غيّرت الموقع خارج مصر، غيّر المنطقة الزمنية للهاتف أيضاً.",
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        if (status.isNotBlank()) {
+            Text(status, fontSize = 12.sp, color = Leaf)
+        }
+        Spacer(Modifier.height(4.dp))
+    }
+}
+
+@Composable
+private fun AdhkarScreen() {
+    var tab by remember { mutableIntStateOf(0) }
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .statusBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        ScreenTitle("الأذكار", "من حصن المسلم، كما وردت بلا تغيير")
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            CategoryChip("بعد الصلاة", tab == 0, Modifier.weight(1f)) { tab = 0 }
+            CategoryChip("قبل النوم", tab == 1, Modifier.weight(1f)) { tab = 1 }
+        }
+        AnimatedContent(
+            targetState = tab,
+            transitionSpec = { (fadeIn(tween(260)) + slideInHorizontally(tween(300)) { it / 8 })
+                .togetherWith(fadeOut(tween(160))) },
+            label = "adhkar"
+        ) { current ->
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                val list = if (current == 0) Adhkar.afterPrayer else Adhkar.beforeSleep
+                list.forEach { DhikrCard(it) }
+            }
+        }
+        Text(
+            "المصدر: حصن المسلم، سعيد بن علي بن وهف القحطاني، من الموقع الرسمي hisnmuslim.com (بابا الأذكار بعد السلام من الصلاة وأذكار النوم).",
+            fontSize = 11.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.height(4.dp))
+    }
+}
+
+@Composable
+private fun CategoryChip(text: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    Surface(
+        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(50),
+        tonalElevation = if (selected) 0.dp else 2.dp,
+        modifier = modifier.clickable { onClick() }
+    ) {
+        Text(
+            text,
+            fontSize = 13.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(vertical = 11.dp).fillMaxWidth()
+        )
+    }
+}
+
+@Composable
+private fun CommitScreen(activity: MainActivity) {
+    val now = rememberNow()
+    val tick = now / 60_000L
+    val streak = remember(tick) { Commitment.streak(activity) }
+    val total = remember(tick) { Commitment.total(activity) }
+    val best = remember(tick) { Commitment.best(activity) }
+    val recorded = remember(tick) { Commitment.recorded(activity).map { it.toString() }.toSet() }
+    val today = LocalDate.now(PrayerCalculator.zone)
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .statusBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        ScreenTitle("الالتزام", "كل يوم تُكمل فيه فترة الحماية يُحتسب لك")
+
+        Surface(
+            color = Forest,
+            shape = RoundedCornerShape(28.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("السلسلة الحالية", fontSize = 12.sp, color = CreamSoft)
+                Text(
+                    if (streak == 0) "لا سلسلة بعد" else "$streak يوم متواصل",
+                    fontSize = 26.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = GoldBright
+                )
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(26.dp)) {
+                    Column {
+                        Text("$total", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = CreamSoft)
+                        Text("إجمالي الأيام", fontSize = 10.sp, color = Mist)
+                    }
+                    Column {
+                        Text("$best", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = CreamSoft)
+                        Text("أطول سلسلة", fontSize = 10.sp, color = Mist)
+                    }
+                }
+            }
+        }
+
+        Block {
+            Text(
+                "آخر أسبوعين",
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            val days = (13 downTo 0).map { today.minusDays(it.toLong()) }
+            days.chunked(7).forEach { week ->
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    week.forEach { day ->
+                        val done = day.toString() in recorded
+                        Column(
+                            Modifier.weight(1f),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Box(
+                                Modifier
+                                    .size(30.dp)
+                                    .clip(CircleShape)
+                                    .background(if (done) Leaf else MaterialTheme.colorScheme.surfaceVariant),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (done) {
+                                    androidx.compose.material3.Icon(
+                                        Icons.Rounded.CheckCircle,
+                                        contentDescription = null,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            }
+                            Text(
+                                "${day.dayOfMonth}",
+                                fontSize = 9.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        Block {
+            Text(
+                "كيف تُحتسب الأيام",
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Text(
+                "يوم واحد لكل يوم تُكمل فيه فترة حماية واحدة على الأقل حتى نهايتها. إعادة تشغيل الهاتف لا تلغي الحماية، والخروج بالمفتاح السري لا يحتسب إكمالاً.",
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Spacer(Modifier.height(4.dp))
+    }
+}
+
+@Composable
+private fun SettingsScreen(activity: MainActivity) {
     val prefs = activity.getSharedPreferences("sakina", Context.MODE_PRIVATE)
     var prayerEnabled by remember { mutableStateOf(prefs.getBoolean("prayer_enabled", true)) }
     var nightEnabled by remember { mutableStateOf(prefs.getBoolean("night_enabled", true)) }
@@ -397,30 +930,35 @@ private fun SettingsScreen(activity: MainActivity, onBack: () -> Unit) {
     var after by remember { mutableStateOf(prefs.getInt("after_prayer", ScheduleRules.DEFAULT_AFTER_PRAYER_MIN).toString()) }
     var key by remember { mutableStateOf("") }
     var refresh by remember { mutableIntStateOf(0) }
-    val times = remember(refresh) { PrayerCalendar.get(activity, LocalDate.now(PrayerCalculator.zone)) }
     val dpm = activity.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
     val admin = ComponentName(activity, SakinaAdminReceiver::class.java)
-    val isOwner = dpm.isDeviceOwnerApp(activity.packageName)
-    val isAdmin = dpm.isAdminActive(admin)
+    val isOwner = remember(refresh) { dpm.isDeviceOwnerApp(activity.packageName) }
+    val isAdmin = remember(refresh) { dpm.isAdminActive(admin) }
     val alarmManager = activity.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-    val exactAllowed = Build.VERSION.SDK_INT < 31 || alarmManager.canScheduleExactAlarms()
+    val exactAllowed = remember(refresh) { Build.VERSION.SDK_INT < 31 || alarmManager.canScheduleExactAlarms() }
     val powerManager = activity.getSystemService(Context.POWER_SERVICE) as PowerManager
-    val batteryExempt = powerManager.isIgnoringBatteryOptimizations(activity.packageName)
+    val batteryExempt = remember(refresh) { powerManager.isIgnoringBatteryOptimizations(activity.packageName) }
+    val fullScreenAllowed = remember(refresh) {
+        Build.VERSION.SDK_INT < 34 ||
+            activity.getSystemService(android.app.AppOpsManager::class.java)
+                .unsafeCheckOpNoThrow("android:use_full_screen_intent", android.os.Process.myUid(), activity.packageName) ==
+            android.app.AppOpsManager.MODE_ALLOWED
+    }
 
     Column(
         Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .statusBarsPadding()
-            .navigationBarsPadding()
-            .padding(18.dp),
+            .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        ScreenHeader("الإعدادات", onBack)
+        ScreenTitle("الإعدادات", "الحماية، المفتاح، وصلاحيات النظام")
 
         SettingSwitch(
             "الحماية وقت الصلاة",
-            "تبدأ قبل الأذان بـ5 دقائق وتنتهي بعده بـ30 دقيقة افتراضياً",
+            "تبدأ قبل الأذان بـ" + ScheduleRules.DEFAULT_BEFORE_ADHAN_MIN + " دقائق وتنتهي بعده بـ" +
+                ScheduleRules.DEFAULT_AFTER_PRAYER_MIN + " دقيقة افتراضياً",
             prayerEnabled
         ) {
             prayerEnabled = it
@@ -440,7 +978,7 @@ private fun SettingsScreen(activity: MainActivity, onBack: () -> Unit) {
         }
 
         Block {
-            Text("تخصيص وقت الصلاة", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            Text("تخصيص وقت الصلاة", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
             NumberSetting("قبل الأذان بدقائق", before) { before = it }
             NumberSetting("من الأذان إلى الإقامة", iqama) { iqama = it }
             NumberSetting("مدة الصلاة بالدقائق", duration) { duration = it }
@@ -466,12 +1004,12 @@ private fun SettingsScreen(activity: MainActivity, onBack: () -> Unit) {
         }
 
         Block {
-            Text("المفتاح السري", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            Text("المفتاح السري", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
             Text(
                 if (SecretKey.isCustomised(activity)) "مفتاحك السري مخصص ومحفوظ مشفّراً."
                 else "المفتاح الحالي هو 2580 الافتراضي. غيّره الآن.",
                 fontSize = 12.sp,
-                color = if (SecretKey.isCustomised(activity)) Leaf else Color(0xFF9A6A20)
+                color = if (SecretKey.isCustomised(activity)) Leaf else WarmAmber
             )
             OutlinedTextField(
                 value = key,
@@ -497,14 +1035,15 @@ private fun SettingsScreen(activity: MainActivity, onBack: () -> Unit) {
         }
 
         Block {
-            Text("قوة الحماية", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            Text("قوة الحماية", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
             StatusLine("مسؤول الجهاز", if (isOwner) "مالك الجهاز مفعّل" else if (isAdmin) "مسؤول جهاز عادي فقط" else "غير مفعّل", isOwner)
             StatusLine("التنبيهات الدقيقة", if (exactAllowed) "مسموح" else "يحتاج إذناً", exactAllowed)
+            StatusLine("شاشة التنبيه الكاملة", if (fullScreenAllowed) "مسموح" else "تحتاج إذناً", fullScreenAllowed)
             StatusLine("استثناء البطارية", if (batteryExempt) "مسموح" else "غير مفعّل", batteryExempt)
             Text(
                 "بدون صلاحية مالك الجهاز لا يستطيع أي تطبيق منع زر الهوم. سكينة تعيد نفسها للمقدمة خلال ثانية، والمكالمات تبقى متاحة، والوقت ينتهي وحده.",
                 fontSize = 11.sp,
-                color = Color(0xFF6B4F20)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Button(
                 onClick = {
@@ -525,11 +1064,12 @@ private fun SettingsScreen(activity: MainActivity, onBack: () -> Unit) {
                             }
                             status = "تم تجهيز وضع الحماية المقيد."
                         } catch (e: Exception) {
-                            status = "تعذر تجهيز الوضع المقيد: ${e.localizedMessage ?: "خطأ غير معروف"}"
+                            status = "تعذر تجهيز الوضع المقيد: " + (e.localizedMessage ?: "خطأ غير معروف")
                         }
                     } else {
                         status = "مسؤول الجهاز مفعّل، لكن الوضع المقيد يحتاج تعيين سكينة مالكاً للجهاز."
                     }
+                    refresh++
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -548,18 +1088,18 @@ private fun SettingsScreen(activity: MainActivity, onBack: () -> Unit) {
                     onClick = {
                         activity.startActivity(
                             Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
-                                .setData(Uri.parse("package:${activity.packageName}"))
+                                .setData(Uri.parse("package:" + activity.packageName))
                         )
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) { Text("السماح بالتنبيهات الدقيقة") }
             }
-            if (Build.VERSION.SDK_INT >= 34) {
+            if (Build.VERSION.SDK_INT >= 34 && !fullScreenAllowed) {
                 OutlinedButton(
                     onClick = {
                         activity.startActivity(
                             Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT)
-                                .setData(Uri.parse("package:${activity.packageName}"))
+                                .setData(Uri.parse("package:" + activity.packageName))
                         )
                     },
                     modifier = Modifier.fillMaxWidth()
@@ -571,7 +1111,7 @@ private fun SettingsScreen(activity: MainActivity, onBack: () -> Unit) {
                         runCatching {
                             activity.startActivity(
                                 Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
-                                    .setData(Uri.parse("package:${activity.packageName}"))
+                                    .setData(Uri.parse("package:" + activity.packageName))
                             )
                         }.onFailure { status = "افتح إعدادات البطارية يدوياً واسمح لسكينة بالعمل في الخلفية." }
                     },
@@ -580,93 +1120,25 @@ private fun SettingsScreen(activity: MainActivity, onBack: () -> Unit) {
             }
         }
 
-        Block {
-            val place = PrayerSettings.read(activity)
-            Text("الموقع وطريقة الحساب", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-            Text(
-                place.label + " · " + String.format(Locale.US, "%.2f", place.latitude) + ", " +
-                    String.format(Locale.US, "%.2f", place.longitude),
-                fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            val locationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-                if (granted) {
-                    val fix = PrayerSettings.lastKnown(activity)
-                    if (fix == null) {
-                        status = "لم يصل موقع بعد. افتح التطبيق في مكان مكشوف وأعد المحاولة."
-                    } else {
-                        PrayerSettings.saveLocation(activity, fix.first, fix.second, "موقعي الحالي")
-                        PrayerCalendar.ensure(activity)
-                        Scheduler.scheduleAll(activity)
-                        refresh++
-                        status = "تم تحديث الموقع وإعادة حساب المواقيت."
-                    }
-                } else {
-                    status = "بدون إذن الموقع يبقى الحساب على المنصورة."
-                }
-            }
-            OutlinedButton(
-                onClick = { locationLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION) },
-                modifier = Modifier.fillMaxWidth()
-            ) { Text("استخدم موقعي") }
-            OutlinedButton(
-                onClick = {
-                    PrayerSettings.saveLocation(
-                        activity, PrayerCalculator.LATITUDE, PrayerCalculator.LONGITUDE, PrayerSettings.DEFAULT_LABEL
-                    )
-                    PrayerCalendar.ensure(activity)
-                    Scheduler.scheduleAll(activity)
-                    refresh++
-                    status = "رجعنا إلى حساب المنصورة."
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) { Text("رجوع إلى المنصورة") }
-            PrayerCalculator.Method.entries.forEach { method ->
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            PrayerSettings.saveMethod(activity, method)
-                            PrayerCalendar.ensure(activity)
-                            Scheduler.scheduleAll(activity)
-                            refresh++
-                            status = "طريقة الحساب: " + method.arabic
-                        }
-                ) {
-                    RadioButton(
-                        selected = place.method == method,
-                        onClick = {
-                            PrayerSettings.saveMethod(activity, method)
-                            PrayerCalendar.ensure(activity)
-                            Scheduler.scheduleAll(activity)
-                            refresh++
-                            status = "طريقة الحساب: " + method.arabic
-                        }
-                    )
-                    Text(method.arabic, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
-                }
-            }
-            Text(
-                "الأوقات تُحسب على الجهاز بتوقيت القاهرة. لو غيّرت الموقع خارج مصر، غيّر المنطقة الزمنية للهاتف أيضاً.",
-                fontSize = 11.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-
-        Block {
-            Text("مواقيت اليوم", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-            PrayerRow("الفجر", times.fajr, MaterialTheme.colorScheme.onSurface)
-            PrayerRow("الظهر", times.dhuhr, MaterialTheme.colorScheme.onSurface)
-            PrayerRow("العصر", times.asr, MaterialTheme.colorScheme.onSurface)
-            PrayerRow("المغرب", times.maghrib, MaterialTheme.colorScheme.onSurface)
-            PrayerRow("العشاء", times.isha, MaterialTheme.colorScheme.onSurface)
-        }
-
         if (status.isNotBlank()) {
             Text(status, fontSize = 12.sp, color = Leaf)
         }
-        Text("سكينة 1.1.0 · Android 8 وما بعده", fontSize = 11.sp, color = Color.Gray)
+        Text(
+            "سكينة 1.2.0 · Android 8 وما بعده",
+            fontSize = 11.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.Center
+        )
+        Spacer(Modifier.height(4.dp))
+    }
+}
+
+@Composable
+private fun ScreenTitle(title: String, subtitle: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Text(title, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+        Text(subtitle, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -716,7 +1188,34 @@ private fun NumberSetting(label: String, value: String, onValue: (String) -> Uni
 private fun StatusLine(label: String, value: String, ok: Boolean) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(label, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
-        Text(value, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (ok) Leaf else Color(0xFF9A6A20))
+        Text(value, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (ok) Leaf else WarmAmber)
+    }
+}
+
+@Composable
+private fun DhikrCard(dhikr: Adhkar.Dhikr) {
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(22.dp),
+        tonalElevation = 2.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                dhikr.text,
+                fontSize = 18.sp,
+                lineHeight = 32.sp,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Start
+            )
+            if (dhikr.repeat > 1) {
+                Text(
+                    "تُكرَّر " + dhikr.repeat + " مرة",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.secondary
+                )
+            }
+        }
     }
 }
 

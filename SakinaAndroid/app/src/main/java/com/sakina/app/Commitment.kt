@@ -23,6 +23,23 @@ object Commitment {
 
     fun total(context: Context): Int = days(context).size
 
+    /** Every recorded day, oldest first. */
+    fun recorded(context: Context): List<LocalDate> =
+        days(context).mapNotNull { runCatching { LocalDate.parse(it) }.getOrNull() }.sorted()
+
+    /** The longest run of consecutive recorded days. */
+    fun best(context: Context): Int {
+        var best = 0
+        var run = 0
+        var previous: LocalDate? = null
+        for (day in recorded(context)) {
+            run = if (previous != null && day == previous.plusDays(1)) run + 1 else 1
+            if (run > best) best = run
+            previous = day
+        }
+        return best
+    }
+
     /** Consecutive days up to today; yesterday still counts until today is recorded. */
     fun streak(context: Context): Int {
         val recorded = days(context)
