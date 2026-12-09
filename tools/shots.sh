@@ -32,6 +32,7 @@ dismiss_pinned() {
       adb shell input tap 857 1996 >/dev/null 2>&1
     fi
     sleep 3
+    echo "  after pressing: $(adb shell dumpsys activity activities 2>/dev/null | grep -m1 'mResumedActivity' | tr -d '\r')"
   done
   grep -qi "pinned" /tmp/pin.xml 2>/dev/null && echo "WARNING: the pinning sheet is still up for $1"
   return 0
@@ -141,6 +142,13 @@ for _ in $(seq 1 30); do
 done
 adb shell input keyevent 224 >/dev/null 2>&1
 sleep 3
+# As device owner the app pins itself with no system confirmation at all, which
+# is also the way it is meant to run on the owner's own phone. Without this the
+# "App is pinned" sheet covers the lock on every first pin.
+adb shell dpm set-device-owner "$PKG/.SakinaAdminReceiver" >/dev/null 2>&1
+sleep 2
+adb shell am start -n "$PKG/.MainActivity" --ez show_lock true --es setup_key 4711 >/dev/null 2>&1
+sleep 8
 # If the pinning sheet has to be answered, the lock is checked afterwards and
 # opened again when that press took it away, so the picture is always the lock.
 for attempt in 1 2 3; do
