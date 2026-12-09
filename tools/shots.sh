@@ -17,22 +17,26 @@ shot() {
   # The system's "App is pinned" sheet covers the lock the first time it pins
   # itself. Its dump often fails while the sheet animates, so it is retried.
   local attempt centre
-  for attempt in 1 2 3 4 5; do
-    if adb shell uiautomator dump /sdcard/pin.xml >/dev/null 2>&1; then
-      adb pull /sdcard/pin.xml /tmp/pin.xml >/dev/null 2>&1
-      if grep -qi "pinned" /tmp/pin.xml 2>/dev/null; then
-        centre=$(sed -n 's/.*text="GOT IT"[^>]*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' /tmp/pin.xml | head -1 | awk '{print int(($1+$3)/2), int(($2+$4)/2)}')
-        # Back would leave the lock entirely, so the sheet's own button is the
-        # only thing pressed; its place is fixed on this screen size.
-        if [ -n "$centre" ]; then adb shell input tap $centre >/dev/null 2>&1; else adb shell input tap 845 2114 >/dev/null 2>&1; fi
-        sleep 2
-      else
-        break
-      fi
+  for attempt in 1 2 3 4 5 6; do
+    if ! adb shell uiautomator dump /sdcard/pin.xml >/dev/null 2>&1; then sleep 2; continue; fi
+    adb pull /sdcard/pin.xml /tmp/pin.xml >/dev/null 2>&1
+    if ! grep -qi "pinned" /tmp/pin.xml 2>/dev/null; then break; fi
+    # The sheet's own button is the only thing pressed: Back would leave the
+    # lock entirely, and the sheet ignores everything else.
+    centre=$(tr '>' '\n' < /tmp/pin.xml \
+      | grep 'text="GOT IT"' \
+      | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' \
+      | head -1 | awk '{print int(($1+$3)/2), int(($2+$4)/2)}')
+    if [ -n "$centre" ]; then
+      adb shell input tap $centre >/dev/null 2>&1
     else
-      sleep 2
+      adb shell input tap 845 2114 >/dev/null 2>&1
     fi
+    sleep 3
   done
+  if grep -qi "pinned" /tmp/pin.xml 2>/dev/null; then
+    echo "WARNING: the pinning sheet is still on screen for $1"
+  fi
   adb exec-out screencap -p > "$OUT/$1.png" 2>/dev/null
   echo "shot $1"
 }

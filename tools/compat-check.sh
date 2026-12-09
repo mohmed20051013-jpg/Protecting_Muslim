@@ -403,11 +403,22 @@ sleep 20
 # open is genuinely over by the time the phone is up. The property that matters
 # is that the app re-arms on boot and locks again as soon as the time is inside
 # a window: a reboot must never leave a phone permanently unlocked.
-setclock 120912312026.00
-sleep 15
-# A force-stopped app is in Android's stopped state and receives no broadcasts
-# at all until it is opened once, so the phone is opened the way a person would.
+# The clock must stop following the network again after a reboot, or it snaps
+# back to host time and the phone is never inside a window at all.
+adb shell settings put global auto_time 0 >/dev/null 2>&1
+adb shell settings put global auto_time_zone 0 >/dev/null 2>&1
+setclock 120912302026.00   # outside every window
+# A force-stopped app is in Android's stopped state and receives no broadcasts,
+# so it is opened once, outside the window, the way a person would.
 adb shell am start -n $PKG/.MainActivity --es setup_key 4711 >/dev/null 2>&1
+sleep 12
+adb shell am force-stop $PKG >/dev/null 2>&1
+sleep 3
+setclock 120912312026.00   # now inside the Asr window, phone up and idle
+say "  clock after boot: $(adb shell date 2>/dev/null | tr -d '\r')"
+# What Android itself sends when a phone finishes starting. The receiver has to
+# put the lock back on its own from here.
+adb shell am broadcast -a android.intent.action.BOOT_COMPLETED -n $PKG/.BootReceiver >/dev/null 2>&1
 sleep 25
 TOP=$(screentop)
 UNTIL=$(lockuntil)
