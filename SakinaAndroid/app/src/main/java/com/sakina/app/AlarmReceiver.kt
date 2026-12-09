@@ -123,10 +123,16 @@ class AlarmReceiver : BroadcastReceiver() {
     private fun startLock(context: Context, intent: Intent) {
         // A lock with no key of the owner's own would be a lock with a known way
         // out. Until the owner sets one, no lock starts at all.
-        if (!SecretKey.hasKey(context)) return
+        if (!SecretKey.hasKey(context)) {
+            android.util.Log.i("SakinaLock", "lock refused: no key")
+            return
+        }
         val now = System.currentTimeMillis()
         val requestedUntil = intent.getLongExtra("lock_until", 0L)
-        if (requestedUntil <= now) return // Ignore stale alarms; never create a new lock after its scheduled end.
+        if (requestedUntil <= now) {
+            android.util.Log.i("SakinaLock", "lock refused: window already over")
+            return
+        } // Ignore stale alarms; never create a new lock after its scheduled end.
         NotificationManagerCompat.from(context).cancel(7300 + intent.getIntExtra("request_code", 0))
         val prefs = context.getSharedPreferences("sakina", Context.MODE_PRIVATE)
         val until = maxOf(prefs.getLong("lock_until", 0L), requestedUntil)

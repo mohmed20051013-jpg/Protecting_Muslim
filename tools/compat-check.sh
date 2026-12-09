@@ -314,6 +314,7 @@ if [ -n "$FIRED" ]; then
   ok "4 exact alarm denied: the lock still opened ($FIRED), inexact alarms fall back to window delivery"
 else
   bad "4 exact alarm denied: the lock never opened within 120 s"
+  say "  app log: $(adb shell logcat -d -s SakinaLock -t 20 2>/dev/null | tr -d '\r' | tr '\n' '|')"
 fi
 shot 04-inexact-fallback
 fi

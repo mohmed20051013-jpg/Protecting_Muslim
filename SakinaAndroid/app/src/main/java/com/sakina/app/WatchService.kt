@@ -74,6 +74,7 @@ class WatchService : Service() {
                     delay(10 * 60_000L)
                     continue
                 }
+                android.util.Log.i("SakinaLock", "watch: next ${next.title} in ${(next.start - System.currentTimeMillis()) / 1000}s")
                 // Short slices rather than one long sleep: the wall clock can be
                 // changed under us, and a monotonic sleep would ignore that.
                 var wait = next.start - System.currentTimeMillis()
@@ -82,6 +83,7 @@ class WatchService : Service() {
                     wait = next.start - System.currentTimeMillis()
                 }
                 if (!Scheduler.exactAlarmsAllowed(this@WatchService) && SecretKey.hasKey(this@WatchService)) {
+                    android.util.Log.i("SakinaLock", "watch: starting ${next.title}")
                     sendBroadcast(
                         Intent(this@WatchService, AlarmReceiver::class.java)
                             .setAction(next.action)
