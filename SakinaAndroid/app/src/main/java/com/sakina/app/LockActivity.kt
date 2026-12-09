@@ -110,10 +110,13 @@ class LockActivity : ComponentActivity() {
                 .apply()
         }
 
+        // Pin the lock on every install, not only when the app is device owner.
+        // As device owner this is a true kiosk with no exit combo; as a normal app
+        // the system shows its own one-time "pin this app" confirmation, and after
+        // that Home and Recents are blocked by Android itself instead of by our
+        // re-assert. Both are better than a re-assert alone, so try it either way.
         val dpm = getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
-        if (dpm.isDeviceOwnerApp(packageName) && dpm.isLockTaskPermitted(packageName)) {
-            runCatching { startLockTask() }
-        }
+        runCatching { startLockTask() }
 
         lifecycleScope.launch {
             while (isActive) {
