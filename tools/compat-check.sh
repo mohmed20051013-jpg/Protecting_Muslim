@@ -1,0 +1,207 @@
+#!/usr/bin/env bash
+# Sakina compatibility checks on a real Android 14+ emulator.
+# Every check appends a PASS/FAIL line to compat/results.txt and takes a screenshot.
+set -uo pipefail
+
+PKG=com.sakina.app
+APK=SakinaAndroid/app/build/outputs/apk/debug/app-debug.apk
+OUT=compat
+RESULT="$OUT/results.txt"
+mkdir -p "$OUT"
+: > "$RESULT"
+PASS=0
+FAIL=0
+
+say() { echo "$*" | tee -a "$RESULT"; }
+ok() { PASS=$((PASS + 1)); say "PASS  $*"; }
+bad() { FAIL=$((FAIL + 1)); say "FAIL  $*"; }
+
+shot() { adb exec-out screencap -p > "$OUT/$1.png" 2>/dev/null; }
+setclock() { adb shell date "$1" >/dev/null 2>&1; }
+nowutc() { adb shell date -u +%H:%M 2>/dev/null | tr -d '\r'; }
+resumed() { adb shell dumpsys activity activities 2>/dev/null | grep -m1 'mResumedActivity' | sed 's/.*u0 //; s/ .*//'; }
+lockuntil() { adb shell run-as $PKG cat shared_prefs/sakina.xml 2>/dev/null | tr -d '\r\n' | sed -n 's/.*name="lock_until">\([0-9]*\).*/\1/p'; }
+notifcount() { adb shell dumpsys notification --noredact 2>/dev/null | grep -c "$PKG" ; }
+screentop() { adb shell dumpsys window 2>/dev/null | grep -m1 'mCurrentFocus' | sed 's/.*mCurrentFocus=//'; }
+
+tap_text() { # tap the centre of the node whose text contains $1
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1
+  local xy
+  xy=$(python3 - "$OUT/ui.xml" "$1" <<'PY'
+import re, sys
+path, needle = sys.argv[1], sys.argv[2]
+try:
+    xml = open(path, encoding='utf-8').read()
+except OSError:
+    print("")
+    raise SystemExit
+for m in re.finditer(r'text="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml):
+    if needle in m.group(1):
+        x1, y1, x2, y2 = map(int, m.group(2, 3, 4, 5))
+        print(f"{(x1 + x2) // 2} {(y1 + y2) // 2}")
+        break
+else:
+    print("")
+PY
+)
+  if [ -z "$xy" ]; then return 1; fi
+  adb shell input tap $xy >/dev/null 2>&1
+}
+
+say "Sakina compatibility run"
+say "device: $(adb shell getprop ro.build.version.release 2>/dev/null | tr -d '\r') (API $(adb shell getprop ro.build.version.sdk 2>/dev/null | tr -d '\r'))"
+say "size:   $(adb shell wm size 2>/dev/null | tr -d '\r')"
+say ""
+
+adb wait-for-device
+adb root >/dev/null 2>&1
+adb wait-for-device
+adb install -r "$APK" >/dev/null 2>&1 || { bad "install failed"; exit 1; }
+adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1
+adb shell pm grant $PKG android.permission.ACCESS_COARSE_LOCATION >/dev/null 2>&1
+adb shell cmd uimode night no >/dev/null 2>&1
+
+# Cairo is UTC+2 in December: Asr window 12:30-13:05 UTC, Maghrib 14:49-15:24,
+# Isha 16:12-16:47. Start a little before Asr so its alarm is pending.
+setclock 120912252026.00
+sleep 2
+adb shell am force-stop $PKG >/dev/null 2>&1
+adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1
+sleep 8
+say "clock at start: $(nowutc) UTC"
+
+# ---------- 1. exact alarms allowed: lock opens on a locked screen ----------
+adb shell appops set $PKG SCHEDULE_EXACT_ALARM allow >/dev/null 2>&1
+adb shell am force-stop $PKG >/dev/null 2>&1
+adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1
+sleep 6
+adb shell input keyevent 26 >/dev/null 2>&1   # screen off, keyguard up
+sleep 2
+setclock 120912312026.00
+sleep 25
+TOP=$(screentop)
+if echo "$TOP" | grep -q "LockActivity"; then
+  ok "1 exact alarm allowed: the lock screen opened by itself at the Asr time, screen was off"
+else
+  bad "1 exact alarm allowed: expected LockActivity on top, got: $TOP"
+fi
+shot 01-lock-exact-allowed
+
+# ---------- 2. the emergency dialer stays usable ----------
+DIALER=$(adb shell cmd package resolve-activity --brief -a android.intent.action.DIAL 2>/dev/null | tail -1 | tr -d '\r')
+say "dialer on this image: ${DIALER:-none}"
+if [ -z "$DIALER" ] || echo "$DIALER" | grep -qi "no activity"; then
+  say "SKIP 2 emergency call: this system image has no dialer app to open"
+elif tap_text "مكالمة ضرورية"; then
+  sleep 6
+  TOP=$(screentop)
+  sleep 12
+  TOP2=$(screentop)
+  if echo "$TOP" | grep -qi "dialer\|contacts" && echo "$TOP2" | grep -qi "dialer\|contacts"; then
+    ok "2 emergency call: the dialer opened and stayed in front for 12 s, the lock did not pull it back"
+  else
+    bad "2 emergency call: dialer not in front ($TOP then $TOP2)"
+  fi
+else
+  bad "2 emergency call: could not find the emergency button on screen"
+fi
+shot 02-emergency-dialer
+adb shell input keyevent 4 >/dev/null 2>&1   # back out of the dialer
+sleep 6
+
+# ---------- 3. the lock releases on its own at the end ----------
+setclock 120913102026.00   # past the Asr window end (13:05 UTC)
+sleep 25
+UNTIL=$(lockuntil)
+TOP=$(screentop)
+if echo "$TOP" | grep -q "LockActivity"; then
+  bad "3 release at the end: the lock screen is still in front ($TOP)"
+elif [ "${UNTIL:-x}" = "0" ] || [ -z "${UNTIL:-}" ]; then
+  ok "3 release at the end: the lock closed itself and lock_until is cleared"
+else
+  bad "3 release at the end: lock_until still $UNTIL"
+fi
+shot 03-after-release
+
+# ---------- 4. exact alarms denied ----------
+adb shell appops set $PKG SCHEDULE_EXACT_ALARM deny >/dev/null 2>&1
+adb shell am force-stop $PKG >/dev/null 2>&1
+adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1
+sleep 6
+setclock 120914452026.00   # 4 minutes before Maghrib (14:49 UTC)
+sleep 3
+setclock 120914522026.00   # inside the Maghrib window
+FIRED=""
+for i in $(seq 1 24); do
+  sleep 5
+  if screentop | grep -q "LockActivity"; then FIRED="after $((i * 5))s"; break; fi
+done
+if [ -n "$FIRED" ]; then
+  ok "4 exact alarm denied: the lock still opened ($FIRED), inexact alarms fall back to window delivery"
+else
+  bad "4 exact alarm denied: the lock never opened within 120 s"
+fi
+shot 04-inexact-fallback
+
+# ---------- 5. full-screen intent denied, screen off: notification instead ----------
+setclock 120915302026.00   # past the Maghrib end (15:24 UTC)
+sleep 20
+adb shell appops set $PKG USE_FULL_SCREEN_INTENT deny >/dev/null 2>&1
+adb shell am force-stop $PKG >/dev/null 2>&1
+adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1
+sleep 6
+setclock 120916082026.00   # 4 minutes before Isha (16:12 UTC)
+sleep 3
+adb shell input keyevent 26 >/dev/null 2>&1
+sleep 2
+setclock 120916142026.00   # inside the Isha window
+sleep 30
+TOP=$(screentop)
+COUNT=$(notifcount)
+if echo "$TOP" | grep -q "LockActivity"; then
+  bad "5 full-screen denied: the lock still took the screen ($TOP)"
+elif [ "${COUNT:-0}" -gt 0 ]; then
+  ok "5 full-screen denied: the lock did not take the screen and the app posted a notification instead"
+else
+  bad "5 full-screen denied: no notification found either"
+fi
+shot 05-fullscreen-denied
+adb shell input keyevent 224 >/dev/null 2>&1   # wake the screen for the next checks
+sleep 2
+
+# ---------- 6. a process restart during a lock is not a trap ----------
+adb shell appops set $PKG USE_FULL_SCREEN_INTENT allow >/dev/null 2>&1
+adb shell appops set $PKG SCHEDULE_EXACT_ALARM allow >/dev/null 2>&1
+adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1
+sleep 6
+adb shell am force-stop $PKG >/dev/null 2>&1   # kill the process while a lock is active
+sleep 2
+setclock 120917052026.00   # past the Isha end (16:47 UTC)
+sleep 20
+adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1
+sleep 10
+TOP=$(screentop)
+UNTIL=$(lockuntil)
+if echo "$TOP" | grep -q "LockActivity"; then
+  bad "6 process restart: the app came back locked ($TOP)"
+elif echo "$TOP" | grep -q "MainActivity"; then
+  ok "6 process restart: after force-stop and the window ending, the app opens normally (lock_until=${UNTIL:-cleared})"
+else
+  bad "6 process restart: unexpected screen $TOP"
+fi
+shot 06-after-restart
+
+say ""
+say "summary: $PASS passed, $FAIL failed"
+if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+  {
+    echo "## Sakina compatibility run"
+    echo '```'
+    cat "$RESULT"
+    echo '```'
+  } >> "$GITHUB_STEP_SUMMARY"
+fi
+# A failed baseline (check 1) means the whole feature is broken, so surface it.
+if [ "$FAIL" -gt 0 ]; then exit 1; fi
+exit 0
