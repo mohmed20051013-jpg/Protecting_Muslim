@@ -280,6 +280,7 @@ private fun accentOf(screen: Screen): Color = when (screen) {
     Screen.ADHKAR -> Accent.adhkar
     Screen.COMMIT -> Accent.commit
     Screen.SETTINGS -> Accent.settings
+    Screen.DUAS -> Accent.dua
 }
 
 @Composable
