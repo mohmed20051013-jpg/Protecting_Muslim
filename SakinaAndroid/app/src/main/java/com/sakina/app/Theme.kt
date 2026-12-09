@@ -73,15 +73,15 @@ fun brandFor(theme: AppTheme, dark: Boolean): Brand = when (theme) {
         leaf = Color(0xFF7FA98C), amber = Color(0xFFD8A24A), paper = Color(0xFF0F2A22),
         panel = Color(0xFF1E4A3D)
     ) else Brand(
-        deep = Color(0xFF174638), deeper = Color(0xFF0F2A22), accent = Color(0xFFC9A85C),
-        accentBright = Color(0xFFD8BD76), soft = Color(0xFFF1ECDF), muted = Color(0xFFAFC7BA),
+        deep = Color(0xFF174638), deeper = Color(0xFF0F2A22), accent = Color(0xFF8A6A24),
+        accentBright = Color(0xFF9A7628), soft = Color(0xFFF1ECDF), muted = Color(0xFFAFC7BA),
         leaf = Color(0xFF47765B), amber = Color(0xFF9A6A20), paper = Color(0xFFF4F0E4),
         panel = Color(0xFFEDE7D8)
     )
 
     AppTheme.NILE -> if (dark) Brand(
-        deep = Color(0xFF123A55), deeper = Color(0xFF0A2233), accent = Color(0xFFC2A878),
-        accentBright = Color(0xFFD6BE8E), soft = Color(0xFFEAF1F5), muted = Color(0xFFB9C9D4),
+        deep = Color(0xFF123A55), deeper = Color(0xFF0A2233), accent = Color(0xFF7E6526),
+        accentBright = Color(0xFF8C6F2A), soft = Color(0xFFEAF1F5), muted = Color(0xFFB9C9D4),
         leaf = Color(0xFF6FA6C4), amber = Color(0xFFD8A24A), paper = Color(0xFF0A2233),
         panel = Color(0xFF1B3F58)
     ) else Brand(
@@ -92,8 +92,8 @@ fun brandFor(theme: AppTheme, dark: Boolean): Brand = when (theme) {
     )
 
     AppTheme.INK -> if (dark) Brand(
-        deep = Color(0xFF2A2A28), deeper = Color(0xFF141412), accent = Color(0xFFC0A062),
-        accentBright = Color(0xFFD3B67C), soft = Color(0xFFF3EFE7), muted = Color(0xFFCFC9BC),
+        deep = Color(0xFF2A2A28), deeper = Color(0xFF141412), accent = Color(0xFF7A6428),
+        accentBright = Color(0xFF8A702E), soft = Color(0xFFF3EFE7), muted = Color(0xFFCFC9BC),
         leaf = Color(0xFF93A07C), amber = Color(0xFFD8A24A), paper = Color(0xFF141412),
         panel = Color(0xFF3A3A36)
     ) else Brand(
@@ -104,8 +104,8 @@ fun brandFor(theme: AppTheme, dark: Boolean): Brand = when (theme) {
     )
 
     AppTheme.SAND -> if (dark) Brand(
-        deep = Color(0xFF6B4A2E), deeper = Color(0xFF4A3120), accent = Color(0xFFB4844A),
-        accentBright = Color(0xFFC99A61), soft = Color(0xFFFBF3E6), muted = Color(0xFFDCCBB2),
+        deep = Color(0xFF6B4A2E), deeper = Color(0xFF4A3120), accent = Color(0xFF7A5622),
+        accentBright = Color(0xFF8A6228), soft = Color(0xFFFBF3E6), muted = Color(0xFFDCCBB2),
         leaf = Color(0xFFB6A57C), amber = Color(0xFFD8A24A), paper = Color(0xFF4A3120),
         panel = Color(0xFF7A5636)
     ) else Brand(
