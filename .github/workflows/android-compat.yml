@@ -2,6 +2,15 @@ name: Sakina compatibility
 
 on:
   workflow_dispatch:
+    inputs:
+      api_level:
+        description: 'Android API level to test (34 = Android 14, 36 = Android 16)'
+        required: false
+        default: '34'
+      target:
+        description: 'System image target'
+        required: false
+        default: 'default'
 
 permissions:
   contents: read
@@ -38,8 +47,8 @@ jobs:
       - name: Compatibility checks on Android 14
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
-          target: default
+          api-level: ${{ inputs.api_level || 34 }}
+          target: ${{ inputs.target || 'default' }}
           arch: x86_64
           profile: pixel_5
           disable-animations: true
@@ -50,7 +59,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: Sakina-compat-android14
+          name: Sakina-compat-api${{ inputs.api_level || 34 }}
           path: compat/
           if-no-files-found: warn
           retention-days: 30
