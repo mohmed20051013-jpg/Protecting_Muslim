@@ -103,16 +103,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.util.Locale
 
-private val Forest = Color(0xFF174638)
-private val Leaf = Color(0xFF47765B)
-private val Cream = Color(0xFFF4F0E4)
-private val Gold = Color(0xFFC9A85C)
-private val Ink = Color(0xFF0F2A22)
-private val GoldBright = Color(0xFFD8BD76)
-private val CreamSoft = Color(0xFFF1ECDF)
-private val Mist = Color(0xFFAFC7BA)
-private val WarmAmber = Color(0xFF9A6A20)
-
 private enum class Screen(val title: String, val icon: ImageVector) {
     HOME("الرئيسية", Icons.Rounded.Home),
     PRAYER("المواقيت", Icons.Rounded.AccessTime),
@@ -131,6 +121,7 @@ class MainActivity : ComponentActivity() {
                 55
             )
         }
+        themeIndex.intValue = ThemeStore.read(this)
         PrayerCalendar.ensure(this)
         Scheduler.scheduleAll(this)
         if (PrayerTimesApi.needsRefresh(this)) {
@@ -149,35 +140,18 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun SakinaApp(activity: MainActivity) {
     val dark = isSystemInDarkTheme()
-    val colors = if (dark) darkColorScheme(
-        primary = GoldBright,
-        onPrimary = Ink,
-        secondary = Gold,
-        background = Ink,
-        onBackground = CreamSoft,
-        surface = Color(0xFF173D32),
-        onSurface = CreamSoft,
-        surfaceVariant = Color(0xFF1E4A3D),
-        onSurfaceVariant = Color(0xFFC9D6CC)
-    ) else lightColorScheme(
-        primary = Forest,
-        onPrimary = Color.White,
-        secondary = Gold,
-        background = Cream,
-        onBackground = Color(0xFF1B1B1B),
-        surface = Color.White,
-        onSurface = Color(0xFF1B1B1B),
-        surfaceVariant = Color(0xFFEDE7D8),
-        onSurfaceVariant = Color(0xFF4A4A4A)
-    )
+    val chosen = AppTheme.of(themeIndex.intValue)
+    val brand = brandFor(chosen, dark)
+    val colors = schemeFor(chosen, dark)
+    val bars = if (dark) brand.deeper else brand.paper
     val view = LocalView.current
     SideEffect {
         val window = (view.context as? Activity)?.window ?: return@SideEffect
-        window.statusBarColor = if (dark) Ink.toArgb() else Cream.toArgb()
-        window.navigationBarColor = if (dark) Ink.toArgb() else Cream.toArgb()
+        window.statusBarColor = bars.toArgb()
+        window.navigationBarColor = bars.toArgb()
         WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !dark
     }
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl, LocalBrand provides brand) {
         MaterialTheme(colorScheme = colors) {
             var screen by remember { mutableStateOf(Screen.HOME) }
             Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -1209,6 +1183,24 @@ private fun SettingsScreen(activity: MainActivity) {
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         ScreenTitle("الإعدادات", "الحماية، المفتاح، وصلاحيات النظام")
+
+        Block {
+            Text("المظهر", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            Text(
+                "أربعة أشكال، ولكل شكل نسخة نهارية وليلية تتبع إضاءة الهاتف.",
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AppTheme.values().forEach { option ->
+                    CategoryChip(option.label, themeIndex.intValue == option.ordinal, Modifier.weight(1f)) {
+                        themeIndex.intValue = option.ordinal
+                        ThemeStore.write(activity, option.ordinal)
+                        status = "المظهر: " + option.label + "."
+                    }
+                }
+            }
+        }
 
         SettingSwitch(
             "الحماية وقت الصلاة",

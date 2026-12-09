@@ -36,7 +36,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -64,10 +66,17 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.util.Locale
 
-private val LockInk = Color(0xFF0B231D)
-private val LockGold = Color(0xFFD8BD76)
-private val LockCream = Color(0xFFF5F0E4)
-private val LockMint = Color(0xFFBFD6C7)
+private val LockInk: Color
+    @Composable @ReadOnlyComposable get() = LocalBrand.current.deeper
+
+private val LockGold: Color
+    @Composable @ReadOnlyComposable get() = LocalBrand.current.accentBright
+
+private val LockCream: Color
+    @Composable @ReadOnlyComposable get() = LocalBrand.current.soft
+
+private val LockMint: Color
+    @Composable @ReadOnlyComposable get() = LocalBrand.current.muted
 
 class LockActivity : ComponentActivity() {
     private val handler = Handler(Looper.getMainLooper())
@@ -118,6 +127,8 @@ class LockActivity : ComponentActivity() {
         }
 
         setContent {
+            themeIndex.intValue = ThemeStore.read(this)
+            val brand = brandFor(AppTheme.of(themeIndex.intValue), dark = true)
             val night = prefs.getBoolean("lock_is_night", false)
             val adhkar = remember(night) { Adhkar.forLock(night) }
             var dhikrIndex by remember { mutableIntStateOf(0) }
@@ -137,15 +148,16 @@ class LockActivity : ComponentActivity() {
             }
             BackHandler(enabled = true) { /* the reminder stays until the time ends or the key is entered */ }
 
-            MaterialTheme(
-                colorScheme = darkColorScheme(
-                    primary = LockGold,
-                    background = LockInk,
-                    surface = Color(0xFF173D32),
-                    onSurface = LockCream,
-                    onBackground = LockCream
-                )
-            ) {
+            CompositionLocalProvider(LocalBrand provides brand) {
+                MaterialTheme(
+                    colorScheme = darkColorScheme(
+                        primary = brand.accentBright,
+                        background = brand.deeper,
+                        surface = brand.deep,
+                        onSurface = brand.soft,
+                        onBackground = brand.soft
+                    )
+                ) {
                 LockScreen(
                     night = night,
                     remaining = remaining,
@@ -170,6 +182,7 @@ class LockActivity : ComponentActivity() {
                         }
                     }
                 )
+            }
             }
         }
     }
