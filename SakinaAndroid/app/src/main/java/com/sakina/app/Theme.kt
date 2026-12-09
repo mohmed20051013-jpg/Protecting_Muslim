@@ -7,6 +7,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
@@ -43,9 +44,19 @@ data class Brand(
 /** Chosen theme, shared by the whole app so the settings screen can change it. */
 internal val themeIndex = mutableIntStateOf(0)
 
+/** The app opens dark; light is an option the user can pick. */
+internal val darkMode = mutableStateOf(true)
+
 object ThemeStore {
     private const val PREFS = "sakina"
     private const val KEY = "theme"
+
+    fun readDark(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("dark_mode", true)
+
+    fun writeDark(context: Context, dark: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("dark_mode", dark).apply()
+    }
 
     fun read(context: Context): Int =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY, 0)

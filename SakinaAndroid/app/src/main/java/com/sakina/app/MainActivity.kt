@@ -124,6 +124,7 @@ class MainActivity : ComponentActivity() {
             )
         }
         themeIndex.intValue = ThemeStore.read(this)
+        darkMode.value = ThemeStore.readDark(this)
         PrayerCalendar.ensure(this)
         Scheduler.scheduleAll(this)
         if (PrayerTimesApi.needsRefresh(this)) {
@@ -141,7 +142,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun SakinaApp(activity: MainActivity) {
-    val dark = isSystemInDarkTheme()
+    val dark = darkMode.value
     val chosen = AppTheme.of(themeIndex.intValue)
     val brand = brandFor(chosen, dark)
     val colors = schemeFor(chosen, dark)
@@ -1205,6 +1206,18 @@ private fun SettingsScreen(activity: MainActivity) {
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CategoryChip("داكن", darkMode.value, Modifier.weight(1f)) {
+                    darkMode.value = true
+                    ThemeStore.writeDark(activity, true)
+                    status = "المظهر الداكن."
+                }
+                CategoryChip("فاتح", !darkMode.value, Modifier.weight(1f)) {
+                    darkMode.value = false
+                    ThemeStore.writeDark(activity, false)
+                    status = "المظهر الفاتح."
+                }
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AppTheme.values().forEach { option ->
                     CategoryChip(option.label, themeIndex.intValue == option.ordinal, Modifier.weight(1f)) {
