@@ -104,6 +104,11 @@ clear_dialogs() {
     if grep -q "isn't responding" "$OUT/ui.xml" 2>/dev/null; then
       tap_text "Wait" || adb shell input keyevent 4 >/dev/null 2>&1
       sleep 3
+    elif grep -qi "App is pinned\|pinned" "$OUT/ui.xml" 2>/dev/null; then
+      # The system's own pinning sheet sits over the lock the first time and
+      # hides the emergency button, so it is answered before anything is tapped.
+      tap_text "GOT IT" || tap_text "OK" || tap_text "حسنًا" || adb shell input keyevent 4 >/dev/null 2>&1
+      sleep 3
     else
       return 0
     fi

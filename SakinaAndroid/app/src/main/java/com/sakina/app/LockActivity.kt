@@ -13,6 +13,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -327,10 +328,10 @@ private fun LockScreen(
                 .background(
                     Brush.verticalGradient(
                         listOf(
-                            Accent.qibla.copy(alpha = 0.55f),
-                            LockInk.copy(alpha = 0.88f),
-                            Accent.prayer.copy(alpha = 0.30f),
-                            LockInk.copy(alpha = 0.96f)
+                            Accent.qibla.copy(alpha = 0.78f),
+                            LockInk.copy(alpha = 0.90f),
+                            Accent.prayer.copy(alpha = 0.62f),
+                            LockInk.copy(alpha = 0.97f)
                         )
                     )
                 )
@@ -359,8 +360,9 @@ private fun LockScreen(
             Spacer(Modifier.height(22.dp))
 
             Surface(
-                color = Color.White.copy(alpha = 0.10f),
+                color = Accent.qibla.copy(alpha = 0.20f),
                 shape = RoundedCornerShape(24.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Accent.qibla.copy(alpha = 0.45f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -376,8 +378,21 @@ private fun LockScreen(
                     if (dhikr.repeat > 1) {
                         Text("تُكرَّر ${dhikr.repeat} مرة", color = LockMint, fontSize = 13.sp)
                     }
-                    TextButton(onClick = onNextDhikr, modifier = Modifier.align(Alignment.End)) {
-                        Text("الذكر التالي", color = Accent.qibla)
+                    Surface(
+                        color = Accent.prayer.copy(alpha = 0.22f),
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .align(Alignment.End)
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable(onClick = onNextDhikr)
+                    ) {
+                        Text(
+                            "الذكر التالي",
+                            color = Accent.prayer,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                        )
                     }
                 }
             }
