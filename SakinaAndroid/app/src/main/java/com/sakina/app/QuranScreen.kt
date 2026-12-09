@@ -139,7 +139,7 @@ private fun SurahReader(number: Int, onBack: () -> Unit) {
             .fillMaxSize()
             .statusBarsPadding()
             .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Icon(
@@ -174,11 +174,12 @@ private fun SurahReader(number: Int, onBack: () -> Unit) {
             }
         } else {
             val chosen = loaded.ayahs.firstOrNull { it.n == selected } ?: loaded.ayahs.first()
+            // The ayahs scroll; the tafsir of the chosen ayah stays on the page,
+            // the way a mushaf with a commentary in the margin would.
             Column(
                 Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                    .weight(0.58f)
+                    .verticalScroll(rememberScrollState())
             ) {
                 GlassCard(Modifier.fillMaxWidth(), accent = accent, shape = RoundedCornerShape(26.dp)) {
                     loaded.bismillahText?.let { text ->
@@ -215,22 +216,27 @@ private fun SurahReader(number: Int, onBack: () -> Unit) {
                         )
                     }
                 }
-                TafsirPanel(ayah = chosen)
-                Text(
-                    quranCredit,
-                    fontSize = 10.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.fillMaxWidth(),
-                    textAlign = TextAlign.Center
-                )
-                Text(
-                    tafsirCredit,
-                    fontSize = 10.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
-                    textAlign = TextAlign.Center
-                )
             }
+            TafsirPanel(
+                ayah = chosen,
+                modifier = Modifier
+                    .weight(0.42f)
+                    .fillMaxWidth()
+            )
+            Text(
+                quranCredit,
+                fontSize = 10.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center
+            )
+            Text(
+                tafsirCredit,
+                fontSize = 10.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
+                textAlign = TextAlign.Center
+            )
         }
     }
 }
@@ -277,20 +283,26 @@ private fun AyahLine(ayah: Ayah, accent: Color, isSelected: Boolean, onClick: ()
 }
 
 @Composable
-private fun TafsirPanel(ayah: Ayah) {
-    GlassCard(Modifier.fillMaxWidth(), accent = Accent.dua, shape = RoundedCornerShape(24.dp)) {
+private fun TafsirPanel(ayah: Ayah, modifier: Modifier = Modifier) {
+    GlassCard(modifier, accent = Accent.dua, shape = RoundedCornerShape(24.dp)) {
         Text(
             "التفسير الميسر — الآية " + arabicDigits(ayah.n),
             fontSize = 12.sp,
             color = Accent.dua
         )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            ayah.tafsir,
-            fontSize = 15.sp,
-            lineHeight = 30.sp,
-            color = MaterialTheme.colorScheme.onSurface
-        )
+        Spacer(Modifier.height(6.dp))
+        Column(
+            Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+        ) {
+            Text(
+                ayah.tafsir,
+                fontSize = 15.sp,
+                lineHeight = 29.sp,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
     }
 }
 
