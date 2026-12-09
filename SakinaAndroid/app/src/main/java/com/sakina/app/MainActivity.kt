@@ -160,11 +160,16 @@ private fun SakinaApp(activity: MainActivity) {
             var onboarded by remember {
                 mutableStateOf(activity.getSharedPreferences("sakina", Context.MODE_PRIVATE).getBoolean("onboarded", false))
             }
+            var readyShown by remember { mutableStateOf(false) }
             if (!onboarded) {
-                OnboardingScreen {
-                    activity.getSharedPreferences("sakina", Context.MODE_PRIVATE).edit()
-                        .putBoolean("onboarded", true).apply()
-                    onboarded = true
+                if (!readyShown) {
+                    OnboardingScreen { readyShown = true }
+                } else {
+                    ReadinessScreen(activity) {
+                        activity.getSharedPreferences("sakina", Context.MODE_PRIVATE).edit()
+                            .putBoolean("onboarded", true).apply()
+                        onboarded = true
+                    }
                 }
                 return@MaterialTheme
             }
@@ -1198,6 +1203,27 @@ private fun SettingsScreen(activity: MainActivity) {
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         ScreenTitle("الإعدادات", "الحماية، المفتاح، وصلاحيات النظام")
+
+        var showReady by remember { mutableStateOf(false) }
+        if (showReady) {
+            ReadinessScreen(activity) { showReady = false }
+            return@Column
+        }
+
+        Surface(
+            color = MaterialTheme.colorScheme.primary,
+            shape = RoundedCornerShape(18.dp),
+            modifier = Modifier.fillMaxWidth().clickable { showReady = true }
+        ) {
+            Text(
+                "فحص جاهزية الهاتف",
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onPrimary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 13.dp)
+            )
+        }
 
         Block {
             Text("المظهر", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
