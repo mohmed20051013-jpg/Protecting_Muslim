@@ -15,20 +15,22 @@ shot() {
   adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1
   sleep 1
   # The system's "App is pinned" sheet covers the lock the first time it pins
-  # itself; it is answered so the capture shows the lock, not the sheet.
-  if adb shell uiautomator dump /sdcard/pin.xml >/dev/null 2>&1; then
-    adb pull /sdcard/pin.xml /tmp/pin.xml >/dev/null 2>&1
-    if grep -qi "pinned" /tmp/pin.xml 2>/dev/null; then
-      centre=$(sed -n 's/.*text="GOT IT"[^>]*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' /tmp/pin.xml | head -1 | awk '{print int(($1+$3)/2), int(($2+$4)/2)}')
-      if [ -n "$centre" ]; then adb shell input tap $centre >/dev/null 2>&1; sleep 2; fi
+  # itself. Its dump often fails while the sheet animates, so it is retried.
+  local attempt centre
+  for attempt in 1 2 3 4 5; do
+    if adb shell uiautomator dump /sdcard/pin.xml >/dev/null 2>&1; then
+      adb pull /sdcard/pin.xml /tmp/pin.xml >/dev/null 2>&1
+      if grep -qi "pinned" /tmp/pin.xml 2>/dev/null; then
+        centre=$(sed -n 's/.*text="GOT IT"[^>]*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' /tmp/pin.xml | head -1 | awk '{print int(($1+$3)/2), int(($2+$4)/2)}')
+        if [ -n "$centre" ]; then adb shell input tap $centre >/dev/null 2>&1; else adb shell input keyevent 4 >/dev/null 2>&1; fi
+        sleep 2
+      else
+        break
+      fi
+    else
+      sleep 2
     fi
-  fi
-  # The dump can fail while a system sheet is animating, so the sheet's own
-  # button is also pressed blind at the one place it ever appears.
-  if adb shell dumpsys window 2>/dev/null | grep -qi "pinned"; then
-    adb shell input tap 845 2114 >/dev/null 2>&1
-    sleep 2
-  fi
+  done
   adb exec-out screencap -p > "$OUT/$1.png" 2>/dev/null
   echo "shot $1"
 }
