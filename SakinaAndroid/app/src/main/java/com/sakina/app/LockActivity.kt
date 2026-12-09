@@ -212,6 +212,7 @@ class LockActivity : ComponentActivity() {
             .putLong("lock_until", 0L)
             .putBoolean("lock_is_night", false)
             .apply()
+        Scheduler.cancelRecheck(this)
         runCatching { stopLockTask() }
         finishAndRemoveTask()
     }

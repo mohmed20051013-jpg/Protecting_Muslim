@@ -16,6 +16,7 @@ class AlarmReceiver : BroadcastReceiver() {
             Scheduler.ACTION_REFRESH -> Scheduler.scheduleAll(context)
             Scheduler.ACTION_WARN -> postWarning(context, intent)
             Scheduler.ACTION_REMIND -> postReminder(context, intent)
+            Scheduler.ACTION_RECHECK -> recheckLock(context)
             Scheduler.ACTION_SNOOZE -> handleSnooze(context, intent)
             Scheduler.ACTION_NIGHT_PREP -> postNotification(
                 context,
@@ -128,6 +129,7 @@ class AlarmReceiver : BroadcastReceiver() {
         val until = maxOf(prefs.getLong("lock_until", 0L), requestedUntil)
         prefs.edit().putLong("lock_until", until).putBoolean("lock_is_night", intent.action == Scheduler.ACTION_NIGHT_LOCK).apply()
         Scheduler.scheduleUnlock(context, until)
+        Scheduler.scheduleRecheck(context)
         val night = intent.action == Scheduler.ACTION_NIGHT_LOCK
         postNotification(
             context,
@@ -138,6 +140,18 @@ class AlarmReceiver : BroadcastReceiver() {
         )
     }
 
+    /** Puts the lock back if its window is still open, then asks for the next check. */
+    private fun recheckLock(context: Context) {
+        val prefs = context.getSharedPreferences("sakina", Context.MODE_PRIVATE)
+        val until = prefs.getLong("lock_until", 0L)
+        if (until <= System.currentTimeMillis()) {
+            Scheduler.cancelRecheck(context)
+            return
+        }
+        restoreLock(context)
+        Scheduler.scheduleRecheck(context)
+    }
+
     private fun handleUnlock(context: Context) {
         val prefs = context.getSharedPreferences("sakina", Context.MODE_PRIVATE)
         val until = prefs.getLong("lock_until", 0L)
@@ -146,6 +160,7 @@ class AlarmReceiver : BroadcastReceiver() {
             return
         }
         prefs.edit().putLong("lock_until", 0L).putBoolean("lock_is_night", false).apply()
+        Scheduler.cancelRecheck(context)
         Commitment.record(context)
         postNotification(context, "عاد هاتفك متاحاً", "انتهى وقت التركيز. تقبّل الله طاعتك.", Intent(context, MainActivity::class.java), 7101)
     }
