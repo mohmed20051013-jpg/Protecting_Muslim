@@ -56,6 +56,21 @@ PY
   adb shell input tap $xy >/dev/null 2>&1
 }
 
+# The emulator's own launcher sometimes throws an ANR dialog over the lock.
+# Clear it so a system popup is never mistaken for an app failure.
+clear_dialogs() {
+  for _ in 1 2 3; do
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1
+    if grep -q "isn't responding" "$OUT/ui.xml" 2>/dev/null; then
+      tap_text "Wait" || adb shell input keyevent 4 >/dev/null 2>&1
+      sleep 3
+    else
+      return 0
+    fi
+  done
+}
+
 say "Sakina compatibility run"
 say "device: $(adb shell getprop ro.build.version.release 2>/dev/null | tr -d '\r') (API $(adb shell getprop ro.build.version.sdk 2>/dev/null | tr -d '\r'))"
 say "size:   $(adb shell wm size 2>/dev/null | tr -d '\r')"
@@ -99,6 +114,7 @@ fi
 shot 01-lock-exact-allowed
 
 # ---------- 2. the emergency dialer stays usable ----------
+clear_dialogs
 DIALER=$(adb shell cmd package resolve-activity --brief -a android.intent.action.DIAL 2>/dev/null | tail -1 | tr -d '\r')
 say "dialer on this image: ${DIALER:-none}"
 if [ -z "$DIALER" ] || echo "$DIALER" | grep -qi "no activity"; then

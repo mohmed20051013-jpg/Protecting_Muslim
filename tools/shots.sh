@@ -55,7 +55,7 @@ adb shell settings put secure immersive_mode_confirmations confirmed >/dev/null 
 
 adb shell cmd uimode night no >/dev/null 2>&1
 adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1
-sleep 10
+sleep 18
 shot 01-home-light
 tap_bar "المواقيت" && shot 02-prayer-light
 tap_bar "الأذكار" && shot 03-adhkar-light
