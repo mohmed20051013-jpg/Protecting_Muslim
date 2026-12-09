@@ -65,6 +65,7 @@ open_screen 01-home-dark home dark
 open_screen 02-prayer-dark prayer dark
 open_screen 03-qibla-dark qibla dark
 open_screen 04-adhkar-dark adhkar dark
+open_screen 04b-duas-dark duas dark
 open_screen 05-commit-dark commit dark
 open_screen 06-settings-dark settings dark
 
