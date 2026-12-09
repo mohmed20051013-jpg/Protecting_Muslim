@@ -22,7 +22,9 @@ shot() {
       adb pull /sdcard/pin.xml /tmp/pin.xml >/dev/null 2>&1
       if grep -qi "pinned" /tmp/pin.xml 2>/dev/null; then
         centre=$(sed -n 's/.*text="GOT IT"[^>]*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' /tmp/pin.xml | head -1 | awk '{print int(($1+$3)/2), int(($2+$4)/2)}')
-        if [ -n "$centre" ]; then adb shell input tap $centre >/dev/null 2>&1; else adb shell input keyevent 4 >/dev/null 2>&1; fi
+        # Back would leave the lock entirely, so the sheet's own button is the
+        # only thing pressed; its place is fixed on this screen size.
+        if [ -n "$centre" ]; then adb shell input tap $centre >/dev/null 2>&1; else adb shell input tap 845 2114 >/dev/null 2>&1; fi
         sleep 2
       else
         break
