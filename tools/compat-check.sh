@@ -48,7 +48,7 @@ screentop() {
   } | tr '\n' ' '
 }
 
-tap_text() { # tap the centre of the node whose text contains $1
+tap_text() { # tap the clickable node that holds the text $1
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
   adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1
   local xy
@@ -60,17 +60,47 @@ try:
 except OSError:
     print("")
     raise SystemExit
-for m in re.finditer(r'text="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml):
-    if needle in m.group(1):
-        x1, y1, x2, y2 = map(int, m.group(2, 3, 4, 5))
-        print(f"{(x1 + x2) // 2} {(y1 + y2) // 2}")
-        break
-else:
+
+nodes = []
+for m in re.finditer(r'<node[^>]*>', xml):
+    tag = m.group(0)
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+    if not b:
+        continue
+    x1, y1, x2, y2 = map(int, b.groups())
+    txt = re.search(r'text="([^"]*)"', tag)
+    nodes.append({
+        'box': (x1, y1, x2, y2),
+        'text': txt.group(1) if txt else '',
+        'clickable': 'clickable="true"' in tag,
+    })
+
+label = next((n for n in nodes if needle in n['text']), None)
+if label is None:
     print("")
+    raise SystemExit
+cx = (label['box'][0] + label['box'][2]) // 2
+cy = (label['box'][1] + label['box'][3]) // 2
+
+best = None
+for n in nodes:
+    if not n['clickable']:
+        continue
+    x1, y1, x2, y2 = n['box']
+    if x1 <= cx <= x2 and y1 <= cy <= y2:
+        area = (x2 - x1) * (y2 - y1)
+        if best is None or area < best[0]:
+            best = (area, n['box'])
+
+box = best[1] if best else label['box']
+print(f"{(box[0] + box[2]) // 2} {(box[1] + box[3]) // 2}")
 PY
 )
   if [ -z "$xy" ]; then return 1; fi
+  say "  tap $1 at $xy"
   adb shell input tap $xy >/dev/null 2>&1
+  sleep 1
+  say "  after tap: $(screentop)"
 }
 
 # The emulator's own launcher sometimes throws an ANR dialog over the lock.
@@ -93,6 +123,8 @@ emergency_button() {
     clear_dialogs
     say "  screen: $(adb shell dumpsys power 2>/dev/null | grep -m1 'mWakefulness=' | tr -d '\r')"
     if tap_text "مكالمة ضرورية"; then
+      sleep 2
+      say "  app log: $(adb shell logcat -d -s SakinaLock -t 6 2>/dev/null | tr -d '\r' | tr '\n' '|')"
       return 0
     fi
     # On a tall screen the button can sit below the fold of the lock's scroll
