@@ -103,6 +103,7 @@ open_screen 07-home-light home light
 open_screen 08-prayer-light prayer light
 
 # The lock opens the way a real phone opens it: the app's own prayer alarm.
+adb shell settings put secure immersive_mode_confirmations confirmed >/dev/null 2>&1
 adb shell am force-stop "$PKG" >/dev/null 2>&1
 adb shell am start -n "$PKG/.MainActivity" --ez onboarded true --es setup_key 4711 >/dev/null 2>&1
 settle

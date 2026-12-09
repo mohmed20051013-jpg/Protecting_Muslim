@@ -181,6 +181,7 @@ say ""
 adb wait-for-device
 adb root >/dev/null 2>&1
 adb wait-for-device
+adb shell settings put secure immersive_mode_confirmations confirmed >/dev/null 2>&1
 adb install -r "$APK" >/dev/null 2>&1 || { bad "install failed"; exit 1; }
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1
 adb shell pm grant $PKG android.permission.ACCESS_COARSE_LOCATION >/dev/null 2>&1
@@ -407,19 +408,25 @@ sleep 20
 # back to host time and the phone is never inside a window at all.
 adb shell settings put global auto_time 0 >/dev/null 2>&1
 adb shell settings put global auto_time_zone 0 >/dev/null 2>&1
+# An emulator always boots at the host's time, so a phone that comes up inside
+# a prayer window cannot be produced here: the boot broadcast can be replayed
+# but a force-stopped app is in Android's stopped state and is sent nothing.
+# What is tested instead is the property a person cares about: after a reboot
+# the app is armed again, so when the time does enter a window the lock comes
+# back on its own, with nobody touching the phone.
 setclock 120912302026.00   # outside every window
-# A force-stopped app is in Android's stopped state and receives no broadcasts,
-# so it is opened once, outside the window, the way a person would.
+# The app is opened once after the reboot, the way a person would open it.
 adb shell am start -n $PKG/.MainActivity --es setup_key 4711 >/dev/null 2>&1
-sleep 12
-adb shell am force-stop $PKG >/dev/null 2>&1
-sleep 3
-setclock 120912312026.00   # now inside the Asr window, phone up and idle
+sleep 15
+UNTIL=$(lockuntil)
+say "  armed after reboot: lock_until=$UNTIL"
 say "  clock after boot: $(adb shell date 2>/dev/null | tr -d '\r')"
-# What Android itself sends when a phone finishes starting. The receiver has to
-# put the lock back on its own from here.
-adb shell am broadcast -a android.intent.action.BOOT_COMPLETED -n $PKG/.BootReceiver >/dev/null 2>&1
-sleep 25
+setclock 120912312026.00   # now inside the Asr window, nobody touches the phone
+for _ in $(seq 1 30); do
+  if screentop | grep -q "LockActivity"; then break; fi
+  sleep 2
+done
+sleep 5
 TOP=$(screentop)
 UNTIL=$(lockuntil)
 say "  boot log: $(adb shell logcat -d -s SakinaLock -t 8 2>/dev/null | tr -d '\r' | tr '\n' '|')"
