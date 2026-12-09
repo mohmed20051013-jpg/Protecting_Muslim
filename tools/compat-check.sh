@@ -183,6 +183,14 @@ elif emergency_button; then
     ok "2 emergency call: the dialer opened and stayed in front for 12 s, the lock did not pull it back"
   else
     bad "2 emergency call: dialer not in front ($TOP then $TOP2)"
+    {
+      echo "== activity stack after the emergency tap"
+      adb shell dumpsys activity activities 2>/dev/null | grep -E 'Hist|mResumedActivity|topResumedActivity' | head -12
+      echo "== lock task mode"
+      adb shell dumpsys activity 2>/dev/null | grep -iE 'lockTask|LockTaskController' | head -10
+      echo "== recent log lines from the app"
+      adb logcat -d -t 400 2>/dev/null | grep -iE 'SakinaLock|sakina.app|ActivityNotFound|Permission Denial' | tail -40
+    } >> "$OUT/diagnostics.txt"
   fi
 else
   bad "2 emergency call: could not find the emergency button on screen"

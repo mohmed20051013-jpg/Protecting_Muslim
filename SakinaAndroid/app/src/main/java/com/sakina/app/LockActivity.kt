@@ -171,12 +171,21 @@ class LockActivity : ComponentActivity() {
                     dhikr = adhkar[dhikrIndex % adhkar.size],
                     onNextDhikr = { dhikrIndex = (dhikrIndex + 1) % adhkar.size },
                     onEmergencyCall = {
-                        // A pinned app cannot hand over to the dialer, so the pin is
-                        // released for the call. The lock comes back and re-pins as
+                        // A pinned app cannot hand over to the dialer, and a screen
+                        // that shows over the keyguard would sit on top of it, so both
+                        // are released for the call. The lock comes back and re-pins as
                         // soon as this screen is in front again.
                         runCatching { stopLockTask() }
+                        if (Build.VERSION.SDK_INT >= 27) setShowWhenLocked(false)
+                        else runCatching {
+                            @Suppress("DEPRECATION")
+                            window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED)
+                        }
                         allowLeaveUntil = System.currentTimeMillis() + 2 * 60_000L
-                        runCatching { startActivity(Intent(Intent.ACTION_DIAL)) }
+                        val dial = Intent(Intent.ACTION_DIAL)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                        runCatching { startActivity(dial) }
+                            .onFailure { android.util.Log.e("SakinaLock", "dialer refused", it) }
                     },
                     onOpenPin = { showPin = true; pin = ""; wrong = false },
                     showPin = showPin,
@@ -208,6 +217,7 @@ class LockActivity : ComponentActivity() {
         // Back from the dialer (or from any system screen): pin again and hold.
         val until = getSharedPreferences("sakina", MODE_PRIVATE).getLong("lock_until", 0L)
         if (!exiting && until > System.currentTimeMillis()) {
+            if (Build.VERSION.SDK_INT >= 27) setShowWhenLocked(true)
             runCatching { startLockTask() }
             reassertSoon()
         }
