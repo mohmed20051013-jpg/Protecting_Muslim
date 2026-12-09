@@ -60,7 +60,10 @@ class WatchService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (Scheduler.exactAlarmsAllowed(this) || !SecretKey.hasKey(this)) {
+        // The owner's key can still be saving when the app first opens, so a
+        // missing key is not a reason to stop watching; it is checked again at
+        // the moment the lock would start.
+        if (Scheduler.exactAlarmsAllowed(this)) {
             stopSelf()
             return START_NOT_STICKY
         }
@@ -78,7 +81,7 @@ class WatchService : Service() {
                     delay(minOf(wait, 15_000L))
                     wait = next.start - System.currentTimeMillis()
                 }
-                if (!Scheduler.exactAlarmsAllowed(this@WatchService)) {
+                if (!Scheduler.exactAlarmsAllowed(this@WatchService) && SecretKey.hasKey(this@WatchService)) {
                     sendBroadcast(
                         Intent(this@WatchService, AlarmReceiver::class.java)
                             .setAction(next.action)
