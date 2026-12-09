@@ -247,6 +247,7 @@ elif emergency_button; then
     ok "2 emergency call: the dialer opened and stayed in front for 12 s, the lock did not pull it back"
   else
     bad "2 emergency call: dialer not in front ($TOP then $TOP2)"
+    say "  app log: $(adb shell logcat -d -s SakinaLock -t 12 2>/dev/null | tr -d '\r' | tr '\n' '|')"
   # The reason is in the system and app logs, so it is kept with the failure.
   adb shell dumpsys activity activities 2>/dev/null | grep -E "mResumedActivity|topResumedActivity" | head -3
   adb shell logcat -d -t 400 2>/dev/null | grep -iE "sakinalock|locktask|pinned|dialtacts|Dialer" | tail -25
@@ -371,6 +372,37 @@ else
   bad "6 process restart: unexpected screen $TOP"
 fi
 shot 06-after-restart
+
+# ---------- 7. a real reboot inside a window: the lock must come back ----------
+# The clock and the window survive a reboot; the lock must too, and the way out
+# must still work afterwards. This is the trap a person actually fears.
+if [ "$CLOCK_OK" = 1 ]; then
+setclock 120912312026.00   # back inside the Asr window
+sleep 8
+adb shell am start -n $PKG/.MainActivity --es setup_key 4711 >/dev/null 2>&1
+sleep 10
+BEFORE=$(screentop)
+adb reboot >/dev/null 2>&1
+sleep 15
+adb wait-for-device
+for _ in $(seq 1 60); do
+  if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then break; fi
+  sleep 3
+done
+sleep 25
+TOP=$(screentop)
+UNTIL=$(lockuntil)
+if echo "$TOP" | grep -q "LockActivity"; then
+  ok "7 reboot inside a window: the lock came back by itself (was $BEFORE before the reboot)"
+elif [ "${UNTIL:-0}" = "0" ] || [ -z "${UNTIL:-}" ]; then
+  bad "7 reboot inside a window: the window is gone after the reboot (screen $TOP)"
+else
+  bad "7 reboot inside a window: the window is still open but the lock is not on screen ($TOP)"
+fi
+shot 07-after-reboot
+else
+  say "SKIP 7 reboot: the clock could not be moved on this image"
+fi
 
 say ""
 say "summary: $PASS passed, $FAIL failed"
