@@ -125,6 +125,66 @@ object Scheduler {
         pending.cancel()
     }
 
+    data class Active(val until: Long, val night: Boolean, val title: String)
+
+    /**
+     * Which window the clock sits inside right now, if any. A clock change, a
+     * reboot or a force-stop can land after a window's start alarm was due; the
+     * window is still running, so the lock still belongs on screen.
+     */
+    fun activeWindow(context: Context): Active? {
+        PrayerCalendar.ensure(context)
+        val prefs = context.getSharedPreferences("sakina", Context.MODE_PRIVATE)
+        val now = System.currentTimeMillis()
+        val today = LocalDate.now(PrayerCalculator.zone)
+        if (prefs.getBoolean("prayer_enabled", true)) {
+            val names = listOf("الفجر", "الظهر", "العصر", "المغرب", "العشاء")
+            for (dayOffset in -1..1) {
+                val date = today.plusDays(dayOffset.toLong())
+                val times = PrayerCalendar.get(context, date)
+                val minutes = listOf(times.fajr, times.dhuhr, times.asr, times.maghrib, times.isha)
+                minutes.forEachIndexed { index, minute ->
+                    val adhan = EgyptTime.epoch(context, date, minute)
+                    val start = ScheduleRules.prayerStart(
+                        adhan, prefs.getInt("before_adhan", ScheduleRules.DEFAULT_BEFORE_ADHAN_MIN)
+                    )
+                    val end = ScheduleRules.prayerEnd(
+                        adhan,
+                        prefs.getInt("iqama_delay", ScheduleRules.DEFAULT_IQAMA_DELAY_MIN),
+                        prefs.getInt("prayer_duration", ScheduleRules.DEFAULT_PRAYER_DURATION_MIN),
+                        prefs.getInt("after_prayer", ScheduleRules.DEFAULT_AFTER_PRAYER_MIN)
+                    )
+                    if (now in start until end) return Active(end, false, "صلاة " + names[index])
+                }
+            }
+        }
+        if (prefs.getBoolean("night_enabled", true)) {
+            for (dayOffset in -1..0) {
+                val date = today.plusDays(dayOffset.toLong())
+                val lock = EgyptTime.epoch(context, date, ScheduleRules.NIGHT_LOCK_MINUTE)
+                val end = EgyptTime.epoch(context, date.plusDays(1), ScheduleRules.NIGHT_END_MINUTE)
+                if (now in lock until end) return Active(end, true, "المجاهدة الليلية")
+            }
+        }
+        return null
+    }
+
+    /**
+     * Puts the lock back when the clock is inside a window, even when its start
+     * alarm was lost to a clock change, a reboot or a force-stop. Returns true
+     * when a window was open.
+     */
+    fun restoreActiveWindow(context: Context): Boolean {
+        val active = activeWindow(context) ?: return false
+        val prefs = context.getSharedPreferences("sakina", Context.MODE_PRIVATE)
+        val until = maxOf(prefs.getLong("lock_until", 0L), active.until)
+        prefs.edit().putLong("lock_until", until).putBoolean("lock_is_night", active.night).apply()
+        scheduleUnlock(context, until)
+        scheduleRecheck(context)
+        context.sendBroadcast(Intent(context, AlarmReceiver::class.java).setAction(ACTION_RESTORE_LOCK))
+        return true
+    }
+
     fun scheduleUnlock(context: Context, atMillis: Long) {
         val manager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val intent = Intent(context, AlarmReceiver::class.java).setAction(ACTION_UNLOCK)

@@ -131,6 +131,7 @@ class MainActivity : ComponentActivity() {
         darkMode.value = ThemeStore.readDark(this)
         PrayerCalendar.ensure(this)
         Scheduler.scheduleAll(this)
+        Scheduler.restoreActiveWindow(this)
         if (PrayerTimesApi.needsRefresh(this)) {
             val app = this
             Thread {

@@ -145,6 +145,8 @@ class AlarmReceiver : BroadcastReceiver() {
         val prefs = context.getSharedPreferences("sakina", Context.MODE_PRIVATE)
         val until = prefs.getLong("lock_until", 0L)
         if (until <= System.currentTimeMillis()) {
+            // No window was recorded, but the clock may still be inside one.
+            if (Scheduler.restoreActiveWindow(context)) return
             Scheduler.cancelRecheck(context)
             return
         }
