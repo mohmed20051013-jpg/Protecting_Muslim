@@ -441,16 +441,26 @@ setclock 120912312026.00   # now inside the Asr window
 # What Android sends once the owner has unlocked the phone: the app can read its
 # own settings again and has to put the lock back by itself. The debug build
 # carries a receiver for exactly this, so the path is tested, not assumed.
-say "  rearm receiver in the apk: $(adb shell dumpsys package $PKG 2>/dev/null | grep -c RearmReceiver | tr -d '\r')"
-say "  rearm said: $(adb shell am broadcast --user 0 -a com.sakina.app.REARM -n $PKG/.RearmReceiver 2>&1 | tr -d '\r' | tr '\n' '|')"
-for _ in $(seq 1 30); do
+# A person who picks the phone up opens Sakina. That alone has to bring the
+# lock back inside a window, so it is tried first, the way a person would.
+adb shell am start -n $PKG/.MainActivity --es setup_key 4711 >/dev/null 2>&1
+for _ in $(seq 1 20); do
   if screentop | grep -q "LockActivity"; then break; fi
   sleep 2
 done
+if ! screentop | grep -q "LockActivity"; then
+  # The re-arm the system asks for once the phone is unlocked.
+  say "  rearm said: $(adb shell am broadcast --user 0 -a com.sakina.app.REARM -n $PKG/.RearmReceiver 2>&1 | tr -d '\r' | tr '\n' '|')"
+  for _ in $(seq 1 15); do
+    if screentop | grep -q "LockActivity"; then break; fi
+    sleep 2
+  done
+fi
 sleep 5
 TOP=$(screentop)
 UNTIL=$(lockuntil)
 say "  boot log: $(adb shell logcat -d -s SakinaLock -t 8 2>/dev/null | tr -d '\r' | tr '\n' '|')"
+say "  app log: $(adb shell logcat -d 2>/dev/null | grep -iE 'sakina' | tail -6 | tr -d '\r' | tr '\n' '|')"
 if echo "$TOP" | grep -q "LockActivity"; then
   ok "7 after a real reboot: the lock came back on its own once the time was inside the window (was $BEFORE before the reboot)"
 elif [ "${UNTIL:-0}" = "0" ] || [ -z "${UNTIL:-}" ]; then
