@@ -61,16 +61,22 @@ jobs:
             sleep 10
             adb exec-out screencap -p > shots/02-home-dark.png
 
-            END=$(( $(date +%s) * 1000 + 1800000 ))
+            # every line runs in its own shell, so the deadline is computed inline
             adb shell am force-stop com.sakina.app
-            adb shell run-as com.sakina.app am start -n com.sakina.app/.LockActivity --el lock_until $END --ez night false
+            adb shell run-as com.sakina.app am start -n com.sakina.app/.LockActivity --el lock_until $(( $(date +%s) * 1000 + 1800000 )) --ez night false
             sleep 8
             adb exec-out screencap -p > shots/03-lock-prayer.png
 
             adb shell am force-stop com.sakina.app
-            adb shell run-as com.sakina.app am start -n com.sakina.app/.LockActivity --el lock_until $END --ez night true
+            adb shell run-as com.sakina.app am start -n com.sakina.app/.LockActivity --el lock_until $(( $(date +%s) * 1000 + 1800000 )) --ez night true
             sleep 8
             adb exec-out screencap -p > shots/04-lock-night.png
+
+            adb shell run-as com.sakina.app am start -n com.sakina.app/.LockActivity --el lock_until $(( $(date +%s) * 1000 + 1800000 )) --ez night false
+            sleep 3
+            adb shell input tap 540 2100 || true
+            sleep 3
+            adb exec-out screencap -p > shots/05-lock-pin.png
 
             adb shell cmd uimode night no
             ls -l shots
