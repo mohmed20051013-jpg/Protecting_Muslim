@@ -414,7 +414,14 @@ adb shell settings put global auto_time_zone 0 >/dev/null 2>&1
 # What is tested instead is the property a person cares about: after a reboot
 # the app is armed again, so when the time does enter a window the lock comes
 # back on its own, with nobody touching the phone.
-setclock 120912302026.00   # outside every window
+# Right after a reboot the phone is still locked, and until the first unlock an
+# app cannot read its own settings: the lock cannot come back before that, and
+# on a real phone the person unlocks first.
+adb shell input keyevent 82 >/dev/null 2>&1
+adb shell wm dismiss-keyguard >/dev/null 2>&1
+sleep 5
+say "  user state: $(adb shell dumpsys user 2>/dev/null | grep -m1 -i 'state=' | tr -d '\r')"
+setclock 120909002026.00   # 11:00 in Cairo, between Fajr and Dhuhr: no window
 # The app is opened once after the reboot, the way a person would open it.
 adb shell am start -n $PKG/.MainActivity --es setup_key 4711 >/dev/null 2>&1
 sleep 15
