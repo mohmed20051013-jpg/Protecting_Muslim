@@ -368,7 +368,11 @@ private fun HeroCard(place: String) {
             Text(place, color = CreamSoft, fontSize = 12.sp)
         }
         Spacer(Modifier.height(4.dp))
-        Text(arabicDate(LocalDate.now(PrayerCalculator.zone)), color = Mist, fontSize = 11.sp)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(arabicDate(LocalDate.now(PrayerCalculator.zone)), color = Mist, fontSize = 11.sp)
+            Text(" · ", color = Mist, fontSize = 11.sp)
+            Text(Hijri.of(LocalDate.now(PrayerCalculator.zone)).text, color = GoldBright, fontSize = 11.sp)
+        }
     }
 }
 
@@ -621,7 +625,28 @@ private fun PrayerScreen(activity: MainActivity) {
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        ScreenTitle("المواقيت", arabicDate(LocalDate.now(PrayerCalculator.zone)) + " · " + place.label)
+        var hijriShift by remember { mutableIntStateOf(Hijri.offset(activity)) }
+        ScreenTitle(
+            "المواقيت",
+            arabicDate(LocalDate.now(PrayerCalculator.zone)) + " · " +
+                Hijri.of(LocalDate.now(PrayerCalculator.zone), hijriShift).text + " · " + place.label
+        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("التاريخ الهجري", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            OutlinedButton(onClick = {
+                hijriShift -= 1
+                Hijri.setOffset(activity, hijriShift)
+            }) { Text("− يوم") }
+            OutlinedButton(onClick = {
+                hijriShift += 1
+                Hijri.setOffset(activity, hijriShift)
+            }) { Text("+ يوم") }
+            Text(
+                if (hijriShift == 0) "بحسب الحساب" else "معدّل $hijriShift",
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
 
         Surface(
             color = MaterialTheme.colorScheme.surface,
@@ -899,6 +924,50 @@ private fun CommitScreen(activity: MainActivity) {
                     }
                 }
             }
+        }
+
+        Block {
+            Text(
+                "الأوسمة",
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                listOf(3 to "٣ أيام", 7 to "٧ أيام", 30 to "٣٠ يوماً", 100 to "١٠٠ يوم").forEach { (days, label) ->
+                    val earned = best >= days
+                    Column(
+                        Modifier.weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Box(
+                            Modifier
+                                .size(46.dp)
+                                .clip(CircleShape)
+                                .background(if (earned) Gold.copy(alpha = 0.22f) else MaterialTheme.colorScheme.surfaceVariant),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            androidx.compose.material3.Icon(
+                                Icons.Rounded.EmojiEvents,
+                                contentDescription = null,
+                                tint = if (earned) Gold else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                        Text(
+                            label,
+                            fontSize = 10.sp,
+                            color = if (earned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+            Text(
+                if (best == 0) "أول وسام عند ثلاثة أيام متواصلة." else "أطول سلسلة لك: $best يوم.",
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
 
         Block {
