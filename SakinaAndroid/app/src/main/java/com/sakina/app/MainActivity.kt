@@ -52,6 +52,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccessTime
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Lock
@@ -106,6 +107,7 @@ import java.util.Locale
 private enum class Screen(val title: String, val icon: ImageVector) {
     HOME("الرئيسية", Icons.Rounded.Home),
     PRAYER("المواقيت", Icons.Rounded.AccessTime),
+    QIBLA("القبلة", Icons.Rounded.Explore),
     ADHKAR("الأذكار", Icons.Rounded.MenuBook),
     COMMIT("الالتزام", Icons.Rounded.EmojiEvents),
     SETTINGS("الإعدادات", Icons.Rounded.Settings)
@@ -176,6 +178,7 @@ private fun SakinaApp(activity: MainActivity) {
                                     onCommit = { screen = Screen.COMMIT }
                                 )
                                 Screen.PRAYER -> PrayerScreen(activity)
+                                Screen.QIBLA -> QiblaScreen(activity)
                                 Screen.ADHKAR -> AdhkarScreen()
                                 Screen.COMMIT -> CommitScreen(activity)
                                 Screen.SETTINGS -> SettingsScreen(activity)
@@ -1407,7 +1410,7 @@ private fun SettingsScreen(activity: MainActivity) {
 }
 
 @Composable
-private fun ScreenTitle(title: String, subtitle: String) {
+internal fun ScreenTitle(title: String, subtitle: String) {
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Text(title, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
         Text(subtitle, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
