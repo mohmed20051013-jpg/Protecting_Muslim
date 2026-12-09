@@ -77,29 +77,29 @@ object Haptics {
  * focus, teal for the qibla.
  */
 object Accent {
-    val prayer = Color(0xFF2E8B6F)
-    val prayerDeep = Color(0xFF0E3A2C)
-    val adhkar = Color(0xFF3C6E9F)
-    val adhkarDeep = Color(0xFF0C2238)
-    val dua = Color(0xFFD8BD76)
-    val duaDeep = Color(0xFF4A3A16)
-    val focus = Color(0xFFC08A4E)
-    val focusDeep = Color(0xFF3B2714)
-    val qibla = Color(0xFF3FA0A0)
-    val qiblaDeep = Color(0xFF0B3232)
-    val commit = Color(0xFFD2664F)
+    val prayer = Color(0xFF2FC3AE)      // أخضر مائي
+    val prayerDeep = Color(0xFF0B3B36)
+    val adhkar = Color(0xFF6F8BF5)      // أزرق بنفسجي
+    val adhkarDeep = Color(0xFF131C46)
+    val dua = Color(0xFFF0A63C)         // عنبري
+    val duaDeep = Color(0xFF3A2708)
+    val focus = Color(0xFFE86FA0)       // وردي
+    val focusDeep = Color(0xFF3A1226)
+    val qibla = Color(0xFF8A6BF0)       // بنفسجي
+    val qiblaDeep = Color(0xFF1B1240)
+    val commit = Color(0xFFF07A5A)      // مرجاني
     val commitDeep = Color(0xFF3D1A14)
-    val settings = Color(0xFF6E5AC8)
-    val settingsDeep = Color(0xFF1B1440)
+    val settings = Color(0xFF9B7BF0)    // بنفسجي فاتح
+    val settingsDeep = Color(0xFF241A4A)
 
     /** One vivid colour per adhkar category, so no two sections look alike. */
     val categories = listOf(
-        Color(0xFF4E8FD6), // أزرق
-        Color(0xFFCE6B8A), // وردي
-        Color(0xFF8C7BE0), // بنفسجي
-        Color(0xFFD8A24A), // ذهبي
-        Color(0xFF3FA08C), // أخضر مائي
-        Color(0xFFC9705A)  // مرجاني
+        Color(0xFF2FC3AE),
+        Color(0xFF6F8BF5),
+        Color(0xFFE86FA0),
+        Color(0xFFF0A63C),
+        Color(0xFF5AC8E8),
+        Color(0xFFF07A5A)
     )
 }
 
