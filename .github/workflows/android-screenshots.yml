@@ -48,6 +48,11 @@ jobs:
             set -x
             mkdir -p shots
             adb wait-for-device
+            # root lets the job move the emulator clock, so the app's own alarm can
+            # open the lock screen the way it happens on a real phone
+            adb root || true
+            adb wait-for-device
+            adb shell date 120912252026.00 || true
             adb install -r SakinaAndroid/app/build/outputs/apk/debug/app-debug.apk
 
             adb shell cmd uimode night no
@@ -61,22 +66,17 @@ jobs:
             sleep 10
             adb exec-out screencap -p > shots/02-home-dark.png
 
-            # every line runs in its own shell, so the deadline is computed inline
+            # The lock activity is not exported (on purpose), so it is triggered the
+            # way a real phone triggers it: the app's own prayer alarm. The clock was
+            # set to 14:25 Cairo before the install, so the Asr alarm is pending.
             adb shell am force-stop com.sakina.app
-            adb shell am start -n com.sakina.app/.LockActivity --el lock_until $(( $(date +%s) * 1000 + 1800000 )) --ez night false
+            adb shell am start -n com.sakina.app/.MainActivity
             sleep 8
+            adb shell input keyevent 26
+            sleep 2
+            adb shell date 120912312026.00 || true
+            sleep 20
             adb exec-out screencap -p > shots/03-lock-prayer.png
-
-            adb shell am force-stop com.sakina.app
-            adb shell am start -n com.sakina.app/.LockActivity --el lock_until $(( $(date +%s) * 1000 + 1800000 )) --ez night true
-            sleep 8
-            adb exec-out screencap -p > shots/04-lock-night.png
-
-            adb shell am start -n com.sakina.app/.LockActivity --el lock_until $(( $(date +%s) * 1000 + 1800000 )) --ez night false
-            sleep 3
-            adb shell input tap 540 2100 || true
-            sleep 3
-            adb exec-out screencap -p > shots/05-lock-pin.png
 
             adb shell cmd uimode night no
             ls -l shots
