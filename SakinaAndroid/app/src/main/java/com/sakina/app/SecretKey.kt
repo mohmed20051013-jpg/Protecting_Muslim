@@ -18,15 +18,17 @@ object SecretKey {
     private const val KEY_ALGO = "exit_key_algo"
     private const val SHA256 = "PBKDF2WithHmacSHA256"
     private const val SHA1 = "PBKDF2WithHmacSHA1"
-    const val INITIAL_KEY = "2580"
     private const val ITERATIONS = 120_000
     private const val LENGTH_BITS = 256
 
-    /** False while the device still uses the documented first-run key. */
-    fun isCustomised(context: Context): Boolean {
+    /**
+     * True only when the owner has set a key of their own. There is no default:
+     * until a key exists the lock never starts, so nobody can open it with a value
+     * printed in the app or found in a screenshot.
+     */
+    fun hasKey(context: Context): Boolean {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        if (prefs.contains(KEY_HASH)) return true
-        return prefs.getString(LEGACY_PIN, INITIAL_KEY) != INITIAL_KEY
+        return prefs.contains(KEY_HASH) || prefs.contains(LEGACY_PIN)
     }
 
     fun save(context: Context, key: String) {
@@ -45,7 +47,8 @@ object SecretKey {
         val hash = prefs.getString(KEY_HASH, null)
         val salt = prefs.getString(KEY_SALT, null)
         if (hash == null || salt == null) {
-            val legacy = prefs.getString(LEGACY_PIN, INITIAL_KEY) ?: INITIAL_KEY
+            // Only a key the owner set in an older build, never a default.
+            val legacy = prefs.getString(LEGACY_PIN, null) ?: return false
             if (key != legacy) return false
             save(context, key)
             return true

@@ -175,6 +175,7 @@ object Scheduler {
      * when a window was open.
      */
     fun restoreActiveWindow(context: Context): Boolean {
+        if (!SecretKey.hasKey(context)) return false
         val active = activeWindow(context) ?: return false
         val prefs = context.getSharedPreferences("sakina", Context.MODE_PRIVATE)
         val until = maxOf(prefs.getLong("lock_until", 0L), active.until)

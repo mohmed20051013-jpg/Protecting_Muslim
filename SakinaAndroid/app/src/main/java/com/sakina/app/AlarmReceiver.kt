@@ -121,6 +121,9 @@ class AlarmReceiver : BroadcastReceiver() {
     }
 
     private fun startLock(context: Context, intent: Intent) {
+        // A lock with no key of the owner's own would be a lock with a known way
+        // out. Until the owner sets one, no lock starts at all.
+        if (!SecretKey.hasKey(context)) return
         val now = System.currentTimeMillis()
         val requestedUntil = intent.getLongExtra("lock_until", 0L)
         if (requestedUntil <= now) return // Ignore stale alarms; never create a new lock after its scheduled end.

@@ -17,25 +17,43 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** The first minute with the app: what it does, and what it never does. */
+/**
+ * The first minute with the app: what it does, what it never does, and the one
+ * thing it needs from the owner before it can ever lock the phone: a secret key
+ * of their own. There is no default key, so nothing on this screen can open a lock.
+ */
 @Composable
 internal fun OnboardingScreen(onStart: () -> Unit) {
+    val context = LocalContext.current
+    var key by remember { mutableStateOf("") }
+    var confirm by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf("") }
+    val ready = key.length >= 4 && key == confirm
     Box(
         Modifier
             .fillMaxSize()
@@ -48,7 +66,7 @@ internal fun OnboardingScreen(onStart: () -> Unit) {
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .padding(horizontal = 24.dp, vertical = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Image(
@@ -64,8 +82,6 @@ internal fun OnboardingScreen(onStart: () -> Unit) {
                 }
             }
 
-            Spacer(Modifier.height(6.dp))
-
             OnboardingPoint(
                 "حماية وقت الصلاة",
                 "تنبيه هادئ قبل الأذان، ثم شاشة سكينة بدل التمرير حتى تنتهي الصلاة."
@@ -80,25 +96,60 @@ internal fun OnboardingScreen(onStart: () -> Unit) {
             )
             OnboardingPoint(
                 "لا تُغلق هاتفك أبداً",
-                "المكالمات والطوارئ تبقى متاحة، والوقت ينتهي وحده، ويمكنك الخروج بالمفتاح السري."
+                "المكالمات والطوارئ تبقى متاحة، والوقت ينتهي وحده، والخروج بمفتاحك السري وحده."
             )
 
-            Spacer(Modifier.height(8.dp))
-
-            Button(
-                onClick = onStart,
-                colors = ButtonDefaults.buttonColors(containerColor = GoldBright, contentColor = Ink),
-                modifier = Modifier.fillMaxWidth().height(52.dp)
-            ) {
-                Text("ابدأ", fontSize = 16.sp, fontWeight = FontWeight.Bold)
-            }
+            Spacer(Modifier.height(4.dp))
+            Text("اختر مفتاحك السري", color = CreamSoft, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             Text(
-                "المفتاح السري الافتراضي 2580. غيّره من الإعدادات بعد أول تشغيل.",
-                fontSize = 11.sp,
+                "هو وحده الذي يفتح شاشة الحماية إن احتجت. لا يوجد مفتاح افتراضي، ولا يمكن قراءته بعد الحفظ، فلا تنسه.",
                 color = Mist,
-                textAlign = TextAlign.Center,
+                fontSize = 12.sp,
+                lineHeight = 20.sp
+            )
+            OutlinedTextField(
+                value = key,
+                onValueChange = { key = it.filter(Char::isDigit).take(8); error = "" },
+                label = { Text("المفتاح") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                visualTransformation = PasswordVisualTransformation(),
                 modifier = Modifier.fillMaxWidth()
             )
+            OutlinedTextField(
+                value = confirm,
+                onValueChange = { confirm = it.filter(Char::isDigit).take(8); error = "" },
+                label = { Text("أعد كتابة المفتاح") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                visualTransformation = PasswordVisualTransformation(),
+                modifier = Modifier.fillMaxWidth()
+            )
+            if (error.isNotEmpty()) {
+                Text(error, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+            }
+            Button(
+                onClick = {
+                    when {
+                        key.length < 4 -> error = "المفتاح 4 أرقام على الأقل."
+                        key != confirm -> error = "المفتاحان غير متطابقين."
+                        else -> {
+                            SecretKey.save(context, key)
+                            onStart()
+                        }
+                    }
+                },
+                enabled = ready,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = GoldBright,
+                    contentColor = Ink,
+                    disabledContainerColor = GoldBright.copy(alpha = 0.35f),
+                    disabledContentColor = Ink.copy(alpha = 0.6f)
+                ),
+                modifier = Modifier.fillMaxWidth().height(52.dp)
+            ) {
+                Text("احفظ المفتاح وابدأ", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            }
         }
     }
 }

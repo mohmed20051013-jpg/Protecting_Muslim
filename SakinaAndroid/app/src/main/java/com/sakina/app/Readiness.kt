@@ -78,7 +78,13 @@ object Readiness {
         val exact = exactAlarmsDone(activity)
         val fullScreen = fullScreenDone(activity)
         val battery = batteryDone(activity)
+        val hasKey = SecretKey.hasKey(activity)
         return listOf(
+            Item(
+                "key", "المفتاح السري",
+                if (hasKey) "محدد ومحفوظ مشفّراً، ولا تبدأ الحماية قبله." else "مطلوب: بدونه لا تبدأ الحماية إطلاقاً.",
+                hasKey, true
+            ),
             Item(
                 "notifications", "الإشعارات",
                 if (notifications) "مسموحة، وسيظهر تنبيه الصلاة." else "مطلوبة ليظهر تنبيه الصلاة.",
@@ -169,6 +175,7 @@ object Readiness {
                 Intent(Settings.ACTION_SECURITY_SETTINGS),
                 Intent(Settings.ACTION_SETTINGS)
             )
+            "key" -> listOf(Intent(activity, MainActivity::class.java).putExtra("screen", "settings"))
             else -> listOf(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri))
         }
         for (candidate in candidates) {

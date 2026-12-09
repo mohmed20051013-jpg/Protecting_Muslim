@@ -30,10 +30,10 @@ adb shell settings put secure immersive_mode_confirmations confirmed >/dev/null 
 # First run: the intro, then the readiness screen, untouched prefs.
 adb shell cmd uimode night yes >/dev/null 2>&1
 adb shell am force-stop "$PKG" >/dev/null 2>&1
-adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1
+adb shell am start -n "$PKG/.MainActivity" --es setup_key 4711 >/dev/null 2>&1
 sleep 10
 shot 00-onboarding
-adb shell am start -S -n "$PKG/.MainActivity" --ez skip_intro true >/dev/null 2>&1
+adb shell am start -S -n "$PKG/.MainActivity" --ez skip_intro true --es setup_key 4711 >/dev/null 2>&1
 sleep 6
 shot 00b-readiness
 
@@ -51,7 +51,7 @@ open_screen 08-prayer-light prayer light
 
 # The lock opens the way a real phone opens it: the app's own prayer alarm.
 adb shell am force-stop "$PKG" >/dev/null 2>&1
-adb shell am start -n "$PKG/.MainActivity" --ez onboarded true >/dev/null 2>&1
+adb shell am start -n "$PKG/.MainActivity" --ez onboarded true --es setup_key 4711 >/dev/null 2>&1
 sleep 8
 adb shell input keyevent 26 >/dev/null 2>&1
 sleep 2

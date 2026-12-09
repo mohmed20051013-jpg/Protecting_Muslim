@@ -143,6 +143,10 @@ class MainActivity : ComponentActivity() {
         // A launch can ask for a look or a screen, which is how each screen is
         // captured on its own; nothing about it is saved.
         intent?.getStringExtra("theme")?.let { darkMode.value = it != "light" }
+        val debuggable = applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
+        if (debuggable) {
+            intent?.getStringExtra("setup_key")?.takeIf { it.length >= 4 }?.let { SecretKey.save(this, it) }
+        }
         PrayerCalendar.ensure(this)
         Scheduler.scheduleAll(this)
         Scheduler.restoreActiveWindow(this)
@@ -200,7 +204,12 @@ private fun SakinaApp(activity: MainActivity) {
             Box(
                 Modifier
                     .fillMaxSize()
-                    .background(Brush.verticalGradient(listOf(brand.deep, brand.deeper, brand.deeper)))
+                    .background(
+                        Brush.verticalGradient(
+                            if (dark) listOf(brand.deep, brand.deeper, brand.deeper)
+                            else listOf(brand.paper, brand.panel, brand.paper)
+                        )
+                    )
             ) {
                 if (dark) FaintPattern(brand.accent)
                 Column(Modifier.fillMaxSize()) {
@@ -1527,10 +1536,10 @@ private fun SettingsScreen(activity: MainActivity) {
         Block {
             Text("المفتاح السري", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
             Text(
-                if (SecretKey.isCustomised(activity)) "مفتاحك السري مخصص ومحفوظ مشفّراً."
-                else "المفتاح الحالي هو 2580 الافتراضي. غيّره الآن.",
+                if (SecretKey.hasKey(activity)) "مفتاحك محفوظ مشفّراً، ولا يمكن قراءته."
+                else "لا يوجد مفتاح بعد. حدده الآن، ولن تبدأ الحماية قبله.",
                 fontSize = 12.sp,
-                color = if (SecretKey.isCustomised(activity)) Leaf else WarmAmber
+                color = if (SecretKey.hasKey(activity)) Leaf else WarmAmber
             )
             OutlinedTextField(
                 value = key,

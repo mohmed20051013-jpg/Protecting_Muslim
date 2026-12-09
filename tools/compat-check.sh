@@ -127,7 +127,7 @@ else
 fi
 sleep 2
 adb shell am force-stop $PKG >/dev/null 2>&1
-adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1
+adb shell am start -n $PKG/.MainActivity --es setup_key 4711 >/dev/null 2>&1
 sleep 8
 say "clock at start: $(nowutc) UTC"
 
@@ -135,7 +135,7 @@ say "clock at start: $(nowutc) UTC"
 if [ "$CLOCK_OK" = 1 ]; then
   adb shell appops set $PKG SCHEDULE_EXACT_ALARM allow >/dev/null 2>&1
   adb shell am force-stop $PKG >/dev/null 2>&1
-  adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1
+  adb shell am start -n $PKG/.MainActivity --es setup_key 4711 >/dev/null 2>&1
   sleep 6
   adb shell input keyevent 26 >/dev/null 2>&1   # screen off, keyguard up
   sleep 2
@@ -219,12 +219,12 @@ if [ "${SDK:-99}" -ge 31 ] && [ "$CLOCK_OK" = 1 ]; then
 adb shell pm revoke $PKG android.permission.SCHEDULE_EXACT_ALARM >/dev/null 2>&1
 adb shell appops set $PKG SCHEDULE_EXACT_ALARM deny >/dev/null 2>&1
 adb shell am force-stop $PKG >/dev/null 2>&1
-adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1
+adb shell am start -n $PKG/.MainActivity --es setup_key 4711 >/dev/null 2>&1
 sleep 6
 setclock 120914202026.00   # before the Maghrib window opens (14:44 UTC), so the app can schedule it
 sleep 3
 adb shell am force-stop $PKG >/dev/null 2>&1
-adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1
+adb shell am start -n $PKG/.MainActivity --es setup_key 4711 >/dev/null 2>&1
 sleep 8
 setclock 120914522026.00   # inside the Maghrib window
 FIRED=""
@@ -246,7 +246,7 @@ setclock 120915302026.00   # past the Maghrib end (15:24 UTC)
 sleep 20
 adb shell appops set $PKG USE_FULL_SCREEN_INTENT deny >/dev/null 2>&1
 adb shell am force-stop $PKG >/dev/null 2>&1
-adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1
+adb shell am start -n $PKG/.MainActivity --es setup_key 4711 >/dev/null 2>&1
 sleep 6
 setclock 120916082026.00   # 4 minutes before Isha (16:12 UTC)
 sleep 3
@@ -274,13 +274,13 @@ sleep 2
 adb shell appops set $PKG USE_FULL_SCREEN_INTENT allow >/dev/null 2>&1
 adb shell appops set $PKG SCHEDULE_EXACT_ALARM allow >/dev/null 2>&1
 adb shell pm grant $PKG android.permission.SCHEDULE_EXACT_ALARM >/dev/null 2>&1
-adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1
+adb shell am start -n $PKG/.MainActivity --es setup_key 4711 >/dev/null 2>&1
 sleep 6
 adb shell am force-stop $PKG >/dev/null 2>&1   # kill the process while a lock is active
 sleep 2
 setclock 120917052026.00   # past the Isha end (16:47 UTC)
 sleep 20
-adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1
+adb shell am start -n $PKG/.MainActivity --es setup_key 4711 >/dev/null 2>&1
 sleep 10
 TOP=$(screentop)
 UNTIL=$(lockuntil)
