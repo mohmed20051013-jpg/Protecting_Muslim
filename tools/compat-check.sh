@@ -21,6 +21,10 @@ shot() { adb exec-out screencap -p > "$OUT/$1.png" 2>/dev/null; }
 # form. Returns non-zero when the clock did not take, so the checks that depend on
 # moving time are skipped instead of being reported as app failures.
 setclock() {
+  # A synced clock snaps back to network time within seconds, so the device has
+  # to stop trusting the network before its time can be moved.
+  adb shell settings put global auto_time 0 >/dev/null 2>&1
+  adb shell settings put global auto_time_zone 0 >/dev/null 2>&1
   local want="$1" key got err
   err=$(adb shell su 0 date "$want" 2>&1 | tr -d '\r')
   if [ -n "$err" ]; then err=$(adb shell date "$want" 2>&1 | tr -d '\r'); fi
@@ -77,6 +81,13 @@ emergency_button() {
   local attempt
   for attempt in 1 2 3; do
     clear_dialogs
+    if tap_text "مكالمة ضرورية"; then
+      return 0
+    fi
+    # On a tall screen the button can sit below the fold of the lock's scroll
+    # column, so the screen is scrolled up and the dump is looked at again.
+    adb shell input swipe 540 1900 540 900 300 >/dev/null 2>&1
+    sleep 2
     if tap_text "مكالمة ضرورية"; then
       return 0
     fi

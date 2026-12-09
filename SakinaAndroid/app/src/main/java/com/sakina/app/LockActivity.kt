@@ -184,8 +184,16 @@ class LockActivity : ComponentActivity() {
                         allowLeaveUntil = System.currentTimeMillis() + 2 * 60_000L
                         val dial = Intent(Intent.ACTION_DIAL)
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                        runCatching { startActivity(dial) }
-                            .onFailure { android.util.Log.e("SakinaLock", "dialer refused", it) }
+                        // Leaving lock task and dropping the show-when-locked flag both
+                        // settle a moment later on the system side; launching the dialer
+                        // in the same breath can leave the lock sitting on top of it.
+                        handler.postDelayed(
+                            {
+                                runCatching { startActivity(dial) }
+                                    .onFailure { android.util.Log.e("SakinaLock", "dialer refused", it) }
+                            },
+                            600L
+                        )
                     },
                     onOpenPin = { showPin = true; pin = ""; wrong = false },
                     showPin = showPin,
