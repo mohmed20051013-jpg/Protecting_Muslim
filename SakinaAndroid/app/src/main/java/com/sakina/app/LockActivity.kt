@@ -171,7 +171,11 @@ class LockActivity : ComponentActivity() {
                     dhikr = adhkar[dhikrIndex % adhkar.size],
                     onNextDhikr = { dhikrIndex = (dhikrIndex + 1) % adhkar.size },
                     onEmergencyCall = {
-                        allowLeaveUntil = System.currentTimeMillis() + 5 * 60_000L
+                        // A pinned app cannot hand over to the dialer, so the pin is
+                        // released for the call. The lock comes back and re-pins as
+                        // soon as this screen is in front again.
+                        runCatching { stopLockTask() }
+                        allowLeaveUntil = System.currentTimeMillis() + 2 * 60_000L
                         runCatching { startActivity(Intent(Intent.ACTION_DIAL)) }
                     },
                     onOpenPin = { showPin = true; pin = ""; wrong = false },
@@ -197,6 +201,16 @@ class LockActivity : ComponentActivity() {
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
         reassertSoon()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Back from the dialer (or from any system screen): pin again and hold.
+        val until = getSharedPreferences("sakina", MODE_PRIVATE).getLong("lock_until", 0L)
+        if (!exiting && until > System.currentTimeMillis()) {
+            runCatching { startLockTask() }
+            reassertSoon()
+        }
     }
 
     override fun onPause() {
