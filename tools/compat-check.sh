@@ -17,7 +17,20 @@ ok() { PASS=$((PASS + 1)); say "PASS  $*"; }
 bad() { FAIL=$((FAIL + 1)); say "FAIL  $*"; }
 
 shot() { adb exec-out screencap -p > "$OUT/$1.png" 2>/dev/null; }
-setclock() { adb shell date "$1" >/dev/null 2>&1; }
+# Sets the emulator clock and verifies it, because older images refuse the plain
+# form. Returns non-zero when the clock did not take, so the checks that depend on
+# moving time are skipped instead of being reported as app failures.
+setclock() {
+  local want="$1" key got err
+  err=$(adb shell su 0 date "$want" 2>&1 | tr -d '\r')
+  if [ -n "$err" ]; then err=$(adb shell date "$want" 2>&1 | tr -d '\r'); fi
+  sleep 1
+  got=$(adb shell date -u +%Y%m%d%H%M 2>/dev/null | tr -d '\r')
+  key="${want:8:4}${want:0:4}${want:4:4}"
+  if [ "$got" = "$key" ]; then return 0; fi
+  say "  clock refused: wanted $key got $got ${err}"
+  return 1
+}
 nowutc() { adb shell date -u +%H:%M 2>/dev/null | tr -d '\r'; }
 resumed() { adb shell dumpsys activity activities 2>/dev/null | grep -m1 'mResumedActivity' | sed 's/.*u0 //; s/ .*//'; }
 lockuntil() { adb shell run-as $PKG cat shared_prefs/sakina.xml 2>/dev/null | tr -d '\r\n' | sed -n 's/.*name="lock_until">\([0-9]*\).*/\1/p'; }
@@ -91,7 +104,12 @@ adb shell settings put secure immersive_mode_confirmations confirmed >/dev/null 
 
 # Cairo is UTC+2 in December: Asr window 12:30-13:05 UTC, Maghrib 14:49-15:24,
 # Isha 16:12-16:47. Start a little before Asr so its alarm is pending.
-setclock 120912252026.00
+CLOCK_OK=0
+if setclock 120912252026.00; then
+  CLOCK_OK=1
+else
+  say "NOTE this image refused the clock change, so the alarm-timing checks are skipped"
+fi
 sleep 2
 adb shell am force-stop $PKG >/dev/null 2>&1
 adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1
@@ -99,28 +117,37 @@ sleep 8
 say "clock at start: $(nowutc) UTC"
 
 # ---------- 1. exact alarms allowed: lock opens on a locked screen ----------
-adb shell appops set $PKG SCHEDULE_EXACT_ALARM allow >/dev/null 2>&1
-adb shell am force-stop $PKG >/dev/null 2>&1
-adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1
-sleep 6
-adb shell input keyevent 26 >/dev/null 2>&1   # screen off, keyguard up
-sleep 2
-setclock 120912312026.00
-sleep 25
-TOP=$(screentop)
-if echo "$TOP" | grep -q "LockActivity"; then
-  ok "1 exact alarm allowed: the lock screen opened by itself at the Asr time, screen was off"
+if [ "$CLOCK_OK" = 1 ]; then
+  adb shell appops set $PKG SCHEDULE_EXACT_ALARM allow >/dev/null 2>&1
+  adb shell am force-stop $PKG >/dev/null 2>&1
+  adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1
+  sleep 6
+  adb shell input keyevent 26 >/dev/null 2>&1   # screen off, keyguard up
+  sleep 2
+  setclock 120912312026.00
+  sleep 25
+  TOP=$(screentop)
+  if echo "$TOP" | grep -q "LockActivity"; then
+    ok "1 exact alarm allowed: the lock screen opened by itself at the Asr time, screen was off"
+  else
+    bad "1 exact alarm allowed: expected LockActivity on top, got: $TOP"
+  fi
 else
-  bad "1 exact alarm allowed: expected LockActivity on top, got: $TOP"
+  say "SKIP 1 exact alarm allowed: the clock could not be moved on this image"
 fi
 shot 01-lock-exact-allowed
 
 # ---------- 2. the emergency dialer stays usable ----------
 clear_dialogs
+if [ "$CLOCK_OK" != 1 ]; then
+  say "SKIP 2 emergency call: there is no lock screen to test against without the clock"
+fi
 DIALER=$(adb shell cmd package resolve-activity --brief -a android.intent.action.DIAL 2>/dev/null | tail -1 | tr -d '\r')
 say "dialer on this image: ${DIALER:-none}"
 if [ -z "$DIALER" ] || echo "$DIALER" | grep -qi "no activity"; then
   say "SKIP 2 emergency call: this system image has no dialer app to open"
+elif [ "$CLOCK_OK" != 1 ]; then
+  :
 elif tap_text "مكالمة ضرورية"; then
   sleep 6
   TOP=$(screentop)
@@ -139,6 +166,7 @@ adb shell input keyevent 4 >/dev/null 2>&1   # back out of the dialer
 sleep 6
 
 # ---------- 3. the lock releases on its own at the end ----------
+if [ "$CLOCK_OK" = 1 ]; then
 setclock 120913102026.00   # past the Asr window end (13:05 UTC)
 sleep 25
 UNTIL=$(lockuntil)
@@ -151,12 +179,15 @@ else
   bad "3 release at the end: lock_until still $UNTIL"
 fi
 shot 03-after-release
+else
+  say "SKIP 3 release at the end: the clock could not be moved on this image"
+fi
 
 # ---------- 4. exact alarms denied (Android 12 and later) ----------
 if [ "${SDK:-99}" -lt 31 ]; then
   say "SKIP 4 exact alarm denied: this version has no exact-alarm permission to deny"
 fi
-if [ "${SDK:-99}" -ge 31 ]; then
+if [ "${SDK:-99}" -ge 31 ] && [ "$CLOCK_OK" = 1 ]; then
 # Revoke the permission itself as well as the app op, so canScheduleExactAlarms()
 # really reports false the way it does on a fresh Android 14 install.
 adb shell pm revoke $PKG android.permission.SCHEDULE_EXACT_ALARM >/dev/null 2>&1
