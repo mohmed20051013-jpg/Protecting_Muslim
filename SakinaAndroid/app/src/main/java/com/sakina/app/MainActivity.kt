@@ -1182,6 +1182,7 @@ private fun SettingsScreen(activity: MainActivity) {
     var iqama by remember { mutableStateOf(prefs.getInt("iqama_delay", ScheduleRules.DEFAULT_IQAMA_DELAY_MIN).toString()) }
     var duration by remember { mutableStateOf(prefs.getInt("prayer_duration", ScheduleRules.DEFAULT_PRAYER_DURATION_MIN).toString()) }
     var after by remember { mutableStateOf(prefs.getInt("after_prayer", ScheduleRules.DEFAULT_AFTER_PRAYER_MIN).toString()) }
+    var remind by remember { mutableIntStateOf(prefs.getInt("remind_before", ScheduleRules.DEFAULT_REMIND_BEFORE_MIN)) }
     var key by remember { mutableStateOf("") }
     var refresh by remember { mutableIntStateOf(0) }
     val dpm = activity.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
@@ -1229,6 +1230,31 @@ private fun SettingsScreen(activity: MainActivity) {
             prefs.edit().putBoolean("night_enabled", it).apply()
             Scheduler.scheduleAll(activity)
             status = if (it) "تم تشغيل المجاهدة الليلية." else "تم إيقاف المجاهدة الليلية."
+        }
+
+        Block {
+            Text("تذكير قبل الأذان", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            Text(
+                if (remind == 0) "لا يوجد تذكير إضافي الآن."
+                else "تنبيه هادئ قبل الأذان بـ $remind دقيقة، لا يأخذ الشاشة.",
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(0, 10, 15, 20).forEach { minutes ->
+                    CategoryChip(
+                        if (minutes == 0) "بدون" else "$minutes د",
+                        remind == minutes,
+                        Modifier.weight(1f)
+                    ) {
+                        remind = minutes
+                        prefs.edit().putInt("remind_before", minutes).apply()
+                        Scheduler.scheduleAll(activity)
+                        status = if (minutes == 0) "أُوقف التذكير قبل الأذان."
+                        else "تذكير قبل الأذان بـ $minutes دقيقة."
+                    }
+                }
+            }
         }
 
         Block {

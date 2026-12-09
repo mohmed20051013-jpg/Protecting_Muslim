@@ -15,6 +15,7 @@ class AlarmReceiver : BroadcastReceiver() {
         when (intent.action) {
             Scheduler.ACTION_REFRESH -> Scheduler.scheduleAll(context)
             Scheduler.ACTION_WARN -> postWarning(context, intent)
+            Scheduler.ACTION_REMIND -> postReminder(context, intent)
             Scheduler.ACTION_SNOOZE -> handleSnooze(context, intent)
             Scheduler.ACTION_NIGHT_PREP -> postNotification(
                 context,
@@ -27,6 +28,31 @@ class AlarmReceiver : BroadcastReceiver() {
             Scheduler.ACTION_LOCK, Scheduler.ACTION_NIGHT_LOCK -> startLock(context, intent)
             Scheduler.ACTION_UNLOCK -> handleUnlock(context)
             Scheduler.ACTION_RESTORE_LOCK -> restoreLock(context)
+        }
+    }
+
+    /** A quiet heads-up before the prayer. It never takes over the screen. */
+    private fun postReminder(context: Context, intent: Intent) {
+        val title = intent.getStringExtra("title") ?: "الصلاة"
+        val minutes = context.getSharedPreferences("sakina", Context.MODE_PRIVATE)
+            .getInt("remind_before", 10)
+        val pending = PendingIntent.getActivity(
+            context, 7650, Intent(context, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        ensureChannel(manager)
+        val builder = NotificationCompat.Builder(context, "sakina_lock")
+            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+            .setContentTitle("$title بعد $minutes دقيقة")
+            .setContentText("اقفل ما في يدك واستعد للصلاة.")
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setContentIntent(pending)
+            .setAutoCancel(true)
+        try {
+            NotificationManagerCompat.from(context).notify(7600 + (intent.getIntExtra("request_code", 0) % 1000), builder.build())
+        } catch (_: SecurityException) {
         }
     }
 

@@ -16,6 +16,7 @@ object Scheduler {
     const val ACTION_RESTORE_LOCK = "com.sakina.app.RESTORE_LOCK"
     const val ACTION_WARN = "com.sakina.app.LOCK_WARNING"
     const val ACTION_SNOOZE = "com.sakina.app.SNOOZE"
+    const val ACTION_REMIND = "com.sakina.app.PRAYER_REMIND"
 
     const val WARN_MINUTES_BEFORE = 2
     const val SNOOZE_MINUTES = 5
@@ -24,6 +25,7 @@ object Scheduler {
     private const val FIRST_NIGHT_PREP_ID = 3000
     private const val FIRST_NIGHT_LOCK_ID = 4000
     private const val FIRST_WARN_ID = 5000
+    private const val FIRST_REMIND_ID = 6000
     private const val REFRESH_ID = 9000
     private const val UNLOCK_ID = 9100
 
@@ -60,6 +62,13 @@ object Scheduler {
                         start - WARN_MINUTES_BEFORE * 60_000L, end, title,
                         targetCode = id, targetAction = ACTION_LOCK
                     )
+                    val remindBefore = prefs.getInt("remind_before", ScheduleRules.DEFAULT_REMIND_BEFORE_MIN)
+                    if (remindBefore > 0) {
+                        setAlarm(
+                            context, alarmManager, ACTION_REMIND, FIRST_REMIND_ID + dayOffset * 10 + prayerIndex,
+                            ScheduleRules.remindAt(adhan, remindBefore), 0L, title
+                        )
+                    }
                 }
             }
             if (nightEnabled) {
@@ -186,6 +195,7 @@ object Scheduler {
         for (i in 0 until 160) {
             cancel(ACTION_LOCK, FIRST_PRAYER_ID + i)
             cancel(ACTION_WARN, FIRST_WARN_ID + i)
+            cancel(ACTION_REMIND, FIRST_REMIND_ID + i)
         }
         for (i in 0 until 16) {
             cancel(ACTION_NIGHT_PREP, FIRST_NIGHT_PREP_ID + i)

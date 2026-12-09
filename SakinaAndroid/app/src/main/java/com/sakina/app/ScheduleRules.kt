@@ -11,6 +11,11 @@ object ScheduleRules {
     const val NIGHT_END_MINUTE = 11 * 60 + 59
     const val NIGHT_GRACE_MIN = 40
 
+    const val DEFAULT_REMIND_BEFORE_MIN = 0
+
+    fun remindAt(adhanEpochMillis: Long, minutes: Int): Long =
+        adhanEpochMillis - minutes.coerceAtLeast(1) * 60_000L
+
     fun prayerStart(adhanEpochMillis: Long, beforeMinutes: Int): Long = adhanEpochMillis - beforeMinutes.coerceAtLeast(0) * 60_000L
     fun prayerEnd(adhanEpochMillis: Long, iqamaDelay: Int, prayerDuration: Int, afterPrayer: Int): Long =
         adhanEpochMillis + (iqamaDelay.coerceAtLeast(0) + prayerDuration.coerceAtLeast(0) + afterPrayer.coerceAtLeast(0)) * 60_000L
