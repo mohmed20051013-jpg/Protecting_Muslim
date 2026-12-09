@@ -1,0 +1,11 @@
+name: CI ping
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/ci-ping.yml
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "runner is alive"
