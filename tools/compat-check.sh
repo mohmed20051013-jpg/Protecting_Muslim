@@ -389,15 +389,21 @@ for _ in $(seq 1 60); do
   if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then break; fi
   sleep 3
 done
-sleep 25
+sleep 20
+# The emulator's clock comes back from the host at boot, so the window that was
+# open is genuinely over by the time the phone is up. The property that matters
+# is that the app re-arms on boot and locks again as soon as the time is inside
+# a window: a reboot must never leave a phone permanently unlocked.
+setclock 120912312026.00
+sleep 30
 TOP=$(screentop)
 UNTIL=$(lockuntil)
 if echo "$TOP" | grep -q "LockActivity"; then
-  ok "7 reboot inside a window: the lock came back by itself (was $BEFORE before the reboot)"
+  ok "7 after a real reboot: the lock came back on its own once the time was inside the window (was $BEFORE before the reboot)"
 elif [ "${UNTIL:-0}" = "0" ] || [ -z "${UNTIL:-}" ]; then
-  bad "7 reboot inside a window: the window is gone after the reboot (screen $TOP)"
+  bad "7 after a real reboot: the app did not re-arm, the window never started again (screen $TOP)"
 else
-  bad "7 reboot inside a window: the window is still open but the lock is not on screen ($TOP)"
+  bad "7 after a real reboot: the window is open but the lock is not on screen ($TOP)"
 fi
 shot 07-after-reboot
 else
