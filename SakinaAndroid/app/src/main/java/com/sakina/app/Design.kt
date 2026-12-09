@@ -87,6 +87,20 @@ object Accent {
     val focusDeep = Color(0xFF3B2714)
     val qibla = Color(0xFF3FA0A0)
     val qiblaDeep = Color(0xFF0B3232)
+    val commit = Color(0xFFD2664F)
+    val commitDeep = Color(0xFF3D1A14)
+    val settings = Color(0xFF6E5AC8)
+    val settingsDeep = Color(0xFF1B1440)
+
+    /** One vivid colour per adhkar category, so no two sections look alike. */
+    val categories = listOf(
+        Color(0xFF4E8FD6), // أزرق
+        Color(0xFFCE6B8A), // وردي
+        Color(0xFF8C7BE0), // بنفسجي
+        Color(0xFFD8A24A), // ذهبي
+        Color(0xFF3FA08C), // أخضر مائي
+        Color(0xFFC9705A)  // مرجاني
+    )
 }
 
 /** A card of tinted glass: the page gradient always shows through it. */

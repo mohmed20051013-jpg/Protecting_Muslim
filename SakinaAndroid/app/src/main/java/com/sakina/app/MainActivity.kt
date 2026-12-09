@@ -140,10 +140,9 @@ class MainActivity : ComponentActivity() {
             )
         }
         themeIndex.intValue = ThemeStore.read(this)
-        darkMode.value = ThemeStore.readDark(this)
-        // A launch can ask for a look or a screen, which is how each screen is
-        // captured on its own; nothing about it is saved.
-        intent?.getStringExtra("theme")?.let { darkMode.value = it != "light" }
+        // The app is dark, always: the owner rejected pale cards outright.
+        darkMode.value = true
+        ThemeStore.writeDark(this, true)
         val debuggable = applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
         if (debuggable) {
             val setup = intent?.getStringExtra("setup_key")?.takeIf { it.length >= 4 }
@@ -487,7 +486,7 @@ private fun HomeScreen(
             item {
                 RailCard(
                     Icons.Rounded.EmojiEvents, "الالتزام", "$streak يوم متتابع",
-                    "$total يوم إجمالاً", sand, onCommit
+                    "$total يوم إجمالاً", Accent.commit, onCommit
                 )
             }
         }
@@ -500,7 +499,7 @@ private fun HomeScreen(
             )
             CategoryTile(
                 Icons.Rounded.MenuBook, "الأذكار", "صباح ومساء ونوم",
-                midnight, onAdhkar, Modifier.weight(1f)
+                Accent.adhkar, onAdhkar, Modifier.weight(1f)
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -510,7 +509,7 @@ private fun HomeScreen(
             )
             CategoryTile(
                 Icons.Rounded.EmojiEvents, "الالتزام", "سلسلة أيامك مع سكينة",
-                sand, onCommit, Modifier.weight(1f)
+                Accent.commit, onCommit, Modifier.weight(1f)
             )
         }
 
@@ -1212,7 +1211,7 @@ private fun PrayerScreen(activity: MainActivity) {
 @Composable
 private fun AdhkarScreen() {
     var tab by remember { mutableIntStateOf(0) }
-    val accents = listOf(Accent.adhkar, Accent.prayer, Accent.dua, Accent.focus, Accent.qibla, Accent.adhkar)
+    val accents = Accent.categories
     val view = LocalView.current
     Column(
         Modifier
@@ -1310,6 +1309,29 @@ private fun CategoryChip(text: String, selected: Boolean, modifier: Modifier, on
     }
 }
 
+/** A section hero: its own colour, so no two tabs look the same. */
+@Composable
+private fun SectionHero(icon: ImageVector, title: String, note: String, accent: Color, big: String? = null) {
+    GlassCard(Modifier.fillMaxWidth(), accent = accent) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(46.dp).clip(CircleShape).background(accent.copy(alpha = 0.26f)),
+                contentAlignment = Alignment.Center
+            ) {
+                androidx.compose.material3.Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(23.dp))
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(title, color = MaterialTheme.colorScheme.onSurface, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                Text(note, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+            }
+            if (big != null) {
+                Text(big, color = accent, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
 @Composable
 private fun CommitScreen(activity: MainActivity) {
     val now = rememberNow()
@@ -1328,6 +1350,7 @@ private fun CommitScreen(activity: MainActivity) {
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        SectionHero(Icons.Rounded.EmojiEvents, "الالتزام", "كل يوم حماية يُحتسب لك", Accent.commit, "$streak")
         ScreenTitle("الالتزام", "كل يوم تُكمل فيه فترة الحماية يُحتسب لك")
 
         Surface(
@@ -1498,6 +1521,7 @@ private fun SettingsScreen(activity: MainActivity) {
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        SectionHero(Icons.Rounded.Settings, "الإعدادات", "الحماية، المفتاح، وصلاحيات النظام", Accent.settings)
         ScreenTitle("الإعدادات", "الحماية، المفتاح، وصلاحيات النظام")
 
         var showReady by remember { mutableStateOf(false) }
@@ -1524,22 +1548,10 @@ private fun SettingsScreen(activity: MainActivity) {
         Block {
             Text("المظهر", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
             Text(
-                "أربعة أشكال، ولكل شكل نسخة نهارية وليلية تتبع إضاءة الهاتف.",
+                "أربعة أشكال، كلها ليلية بألوان غنية.",
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                CategoryChip("داكن", darkMode.value, Modifier.weight(1f)) {
-                    darkMode.value = true
-                    ThemeStore.writeDark(activity, true)
-                    status = "المظهر الداكن."
-                }
-                CategoryChip("فاتح", !darkMode.value, Modifier.weight(1f)) {
-                    darkMode.value = false
-                    ThemeStore.writeDark(activity, false)
-                    status = "المظهر الفاتح."
-                }
-            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AppTheme.values().forEach { option ->
                     CategoryChip(option.label, themeIndex.intValue == option.ordinal, Modifier.weight(1f)) {
