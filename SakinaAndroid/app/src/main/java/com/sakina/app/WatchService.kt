@@ -71,8 +71,13 @@ class WatchService : Service() {
                     delay(10 * 60_000L)
                     continue
                 }
-                val wait = next.start - System.currentTimeMillis()
-                if (wait > 0L) delay(wait)
+                // Short slices rather than one long sleep: the wall clock can be
+                // changed under us, and a monotonic sleep would ignore that.
+                var wait = next.start - System.currentTimeMillis()
+                while (wait > 0L && isActive) {
+                    delay(minOf(wait, 15_000L))
+                    wait = next.start - System.currentTimeMillis()
+                }
                 if (!Scheduler.exactAlarmsAllowed(this@WatchService)) {
                     sendBroadcast(
                         Intent(this@WatchService, AlarmReceiver::class.java)

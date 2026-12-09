@@ -174,6 +174,9 @@ class AlarmReceiver : BroadcastReceiver() {
         val prefs = context.getSharedPreferences("sakina", Context.MODE_PRIVATE)
         val until = prefs.getLong("lock_until", 0L)
         if (until <= System.currentTimeMillis()) return
+        // During an emergency pass the lock stays out of the way, so the dialer
+        // the owner opened is not covered by the screen coming back.
+        if (System.currentTimeMillis() < prefs.getLong("leave_until", 0L)) return
         Scheduler.scheduleUnlock(context, until)
         val night = prefs.getBoolean("lock_is_night", false)
         postNotification(

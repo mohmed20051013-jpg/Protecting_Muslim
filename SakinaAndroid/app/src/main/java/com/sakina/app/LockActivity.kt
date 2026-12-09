@@ -172,6 +172,7 @@ class LockActivity : ComponentActivity() {
                     dhikr = adhkar[dhikrIndex % adhkar.size],
                     onNextDhikr = { dhikrIndex = (dhikrIndex + 1) % adhkar.size },
                     onEmergencyCall = {
+                        android.util.Log.i("SakinaLock", "emergency call tapped")
                         // A pinned app cannot hand over to the dialer, and a screen
                         // that shows over the keyguard would sit on top of it, so both
                         // are released for the call. The lock comes back and re-pins as
@@ -201,12 +202,17 @@ class LockActivity : ComponentActivity() {
                         // in the same breath can leave the lock sitting on top of it.
                         handler.postDelayed(
                             {
+                                android.util.Log.i("SakinaLock", "emergency pass: opening the dialer")
                                 runCatching { startActivity(dial) }
                                     .onFailure { android.util.Log.e("SakinaLock", "dialer refused", it) }
-                                // The lock is shown over the keyguard, so it can sit
-                                // above an ordinary app even when that app was started.
-                                // It steps behind for the pass instead of covering the call.
-                                runCatching { moveTaskToBack(true) }
+                                // A screen shown over the keyguard can sit above an
+                                // ordinary app even after that app is started, so the
+                                // lock leaves the screen entirely for the pass. The
+                                // window is still open: the re-check puts the lock back
+                                // once the pass ends.
+                                exiting = true
+                                handler.removeCallbacks(returnToLock)
+                                finish()
                             },
                             600L
                         )
