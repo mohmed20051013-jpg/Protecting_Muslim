@@ -1,0 +1,10 @@
+<resources>
+    <style name="Theme.Sakina" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#47765B</item>
+        <item name="android:navigationBarColor">#173D32</item>
+        <item name="android:statusBarColor">#173D32</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowActionModeOverlay">true</item>
+    </style>
+</resources>

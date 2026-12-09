@@ -1,0 +1,365 @@
+package com.sakina.app
+
+import android.app.admin.DevicePolicyManager
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.WindowManager
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import java.util.Locale
+
+private val LockInk = Color(0xFF0B231D)
+private val LockGold = Color(0xFFD8BD76)
+private val LockCream = Color(0xFFF5F0E4)
+private val LockMint = Color(0xFFBFD6C7)
+
+class LockActivity : ComponentActivity() {
+    private val handler = Handler(Looper.getMainLooper())
+    private var allowLeaveUntil = 0L
+    @Volatile private var exiting = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (Build.VERSION.SDK_INT >= 27) {
+            setShowWhenLocked(true)
+            setTurnScreenOn(true)
+        }
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        hideSystemBars()
+
+        val prefs = getSharedPreferences("sakina", MODE_PRIVATE)
+        // A notification or a test harness may hand us the window directly.
+        val requested = intent.getLongExtra("lock_until", 0L)
+        if (requested > System.currentTimeMillis()) {
+            prefs.edit()
+                .putLong("lock_until", requested)
+                .putBoolean("lock_is_night", intent.getBooleanExtra("night", false))
+                .apply()
+        }
+
+        val dpm = getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
+        if (dpm.isDeviceOwnerApp(packageName) && dpm.isLockTaskPermitted(packageName)) {
+            runCatching { startLockTask() }
+        }
+
+        lifecycleScope.launch {
+            while (isActive) {
+                val until = prefs.getLong("lock_until", 0L)
+                if (until <= System.currentTimeMillis()) {
+                    closeLock()
+                    break
+                }
+                delay(15_000L)
+            }
+        }
+
+        setContent {
+            val night = prefs.getBoolean("lock_is_night", false)
+            val adhkar = remember(night) { Adhkar.forLock(night) }
+            var dhikrIndex by remember { mutableIntStateOf(0) }
+            var remaining by remember {
+                mutableLongStateOf((prefs.getLong("lock_until", 0L) - System.currentTimeMillis()).coerceAtLeast(0L))
+            }
+            var showPin by remember { mutableStateOf(false) }
+            var pin by remember { mutableStateOf("") }
+            var wrong by remember { mutableStateOf(false) }
+
+            LaunchedEffect(Unit) {
+                while (true) {
+                    remaining = (prefs.getLong("lock_until", 0L) - System.currentTimeMillis()).coerceAtLeast(0L)
+                    if (remaining <= 0L) break
+                    delay(1_000L)
+                }
+            }
+            BackHandler(enabled = true) { /* the reminder stays until the time ends or the key is entered */ }
+
+            MaterialTheme(
+                colorScheme = darkColorScheme(
+                    primary = LockGold,
+                    background = LockInk,
+                    surface = Color(0xFF173D32),
+                    onSurface = LockCream,
+                    onBackground = LockCream
+                )
+            ) {
+                LockScreen(
+                    night = night,
+                    remaining = remaining,
+                    dhikr = adhkar[dhikrIndex % adhkar.size],
+                    onNextDhikr = { dhikrIndex = (dhikrIndex + 1) % adhkar.size },
+                    onEmergencyCall = {
+                        allowLeaveUntil = System.currentTimeMillis() + 5 * 60_000L
+                        runCatching { startActivity(Intent(Intent.ACTION_DIAL)) }
+                    },
+                    onOpenPin = { showPin = true; pin = ""; wrong = false },
+                    showPin = showPin,
+                    pin = pin,
+                    wrong = wrong,
+                    onPinChange = { pin = it.filter(Char::isDigit).take(8); wrong = false },
+                    onPinDismiss = { showPin = false; pin = ""; wrong = false },
+                    onPinConfirm = {
+                        if (SecretKey.matches(this@LockActivity, pin)) {
+                            showPin = false
+                            closeLock()
+                        } else {
+                            wrong = true
+                        }
+                    }
+                )
+            }
+        }
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        reassertSoon()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        reassertSoon()
+    }
+
+    override fun onDestroy() {
+        handler.removeCallbacks(returnToLock)
+        super.onDestroy()
+    }
+
+    private fun closeLock() {
+        exiting = true
+        handler.removeCallbacks(returnToLock)
+        getSharedPreferences("sakina", MODE_PRIVATE).edit()
+            .putLong("lock_until", 0L)
+            .putBoolean("lock_is_night", false)
+            .apply()
+        runCatching { stopLockTask() }
+        finishAndRemoveTask()
+    }
+
+    /**
+     * Without device-owner rights Android cannot forbid Home or Recents, so the
+     * reminder brings itself back to the front instead. Calls stay possible: the
+     * dialer gets a five minute pass.
+     */
+    private fun reassertSoon() {
+        if (exiting) return
+        val until = getSharedPreferences("sakina", MODE_PRIVATE).getLong("lock_until", 0L)
+        if (until <= System.currentTimeMillis()) return
+        if (System.currentTimeMillis() < allowLeaveUntil) return
+        handler.removeCallbacks(returnToLock)
+        handler.postDelayed(returnToLock, 800L)
+    }
+
+    private val returnToLock = Runnable {
+        if (exiting) return@Runnable
+        val prefs = getSharedPreferences("sakina", MODE_PRIVATE)
+        if (prefs.getLong("lock_until", 0L) <= System.currentTimeMillis()) return@Runnable
+        if (System.currentTimeMillis() < allowLeaveUntil) return@Runnable
+        startActivity(
+            Intent(this, LockActivity::class.java)
+                .addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or
+                        Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or
+                        Intent.FLAG_ACTIVITY_SINGLE_TOP
+                )
+                .putExtra("night", prefs.getBoolean("lock_is_night", false))
+        )
+    }
+
+    private fun hideSystemBars() {
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        controller.hide(WindowInsetsCompat.Type.systemBars())
+    }
+}
+
+@Composable
+private fun LockScreen(
+    night: Boolean,
+    remaining: Long,
+    dhikr: Adhkar.Dhikr,
+    onNextDhikr: () -> Unit,
+    onEmergencyCall: () -> Unit,
+    onOpenPin: () -> Unit,
+    showPin: Boolean,
+    pin: String,
+    wrong: Boolean,
+    onPinChange: (String) -> Unit,
+    onPinDismiss: () -> Unit,
+    onPinConfirm: () -> Unit
+) {
+    Box(Modifier.fillMaxSize()) {
+        Image(
+            painter = painterResource(R.drawable.lock_background),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
+        )
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            LockInk.copy(alpha = 0.86f),
+                            LockInk.copy(alpha = 0.62f),
+                            LockInk.copy(alpha = 0.94f)
+                        )
+                    )
+                )
+        )
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 36.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Image(
+                painter = painterResource(R.drawable.sakina_mark),
+                contentDescription = null,
+                modifier = Modifier
+                    .size(76.dp)
+                    .clip(RoundedCornerShape(24.dp)),
+                contentScale = ContentScale.Crop
+            )
+            Spacer(Modifier.height(12.dp))
+            Text("سَكِينَة", color = LockCream, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+            Text(
+                if (night) "الهاتف في راحة، وأنت مع ربك" else "حان وقت الصلاة",
+                color = LockGold, fontSize = 18.sp, fontWeight = FontWeight.SemiBold
+            )
+            Spacer(Modifier.height(22.dp))
+
+            Surface(
+                color = Color.White.copy(alpha = 0.10f),
+                shape = RoundedCornerShape(24.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        if (night) "أذكار النوم" else "أذكار بعد الصلاة",
+                        color = LockGold, fontSize = 14.sp, fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        dhikr.text,
+                        color = LockCream, fontSize = 20.sp, lineHeight = 34.sp, textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (dhikr.repeat > 1) {
+                        Text("تُكرَّر ${dhikr.repeat} مرة", color = LockMint, fontSize = 13.sp)
+                    }
+                    TextButton(onClick = onNextDhikr, modifier = Modifier.align(Alignment.End)) {
+                        Text("الذكر التالي", color = LockMint)
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(26.dp))
+            Text("يتبقى", color = LockMint, fontSize = 13.sp)
+            Text(
+                formatRemaining(remaining),
+                color = LockCream, fontSize = 46.sp, fontWeight = FontWeight.SemiBold
+            )
+            Text("ينتهي الوقت وحده، وتعود كما كنت", color = LockMint, fontSize = 12.sp)
+            Spacer(Modifier.height(26.dp))
+
+            Button(
+                onClick = onEmergencyCall,
+                colors = ButtonDefaults.buttonColors(containerColor = Color.White.copy(alpha = 0.14f), contentColor = LockCream),
+                shape = RoundedCornerShape(18.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("مكالمة ضرورية") }
+
+            TextButton(onClick = onOpenPin) {
+                Text("خروج بالمفتاح السري", color = LockMint)
+            }
+        }
+    }
+
+    if (showPin) {
+        AlertDialog(
+            onDismissRequest = onPinDismiss,
+            title = { Text("المفتاح السري") },
+            text = {
+                Column {
+                    OutlinedTextField(
+                        value = pin,
+                        onValueChange = onPinChange,
+                        label = { Text("أدخل المفتاح") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        singleLine = true
+                    )
+                    if (wrong) Text("المفتاح غير صحيح", color = Color(0xFFE8A0A0), fontSize = 13.sp)
+                }
+            },
+            confirmButton = { TextButton(onClick = onPinConfirm) { Text("تأكيد") } },
+            dismissButton = { TextButton(onClick = onPinDismiss) { Text("إلغاء") } }
+        )
+    }
+}
+
+private fun formatRemaining(milliseconds: Long): String {
+    val seconds = (milliseconds / 1000L).coerceAtLeast(0L)
+    val hours = seconds / 3600L
+    val minutes = (seconds % 3600L) / 60L
+    val remainder = seconds % 60L
+    return if (hours > 0) String.format(Locale.US, "%02d:%02d:%02d", hours, minutes, remainder)
+    else String.format(Locale.US, "%02d:%02d", minutes, remainder)
+}

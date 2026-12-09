@@ -27,59 +27,48 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Unpack Android project
+      - name: Locate the Android project
         run: |
           set -euo pipefail
 
-          if [ ! -f SakinaAndroid.zip ]; then
-            echo "::error::SakinaAndroid.zip is missing from the repository root"
-            ls -la
-            exit 1
-          fi
-
-          rm -rf extracted
-          mkdir -p extracted
-          unzip -q -o SakinaAndroid.zip -d extracted
-
-          # The uploaded archive also contains a nested SakinaAndroid.zip, so keep
-          # unpacking archives until there are none left. This handles both the
-          # nested layout and a flat project zip.
-          for pass in 1 2 3 4; do
-            mapfile -t zips < <(find extracted -type f -iname '*.zip' | sort)
-            if [ "${#zips[@]}" -eq 0 ]; then
-              break
-            fi
-            for z in "${zips[@]}"; do
-              echo "Unpacking nested archive: $z"
-              mkdir -p "${z%.zip}_unpacked"
-              unzip -q -o "$z" -d "${z%.zip}_unpacked"
-              rm -f "$z"
+          if [ -f SakinaAndroid.zip ]; then
+            echo "::warning::SakinaAndroid.zip is in the repository root, so it is built and the committed SakinaAndroid/ folder is ignored. Delete the zip to build the folder instead."
+            rm -rf extracted
+            mkdir -p extracted
+            unzip -q -o SakinaAndroid.zip -d extracted
+            # The uploaded archive has also contained a nested SakinaAndroid.zip.
+            for pass in 1 2 3 4; do
+              mapfile -t zips < <(find extracted -type f -iname '*.zip' | sort)
+              if [ "${#zips[@]}" -eq 0 ]; then
+                break
+              fi
+              for z in "${zips[@]}"; do
+                echo "Unpacking nested archive: $z"
+                mkdir -p "${z%.zip}_unpacked"
+                unzip -q -o "$z" -d "${z%.zip}_unpacked"
+                rm -f "$z"
+              done
             done
-          done
-
-          # Deterministic project root: shallowest settings.gradle.kts first,
-          # then alphabetical path order.
-          PROJECT_DIR=$(find extracted -name settings.gradle.kts -printf '%d\t%h\n' \
-            | sort -k1,1n -k2,2 | head -n 1 | cut -f2-)
-
-          if [ -z "$PROJECT_DIR" ]; then
-            echo "::error::No settings.gradle.kts found inside the archive"
-            find extracted -maxdepth 4 | sort
-            exit 1
-          fi
-          echo "Project root: $PROJECT_DIR"
-
-          if [ ! -f "$PROJECT_DIR/app/build.gradle.kts" ]; then
-            echo "::error::The :app module is missing at $PROJECT_DIR/app"
-            find "$PROJECT_DIR" -maxdepth 3 | sort
-            exit 1
+            PROJECT_DIR=$(find extracted -name settings.gradle.kts -printf '%d\t%h\n' \
+              | sort -k1,1n -k2,2 | head -n 1 | cut -f2-)
+            if [ -z "$PROJECT_DIR" ]; then
+              echo "::error::No settings.gradle.kts found inside the archive"
+              find extracted -maxdepth 4 | sort
+              exit 1
+            fi
+            echo "Project root inside the archive: $PROJECT_DIR"
+            rm -rf SakinaAndroid
+            mv "$PROJECT_DIR" SakinaAndroid
+          else
+            echo "Building the committed project in SakinaAndroid/"
           fi
 
-          rm -rf SakinaAndroid
-          mv "$PROJECT_DIR" SakinaAndroid
-
-          echo "Project files:"
-          find SakinaAndroid -maxdepth 3 -not -path '*/.git/*' | sort
+          if [ ! -f SakinaAndroid/settings.gradle.kts ] || [ ! -f SakinaAndroid/app/build.gradle.kts ]; then
+            echo "::error::The Sakina project is missing or has no :app module"
+            find SakinaAndroid -maxdepth 3 | sort
+            exit 1
+          fi
+          find SakinaAndroid -maxdepth 2 -not -path '*/.git/*' | sort
 
       - name: Resolve Gradle version from the project
         id: gradle-version
