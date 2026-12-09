@@ -138,7 +138,7 @@ fun schemeFor(theme: AppTheme, dark: Boolean): ColorScheme {
         tertiary = brand.leaf,
         background = brand.paper,
         onBackground = Color(0xFF1B1B1B),
-        surface = Color.White,
+        surface = Color(0xFFFFFCF4),
         onSurface = Color(0xFF1B1B1B),
         surfaceVariant = brand.panel,
         onSurfaceVariant = Color(0xFF4A4A4A)

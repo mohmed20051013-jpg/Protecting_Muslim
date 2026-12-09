@@ -5,6 +5,8 @@
         <item name="android:navigationBarColor">#173D32</item>
         <item name="android:statusBarColor">#173D32</item>
         <item name="android:windowLightStatusBar">false</item>
+        <!-- The window itself is dark, so nothing white can flash before the app draws. -->
+        <item name="android:windowBackground">#0F2A22</item>
         <item name="android:windowActionModeOverlay">true</item>
     </style>
 </resources>
