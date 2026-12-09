@@ -277,9 +277,19 @@ object Scheduler {
             false
         }
 
+    /**
+     * Without exact alarms the system may batch a plain alarm by an hour, which
+     * would be a prayer window that never opens. A bounded window is still allowed
+     * without the permission, so the lock starts at the prayer time and at worst a
+     * minute late.
+     */
     private fun useInexact(manager: AlarmManager, pending: PendingIntent, at: Long) {
-        if (Build.VERSION.SDK_INT >= 23) manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
-        else manager.set(AlarmManager.RTC_WAKEUP, at, pending)
+        try {
+            manager.setWindow(AlarmManager.RTC_WAKEUP, at, 60_000L, pending)
+        } catch (_: Exception) {
+            if (Build.VERSION.SDK_INT >= 23) manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
+            else manager.set(AlarmManager.RTC_WAKEUP, at, pending)
+        }
     }
 
     private fun cancelGeneratedAlarms(context: Context, manager: AlarmManager) {

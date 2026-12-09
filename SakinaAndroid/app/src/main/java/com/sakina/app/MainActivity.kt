@@ -1016,7 +1016,7 @@ private fun PrayerScreen(activity: MainActivity) {
 
         NextWindowCard(next, now)
 
-        Block {
+        Block(Accent.prayer) {
             Text(
                 "طريقة الحساب",
                 fontSize = 14.sp,
@@ -1052,7 +1052,7 @@ private fun PrayerScreen(activity: MainActivity) {
             }
         }
 
-        Block {
+        Block(Accent.prayer) {
             Text(
                 "الموقع",
                 fontSize = 14.sp,
@@ -1164,7 +1164,7 @@ private fun PrayerScreen(activity: MainActivity) {
             )
         }
 
-        Block {
+        Block(Accent.prayer) {
             var dstMode by remember { mutableIntStateOf(EgyptTime.mode(activity)) }
             val ruleSummer = remember(refresh) { EgyptTime.ruleSaysSummer(LocalDate.now(PrayerCalculator.zone)) }
             Text(

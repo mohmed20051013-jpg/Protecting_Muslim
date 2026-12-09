@@ -105,11 +105,10 @@ internal fun QiblaScreen(activity: MainActivity) {
     ) {
         ScreenTitle("القبلة", "اتجاه الكعبة من " + place.label)
 
-        Surface(
-            color = MaterialTheme.colorScheme.surface,
-            shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
-            tonalElevation = 2.dp,
-            modifier = Modifier.fillMaxWidth()
+        GlassCard(
+            Modifier.fillMaxWidth(),
+            accent = Accent.qibla,
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp)
         ) {
             Column(
                 Modifier.padding(22.dp),
@@ -134,11 +133,10 @@ internal fun QiblaScreen(activity: MainActivity) {
             }
         }
 
-        Surface(
-            color = MaterialTheme.colorScheme.surface,
-            shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp),
-            tonalElevation = 2.dp,
-            modifier = Modifier.fillMaxWidth()
+        GlassCard(
+            Modifier.fillMaxWidth(),
+            accent = Accent.qibla,
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp)
         ) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
