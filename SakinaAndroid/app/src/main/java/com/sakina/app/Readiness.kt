@@ -292,7 +292,7 @@ internal fun ReadinessScreen(activity: Activity, onClose: () -> Unit) {
                         }
                     ) {
                         Text(
-                            if (item.done) "مفتوح" else "افتح الإعداد",
+                            if (item.done) "إعادة الفتح" else "افتح الإعداد",
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             color = if (item.done) MaterialTheme.colorScheme.onSurfaceVariant
@@ -311,7 +311,7 @@ internal fun ReadinessScreen(activity: Activity, onClose: () -> Unit) {
             modifier = Modifier.fillMaxWidth().clickable { onClose() }
         ) {
             Text(
-                "تم",
+                "تم، ابدأ",
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onPrimary,

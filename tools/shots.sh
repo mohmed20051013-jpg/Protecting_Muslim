@@ -60,7 +60,7 @@ shot 00-onboarding
 tap_bar "ابدأ" || true
 sleep 4
 shot 00b-readiness
-tap_bar "تم" || true
+tap_bar "تم، ابدأ" || true
 sleep 3
 shot 01-home-light
 tap_bar "المواقيت" && shot 02-prayer-light
