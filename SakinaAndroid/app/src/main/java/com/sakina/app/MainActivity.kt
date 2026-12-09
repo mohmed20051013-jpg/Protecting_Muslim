@@ -157,6 +157,15 @@ class MainActivity : ComponentActivity() {
         }
         PrayerCalendar.ensure(this)
         Scheduler.scheduleAll(this)
+        // Debug builds can put the lock on screen directly, so the lock can be
+        // photographed without waiting for a prayer alarm to fire.
+        if (debuggable && intent?.getBooleanExtra("show_lock", false) == true) {
+            startActivity(
+                android.content.Intent(this, LockActivity::class.java)
+                    .putExtra("night", intent.getBooleanExtra("lock_night", false))
+                    .putExtra("lock_until", System.currentTimeMillis() + 60 * 60_000L)
+            )
+        }
         Scheduler.restoreActiveWindow(this)
         if (PrayerTimesApi.needsRefresh(this)) {
             val app = this

@@ -109,6 +109,9 @@ sleep 2
 adb shell settings put global auto_time 0 >/dev/null 2>&1
 adb shell settings put global auto_time_zone 0 >/dev/null 2>&1
 adb shell date 120912312026.00 >/dev/null 2>&1
+# The alarm path is what real phones use, but a runner can drop the full-screen
+# launch, so the lock is also opened directly for the picture.
+adb shell am start -n "$PKG/.MainActivity" --ez show_lock true --es setup_key 4711 >/dev/null 2>&1
 # The alarm is what opens the lock; the capture waits for it rather than for a
 # fixed number of seconds, so a slow runner cannot photograph a black screen.
 for _ in $(seq 1 30); do
