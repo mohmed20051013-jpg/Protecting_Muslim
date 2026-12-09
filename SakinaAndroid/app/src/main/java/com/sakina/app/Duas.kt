@@ -114,4 +114,7 @@ object Duas {
 
     /** The du'a of the day: one per day, repeating every 20 days. */
     fun ofDay(dayOfYear: Int): Dua = items[Math.floorMod(dayOfYear, items.size)]
+
+    /** Every du'a, in order, for the swipeable deck. */
+    fun all(): List<Dua> = items
 }

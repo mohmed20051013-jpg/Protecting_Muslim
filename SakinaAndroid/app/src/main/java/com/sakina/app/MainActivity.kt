@@ -30,6 +30,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -110,13 +112,14 @@ import java.time.Instant
 import java.time.LocalDate
 import java.util.Locale
 
-private enum class Screen(val title: String, val icon: ImageVector) {
+private enum class Screen(val title: String, val icon: ImageVector, val inBar: Boolean = true) {
     HOME("الرئيسية", Icons.Rounded.Home),
     PRAYER("المواقيت", Icons.Rounded.AccessTime),
     QIBLA("القبلة", Icons.Rounded.Explore),
     ADHKAR("الأذكار", Icons.Rounded.MenuBook),
     COMMIT("الالتزام", Icons.Rounded.EmojiEvents),
-    SETTINGS("الإعدادات", Icons.Rounded.Settings)
+    SETTINGS("الإعدادات", Icons.Rounded.Settings),
+    DUAS("الأدعية", Icons.Rounded.MenuBook, inBar = false)
 }
 
 /** Opens the screen an outside launch asked for, so every screen is reachable on its own. */
@@ -235,6 +238,7 @@ private fun SakinaApp(activity: MainActivity) {
                                     onPrayer = { screen = Screen.PRAYER },
                                     onQibla = { screen = Screen.QIBLA },
                                     onAdhkar = { screen = Screen.ADHKAR },
+                                    onDuas = { screen = Screen.DUAS },
                                     onCommit = { screen = Screen.COMMIT }
                                 )
                                 Screen.PRAYER -> PrayerScreen(activity)
@@ -242,6 +246,7 @@ private fun SakinaApp(activity: MainActivity) {
                                 Screen.ADHKAR -> AdhkarScreen()
                                 Screen.COMMIT -> CommitScreen(activity)
                                 Screen.SETTINGS -> SettingsScreen(activity)
+                                Screen.DUAS -> DuasScreen()
                             }
                         }
                     }
@@ -293,7 +298,7 @@ private fun SakinaBottomBar(current: Screen, onSelect: (Screen) -> Unit) {
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Screen.entries.forEach { item ->
+            Screen.entries.filter { it.inBar }.forEach { item ->
                 val selected = item == current
                 val tint by animateFloatAsState(if (selected) 1f else 0f, tween(220), label = "tint")
                 Column(
@@ -375,6 +380,7 @@ private fun HomeScreen(
     onPrayer: () -> Unit,
     onQibla: () -> Unit,
     onAdhkar: () -> Unit,
+    onDuas: () -> Unit,
     onCommit: () -> Unit
 ) {
     val now = rememberNow()
@@ -484,7 +490,7 @@ private fun HomeScreen(
             item {
                 RailCard(
                     Icons.Rounded.MenuBook, "دعاء اليوم", dua.title,
-                    "حصن المسلم", Accent.dua, onAdhkar
+                    "حصن المسلم", Accent.dua, onDuas
                 )
             }
             item {
@@ -1344,6 +1350,69 @@ private fun SectionHero(icon: ImageVector, title: String, note: String, accent: 
             if (big != null) {
                 Text(big, color = accent, fontSize = 26.sp, fontWeight = FontWeight.Bold)
             }
+        }
+    }
+}
+
+/** The du'as as a deck of cards you swipe through, each with its source. */
+@Composable
+private fun DuasScreen() {
+    val all = remember { Duas.all() }
+    val pager = rememberPagerState(pageCount = { all.size })
+    val accent = Accent.dua
+    Column(
+        Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        ScreenTitle("الأدعية", "من حصن المسلم، كما وردت بلا تغيير")
+        HorizontalPager(
+            state = pager,
+            pageSpacing = 14.dp,
+            modifier = Modifier.weight(1f).fillMaxWidth()
+        ) { page ->
+            val dua = all[page]
+            GlassCard(Modifier.fillMaxSize(), accent = accent, shape = RoundedCornerShape(28.dp)) {
+                Text(
+                    dua.title,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = accent
+                )
+                Spacer(Modifier.height(10.dp))
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                    Text(
+                        dua.text,
+                        fontSize = 18.sp,
+                        lineHeight = 34.sp,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                GlowDivider(accent)
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "حصن المسلم · " + dua.source,
+                    fontSize = 10.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "${pager.currentPage + 1} / ${all.size}",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                color = accent
+            )
+            Spacer(Modifier.width(10.dp))
+            Text("اسحب للجانب", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
