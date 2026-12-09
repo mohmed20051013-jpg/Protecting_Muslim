@@ -49,6 +49,9 @@ adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1
 adb shell pm grant "$PKG" android.permission.ACCESS_COARSE_LOCATION >/dev/null 2>&1
 adb shell appops set "$PKG" SCHEDULE_EXACT_ALARM allow >/dev/null 2>&1
 adb shell settings put secure immersive_mode_confirmations confirmed >/dev/null 2>&1
+# A heads-up banner would hang over the top of every capture; they are
+# switched off for the run instead of being chased away per screen.
+adb shell settings put global heads_up_notifications_enabled 0 >/dev/null 2>&1
 
 # First run: the intro, then the readiness screen, untouched prefs.
 adb shell cmd uimode night yes >/dev/null 2>&1

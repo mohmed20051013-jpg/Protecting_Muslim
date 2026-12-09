@@ -127,6 +127,7 @@ private fun screenFrom(intent: Intent?): Screen = when (intent?.getStringExtra("
     "prayer" -> Screen.PRAYER
     "qibla" -> Screen.QIBLA
     "adhkar" -> Screen.ADHKAR
+    "duas" -> Screen.DUAS
     "commit" -> Screen.COMMIT
     "settings" -> Screen.SETTINGS
     else -> Screen.HOME
