@@ -126,9 +126,10 @@ fun schemeFor(theme: AppTheme, dark: Boolean): ColorScheme {
         tertiary = brand.leaf,
         background = brand.deeper,
         onBackground = brand.soft,
-        surface = brand.deep,
+        // Translucent so the page gradient shows through: glass cards, not slabs.
+        surface = brand.deep.copy(alpha = 0.78f),
         onSurface = brand.soft,
-        surfaceVariant = brand.panel,
+        surfaceVariant = brand.panel.copy(alpha = 0.55f),
         onSurfaceVariant = brand.muted
     ) else lightColorScheme(
         primary = brand.deep,

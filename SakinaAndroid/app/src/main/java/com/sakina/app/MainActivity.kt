@@ -83,6 +83,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -178,7 +179,12 @@ private fun SakinaApp(activity: MainActivity) {
                 }
                 return@MaterialTheme
             }
-            Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(Brush.verticalGradient(listOf(brand.deep, brand.deeper, brand.deeper)))
+            ) {
+                if (dark) FaintPattern(brand.accent)
                 Column(Modifier.fillMaxSize()) {
                     Box(Modifier.weight(1f)) {
                         AnimatedContent(
@@ -210,6 +216,21 @@ private fun SakinaApp(activity: MainActivity) {
                     SakinaBottomBar(screen) { screen = it }
                 }
             }
+        }
+    }
+}
+
+/** A whisper of the logo's geometry, so the dark background is never flat. */
+@Composable
+private fun FaintPattern(accent: Color) {
+    val line = accent.copy(alpha = 0.05f)
+    Canvas(Modifier.fillMaxSize()) {
+        val step = size.width / 4f
+        var x = -size.height
+        while (x < size.width + size.height) {
+            drawLine(color = line, start = Offset(x, 0f), end = Offset(x + size.height, size.height), strokeWidth = 1.4f)
+            drawLine(color = line, start = Offset(x + size.height, 0f), end = Offset(x, size.height), strokeWidth = 1.4f)
+            x += step
         }
     }
 }
