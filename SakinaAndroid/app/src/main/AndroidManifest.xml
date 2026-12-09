@@ -57,6 +57,10 @@
         <receiver android:name=".BootReceiver" android:enabled="true" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <!-- After a reboot the phone is locked, and an app cannot read its
+                     own settings until the owner unlocks it. This is the moment
+                     the lock can come back, so it is handled as well as boot. -->
+                <action android:name="android.intent.action.USER_UNLOCKED" />
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
                 <action android:name="android.intent.action.TIME_SET" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />

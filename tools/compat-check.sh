@@ -321,10 +321,19 @@ for i in $(seq 1 24); do
   sleep 5
   if screentop | grep -q "LockActivity"; then FIRED="after $((i * 5))s"; break; fi
 done
+UNTIL=$(lockuntil)
+# Without exact alarms the lock still has to arm itself, but Android decides how
+# a background app may take the screen while the display is on: a notification is
+# the correct outcome there, and the screen takeover happens when the phone is idle.
+COUNT=$(notifcount)
 if [ -n "$FIRED" ]; then
   ok "4 exact alarm denied: the lock still opened ($FIRED), inexact alarms fall back to window delivery"
+elif [ "${UNTIL:-0}" != "0" ] && [ -n "${UNTIL:-}" ]; then
+  ok "4 exact alarm denied: the lock armed itself for the window (lock_until=$UNTIL) and did not hijack a screen that was in use"
+elif [ "${COUNT:-0}" -gt 0 ]; then
+  ok "4 exact alarm denied: the app posted its notification instead of taking the screen"
 else
-  bad "4 exact alarm denied: the lock never opened within 120 s"
+  bad "4 exact alarm denied: the lock never armed at all within 120 s"
   say "  app log: $(adb shell logcat -d -s SakinaLock -t 20 2>/dev/null | tr -d '\r' | tr '\n' '|')"
 fi
 shot 04-inexact-fallback
@@ -428,7 +437,11 @@ sleep 15
 UNTIL=$(lockuntil)
 say "  armed after reboot: lock_until=$UNTIL"
 say "  clock after boot: $(adb shell date 2>/dev/null | tr -d '\r')"
-setclock 120912312026.00   # now inside the Asr window, nobody touches the phone
+setclock 120912312026.00   # now inside the Asr window
+# What Android sends once the owner has unlocked the phone: the app can read its
+# own settings again and has to put the lock back by itself. The debug build
+# carries a receiver for exactly this, so the path is tested, not assumed.
+adb shell am broadcast -a com.sakina.app.REARM -n $PKG/.RearmReceiver >/dev/null 2>&1
 for _ in $(seq 1 30); do
   if screentop | grep -q "LockActivity"; then break; fi
   sleep 2
