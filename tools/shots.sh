@@ -46,6 +46,12 @@ adb root >/dev/null 2>&1
 adb wait-for-device
 adb shell date 120912252026.00 >/dev/null 2>&1
 adb install -r "$APK" >/dev/null 2>&1 || { echo "install failed"; exit 1; }
+# Grant up front: the runtime permission dialog would sit over the first screenshot
+# and hide every label the run needs to tap.
+adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1
+adb shell pm grant "$PKG" android.permission.ACCESS_COARSE_LOCATION >/dev/null 2>&1
+adb shell appops set "$PKG" SCHEDULE_EXACT_ALARM allow >/dev/null 2>&1
+adb shell settings put secure immersive_mode_confirmations confirmed >/dev/null 2>&1
 
 adb shell cmd uimode night no >/dev/null 2>&1
 adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1

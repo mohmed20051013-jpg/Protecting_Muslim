@@ -84,7 +84,7 @@ object Scheduler {
             context, UNLOCK_ID, intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        setAlarmManager(manager, pending, atMillis)
+        setAlarmManager(context, manager, pending, atMillis)
     }
 
     /**
@@ -134,21 +134,28 @@ object Scheduler {
             context, requestCode, intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        setAlarmManager(manager, pending, at)
+        setAlarmManager(context, manager, pending, at)
     }
 
-    private fun setAlarmManager(manager: AlarmManager, pending: PendingIntent, at: Long) {
+    private fun setAlarmManager(context: Context, manager: AlarmManager, pending: PendingIntent, at: Long) {
         try {
             val exactAllowed = Build.VERSION.SDK_INT < 31 || manager.canScheduleExactAlarms()
             if (exactAllowed) {
                 if (Build.VERSION.SDK_INT >= 23) manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
                 else manager.setExact(AlarmManager.RTC_WAKEUP, at, pending)
             } else {
-                if (Build.VERSION.SDK_INT >= 23) manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
-                else manager.set(AlarmManager.RTC_WAKEUP, at, pending)
+                // Android 14 and later deny exact alarms by default. An alarm clock is
+                // still delivered exactly, without that permission, and a prayer time
+                // should not wait for the system to batch it.
+                val show = PendingIntent.getActivity(
+                    context, 0, Intent(context, MainActivity::class.java),
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                manager.setAlarmClock(AlarmManager.AlarmClockInfo(at, show), pending)
             }
         } catch (_: SecurityException) {
-            manager.set(AlarmManager.RTC_WAKEUP, at, pending)
+            if (Build.VERSION.SDK_INT >= 23) manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
+            else manager.set(AlarmManager.RTC_WAKEUP, at, pending)
         }
     }
 
