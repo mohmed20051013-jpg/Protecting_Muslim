@@ -2497,7 +2497,8 @@ private fun SettingsScreen(activity: MainActivity) {
                 else if (isAdmin) stringResource(R.string.settings_admin_plain) else off,
                 isOwner
             )
-            StatusLine(stringResource(R.string.settings_row_exact), if (exactAllowed) allowed else needsPermission, exactAllowed)
+            // «التنبيهات» is a non-human plural, which Arabic agrees as feminine singular.
+            StatusLine(stringResource(R.string.settings_row_exact), if (exactAllowed) allowed else needsPermissionF, exactAllowed)
             StatusLine(stringResource(R.string.settings_row_fullscreen), if (fullScreenAllowed) allowed else needsPermissionF, fullScreenAllowed)
             StatusLine(stringResource(R.string.settings_row_overlay), if (overlayAllowed) allowed else needsPermission, overlayAllowed)
             StatusLine(stringResource(R.string.settings_row_battery), if (batteryExempt) allowed else off, batteryExempt)

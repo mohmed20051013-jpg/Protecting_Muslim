@@ -247,7 +247,7 @@
     <string name="settings_state_off">مش مفعّل</string>
     <string name="settings_row_exact">التنبيهات الدقيقة</string>
     <string name="settings_state_allowed">مسموح</string>
-    <string name="settings_state_needs_permission">يحتاج إذناً</string>
+    <string name="settings_state_needs_permission">محتاج إذن</string>
     <string name="settings_row_fullscreen">شاشة التنبيه الكاملة</string>
     <string name="settings_row_overlay">الظهور فوق التطبيقات</string>
     <string name="settings_row_battery">استثناء البطارية</string>
