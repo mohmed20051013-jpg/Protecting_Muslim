@@ -183,8 +183,10 @@ internal fun QiblaScreen(activity: MainActivity) {
     val trueAzimuth = if (showTrueNorth) azimuth + declination else azimuth
     val shownBearing = if (showTrueNorth) bearing else bearing - declination
     val turn = ((bearing - trueAzimuth + 540.0) % 360.0 - 180.0).toFloat()
-    val onTarget = abs(turn) <= 6f
     val trustworthy = accuracy == CompassAccuracy.HIGH || accuracy == CompassAccuracy.MEDIUM
+    // Two degrees either side: wide enough to settle on, narrow enough to mean it.
+    // And never claimed on a compass we cannot trust.
+    val onTarget = abs(turn) <= 2f && trustworthy
     val needleAngle = (bearing - trueAzimuth).toFloat()
 
     Column(
@@ -264,8 +266,11 @@ internal fun QiblaScreen(activity: MainActivity) {
                             "قراءة البوصلة غير موثوقة الآن، فمش هنرسم إبرة. حرّك الهاتف على شكل رقم ٨ في الهوا شوية، واستنى ثانية، وابعد عن أي معدن أو مغناطيس."
                         accuracy == CompassAccuracy.LOW ->
                             "دقة البوصلة ضعيفة. حرّك الهاتف على شكل رقم ٨ في الهوا، وابعد عن المعادن والأجهزة، ثم استنى الدقة تتحسن."
-                        onTarget -> "أنت في اتجاه القبلة الآن."
-                        else -> "لف الهاتف حتى تصبح إبرة الكعبة في أعلى الدائرة."
+                        onTarget -> "تم"
+                        // The real difference between where the phone points and
+                        // the bearing, not a fixed sentence.
+                        turn > 0f -> "وجّه هاتفك لليمين"
+                        else -> "وجّه هاتفك لليسار"
                     },
                     fontSize = 13.sp,
                     color = when {
@@ -388,7 +393,7 @@ private fun HelpCard(onClose: () -> Unit) {
             Text("إزاي تستخدم البوصلة", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
             listOf(
                 "حط الهاتف أفقي على إيدك، بعيد عن أي حديد أو مغناطيس.",
-                "لف بجسمك لحد ما إبرة الكعبة تبقى في أعلى الدائرة، جوه العلامة الذهبية.",
+                "لف بجسمك لحد ما إبرة الكعبة تبقى في أعلى الدائرة جوه العلامة، وساعتها بتظهر علامة صح في النص. الخط تحت الدائرة بيقولك تلف يمين ولا شمال.",
                 "لو الدقة ضعيفة، حرّك الهاتف على شكل رقم ٨ في الهوا دقيقتين.",
                 "الشمال الحقيقي والمغناطيسي بيفرقوا درجات، والفرق مكتوب في إعدادات البوصلة."
             ).forEach { line ->
@@ -463,15 +468,25 @@ private fun QiblaDial(
         drawCircle(color = faint, radius = radius * 0.74f, center = centre, style = Stroke(width = 1.5f))
         drawCircle(color = faint, radius = radius * 0.52f, center = centre, style = Stroke(width = 1f))
 
-        // The target window at the top: the needle belongs here.
+        // The target window at the top is exactly the tolerance: plus or minus
+        // two degrees. A wider, fainter band shows the approach.
         drawArc(
-            color = if (onTarget) north.copy(alpha = 0.8f) else roseSoft,
-            startAngle = -8f,
-            sweepAngle = 16f,
+            color = faint,
+            startAngle = -9f,
+            sweepAngle = 18f,
+            useCenter = false,
+            topLeft = Offset(centre.x - radius + 10f, centre.y - radius + 10f),
+            size = androidx.compose.ui.geometry.Size(2 * (radius - 10f), 2 * (radius - 10f)),
+            style = Stroke(width = 2f, cap = StrokeCap.Round)
+        )
+        drawArc(
+            color = if (onTarget) north else roseSoft,
+            startAngle = -2f,
+            sweepAngle = 4f,
             useCenter = false,
             topLeft = Offset(centre.x - radius + 6f, centre.y - radius + 6f),
             size = androidx.compose.ui.geometry.Size(2 * (radius - 6f), 2 * (radius - 6f)),
-            style = Stroke(width = 4f, cap = StrokeCap.Round)
+            style = Stroke(width = 6f, cap = StrokeCap.Round)
         )
 
         rotate(degrees = roseRotation, pivot = centre) {
@@ -556,8 +571,22 @@ private fun QiblaDial(
         val ky = centre.y - (cos(needleRad) * kaabaAt).toFloat()
         drawKaaba(Offset(kx, ky), radius * 0.045f, needleTop, surface)
 
-        drawCircle(color = surface, radius = radius * 0.045f, center = centre)
-        drawCircle(color = needleTop, radius = radius * 0.045f, center = centre, style = Stroke(width = 1.8f))
+        if (onTarget && needleVisible) {
+            // Aligned: a check in the middle of the dial. Nothing turns red when
+            // he is off it; the check simply appears when he is on it.
+            val mark = radius * 0.13f
+            drawCircle(color = surface, radius = mark, center = centre)
+            drawCircle(color = north.copy(alpha = 0.55f), radius = mark, center = centre, style = Stroke(width = 2f))
+            val w = mark * 0.62f
+            val a = Offset(centre.x - w * 0.60f, centre.y + w * 0.06f)
+            val b = Offset(centre.x - w * 0.12f, centre.y + w * 0.50f)
+            val c = Offset(centre.x + w * 0.62f, centre.y - w * 0.48f)
+            drawLine(color = north, start = a, end = b, strokeWidth = mark * 0.19f, cap = StrokeCap.Round)
+            drawLine(color = north, start = b, end = c, strokeWidth = mark * 0.19f, cap = StrokeCap.Round)
+        } else {
+            drawCircle(color = surface, radius = radius * 0.045f, center = centre)
+            drawCircle(color = needleTop, radius = radius * 0.045f, center = centre, style = Stroke(width = 1.8f))
+        }
     }
 }
 
