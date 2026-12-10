@@ -1935,7 +1935,7 @@ private fun CommitScreen(activity: MainActivity) {
             val week = remember(logRefresh, tick) { PrayerLog.recentCount(activity, 7, today) }
             if (!PrayerLog.isEmpty(activity)) {
                 Text(
-                    "آخر ٧ أيام: " + plainDigits(week) + " صلاة مسجلة",
+                    "آخر 7 أيام: " + plainDigits(week) + " صلاة مسجلة",
                     fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -2786,7 +2786,7 @@ private fun DhikrCard(
     slot: String = ""
 ) {
     val target = dhikr.repeat.coerceAtLeast(1)
-    // The count runs down to zero the way a tally is kept by hand: ٣٣، ٣٢، ٣١،
+    // The count runs down to zero the way a tally is kept by hand: 33, 32, 31,
     // and when it reaches zero it says so instead of running into negatives.
     var left by rememberSaveable(dhikr.text + slot) { mutableIntStateOf(target) }
     val done = left <= 0

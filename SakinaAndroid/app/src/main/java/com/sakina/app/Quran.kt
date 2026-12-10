@@ -97,7 +97,7 @@ object QuranData {
 
 /**
  * Ordinary digits: he reads every number in the app as a number, so times,
- * counters, degrees and page numbers are 7, not ٧. Arabic-Indic digits appear
+ * counters, degrees and page numbers are written 7, not in Arabic-Indic digits.
  * only inside the scripture and dhikr text itself, which is quoted, not formatted.
  */
 fun plainDigits(value: Int): String = value.toString()

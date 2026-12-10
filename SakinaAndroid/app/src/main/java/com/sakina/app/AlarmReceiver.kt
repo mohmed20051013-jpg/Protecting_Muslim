@@ -93,12 +93,12 @@ class AlarmReceiver : BroadcastReceiver() {
         val builder = NotificationCompat.Builder(context, "sakina_lock")
             .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
             .setContentTitle("$title بعد دقيقتين")
-            .setContentText("ستظهر شاشة الحماية تلقائياً. عندك تأجيل واحد ٥ دقائق لو محتاج.")
-            .setStyle(NotificationCompat.BigTextStyle().bigText("ستظهر شاشة الحماية تلقائياً. عندك تأجيل واحد ٥ دقائق لو محتاج."))
+            .setContentText("ستظهر شاشة الحماية تلقائياً. عندك تأجيل واحد 5 دقائق لو محتاج.")
+            .setStyle(NotificationCompat.BigTextStyle().bigText("ستظهر شاشة الحماية تلقائياً. عندك تأجيل واحد 5 دقائق لو محتاج."))
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(openPending)
-            .addAction(android.R.drawable.ic_menu_recent_history, "٥ دقائق كمان", snoozePending)
+            .addAction(android.R.drawable.ic_menu_recent_history, "5 دقائق كمان", snoozePending)
             .setAutoCancel(true)
         try {
             NotificationManagerCompat.from(context).notify(7300 + requestCode, builder.build())
@@ -116,8 +116,8 @@ class AlarmReceiver : BroadcastReceiver() {
         val applied = Scheduler.snooze(context, requestCode, lockAction, until, title, windowStart)
         postNotification(
             context,
-            if (applied) "تأجيل ٥ دقائق" else "لا يمكن التأجيل",
-            if (applied) "تبدأ الحماية بعد ٥ دقائق. التأجيل مرة واحدة فقط."
+            if (applied) "تأجيل 5 دقائق" else "لا يمكن التأجيل",
+            if (applied) "تبدأ الحماية بعد 5 دقائق. التأجيل مرة واحدة فقط."
             else "التأجيل استُخدم بالفعل لهذه المرة.",
             Intent(context, MainActivity::class.java),
             7103

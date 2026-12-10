@@ -504,7 +504,7 @@ private fun LockScreen(
                 ),
                 shape = RoundedCornerShape(18.dp),
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("مكالمة ضرورية (٥ دقايق)") }
+            ) { Text("مكالمة ضرورية (5 دقايق)") }
 
             TextButton(onClick = onOpenPin) {
                 Text("خروج بالمفتاح السري", color = Accent.qibla)

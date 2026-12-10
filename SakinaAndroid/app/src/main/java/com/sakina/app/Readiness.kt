@@ -238,7 +238,7 @@ internal object Guides {
             R.drawable.guide_key,
             listOf(
                 "اضغط «افتح الإعداد» تحت؛ هتفتح صفحة الإعدادات جوه سكينة.",
-                "تحت «المفتاح السري» اكتب ٤ أرقام على الأقل تحبها.",
+                "تحت «المفتاح السري» اكتب 4 أرقام على الأقل تحبها.",
                 "دوس «حفظ المفتاح»، وارجع هنا."
             ),
             null,
@@ -703,6 +703,6 @@ private fun accentFor(key: String): Color = when (key) {
 
 /** Step numbers in the digits the rest of the app uses. */
 private fun arabicDigit(value: Int): String {
-    val digits = listOf("١", "٢", "٣", "٤", "٥", "٦")
+    val digits = listOf("1", "2", "3", "4", "5", "6")
     return digits.getOrElse(value - 1) { value.toString() }
 }

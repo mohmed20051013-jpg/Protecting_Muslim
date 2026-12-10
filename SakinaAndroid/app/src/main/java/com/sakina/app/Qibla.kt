@@ -110,7 +110,7 @@ object Qibla {
     /** "139.76" with Arabic-Indic digits, the way the owner writes numbers. */
     fun degreesText(value: Double): String {
         // Ordinary digits: he reads this as a number, not as scripture, and asked
-        // for 139 درجة, not ١٣٩.
+        // for 139 درجة, not Arabic-Indic digits.
         return String.format(Locale.US, "%.0f", value)
     }
 }
@@ -325,9 +325,9 @@ internal fun QiblaScreen(activity: MainActivity) {
                     when {
                         !hasCompass -> "هاتفك لا يستطيع قياس الاتجاه، فاستخدم الرقم من الشمال بالبوصلة أو بأقرب تطبيق خرائط."
                         accuracy == CompassAccuracy.UNRELIABLE ->
-                            "قراءة البوصلة غير موثوقة الآن، فمش هنرسم إبرة. حرّك الهاتف على شكل رقم ٨ في الهوا شوية، واستنى ثانية، وابعد عن أي معدن أو مغناطيس."
+                            "قراءة البوصلة غير موثوقة الآن، فمش هنرسم إبرة. حرّك الهاتف على شكل رقم 8 في الهوا شوية، واستنى ثانية، وابعد عن أي معدن أو مغناطيس."
                         accuracy == CompassAccuracy.LOW ->
-                            "دقة البوصلة ضعيفة. حرّك الهاتف على شكل رقم ٨ في الهوا، وابعد عن المعادن والأجهزة، ثم استنى الدقة تتحسن."
+                            "دقة البوصلة ضعيفة. حرّك الهاتف على شكل رقم 8 في الهوا، وابعد عن المعادن والأجهزة، ثم استنى الدقة تتحسن."
                         aligned -> "تم"
                         // The real difference between where the phone points and
                         // the bearing, not a fixed sentence.
@@ -485,7 +485,7 @@ private fun HelpCard(onClose: () -> Unit) {
             listOf(
                 "حط الهاتف أفقي على إيدك، بعيد عن أي حديد أو مغناطيس.",
                 "لف بجسمك لحد ما إبرة الكعبة تبقى في أعلى الدائرة جوه العلامة، وساعتها بتظهر علامة صح في النص. الخط تحت الدائرة بيقولك تلف يمين ولا شمال.",
-                "لو الدقة ضعيفة، حرّك الهاتف على شكل رقم ٨ في الهوا دقيقتين.",
+                "لو الدقة ضعيفة، حرّك الهاتف على شكل رقم 8 في الهوا دقيقتين.",
                 "الشمال الحقيقي والمغناطيسي بيفرقوا درجات، والفرق مكتوب في إعدادات البوصلة."
             ).forEach { line ->
                 Text("• " + line, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface)
@@ -707,7 +707,7 @@ internal fun CalibrationTab(onOpen: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // The movement itself, in motion: a gold ٨ traced round a phone. A
+            // The movement itself, in motion: a gold figure eight traced round a phone. A
             // still cannot show a movement as clearly as the movement does.
             val loop = rememberInfiniteTransition(label = "calibration")
             val trace by loop.animateFloat(
@@ -731,7 +731,7 @@ internal fun CalibrationTab(onOpen: () -> Unit) {
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    "البوصلة محتاجة حركة رقم ٨",
+                    "البوصلة محتاجة حركة رقم 8",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -786,7 +786,7 @@ internal fun CalibrationGuide(onClose: () -> Unit) {
                 ) {
                     Image(
                         painter = painterResource(R.drawable.guide_compass),
-                        contentDescription = "حرّك الهاتف على شكل رقم ٨",
+                        contentDescription = "حرّك الهاتف على شكل رقم 8",
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop
                     )
@@ -797,7 +797,7 @@ internal fun CalibrationGuide(onClose: () -> Unit) {
                     )
                 }
                 listOf(
-                    "لفّ الهاتف في إيدك على شكل ٨ مرتين أو تلاتة.",
+                    "لفّ الهاتف في إيدك على شكل 8 مرتين أو تلاتة.",
                     "لو الاتجاه لسه غلط، اتأكد إن إذن الموقع مفعّل لسكينة."
                 ).forEachIndexed { i, line ->
                     Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {

@@ -46,7 +46,7 @@ object Night {
             else -> hour24
         }
         val suffix = if (hour24 < 12) "ص" else "م"
-        val tail = if (mins < 10) "٠" + plainDigits(mins) else plainDigits(mins)
+        val tail = if (mins < 10) "0" + plainDigits(mins) else plainDigits(mins)
         return plainDigits(hour12) + ":" + tail + " " + suffix
     }
 
