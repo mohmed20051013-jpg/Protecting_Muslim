@@ -19,6 +19,7 @@ object Scheduler {
     const val ACTION_REMIND = "com.sakina.app.PRAYER_REMIND"
     const val ACTION_RECHECK = "com.sakina.app.RECHECK"
     const val ACTION_EMERGENCY_RETURN = "com.sakina.app.EMERGENCY_RETURN"
+    const val ACTION_WATCHDOG = "com.sakina.app.WATCHDOG"
 
     const val WARN_MINUTES_BEFORE = 2
     const val SNOOZE_MINUTES = 5
@@ -31,6 +32,8 @@ object Scheduler {
     private const val REFRESH_ID = 9000
     private const val UNLOCK_ID = 9100
     private const val RECHECK_ID = 9200
+    private const val WATCHDOG_ID = 9300
+    const val WATCHDOG_MINUTES = 5
     private const val EMERGENCY_ID = 9300
 
     /** How often the app re-checks whether a lock window is still running. */
@@ -203,6 +206,41 @@ object Scheduler {
      * clock change, a vendor battery killer or a task the system removed therefore
      * only delays the lock, never cancels it: the next re-check puts it back.
      */
+    /**
+     * The second line of defence: five minutes at a time inside the window, ask
+     * whether the protection screen is actually showing. It is set one fire at a
+     * time and stops on its own when the window closes, so nothing keeps waking
+     * the phone after the protection is over.
+     */
+    fun scheduleWatchdog(context: Context) {
+        val prefs = context.getSharedPreferences("sakina", Context.MODE_PRIVATE)
+        val until = prefs.getLong("lock_until", 0L)
+        val now = System.currentTimeMillis()
+        val manager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val pending = PendingIntent.getBroadcast(
+            context, WATCHDOG_ID,
+            Intent(context, AlarmReceiver::class.java).setAction(ACTION_WATCHDOG),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        if (until <= now) {
+            manager.cancel(pending)
+            pending.cancel()
+            return
+        }
+        setAlarmManager(context, manager, pending, minOf(now + WATCHDOG_MINUTES * 60_000L, until))
+    }
+
+    fun cancelWatchdog(context: Context) {
+        val manager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val pending = PendingIntent.getBroadcast(
+            context, WATCHDOG_ID,
+            Intent(context, AlarmReceiver::class.java).setAction(ACTION_WATCHDOG),
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+        ) ?: return
+        manager.cancel(pending)
+        pending.cancel()
+    }
+
     fun scheduleRecheck(context: Context) {
         val prefs = context.getSharedPreferences("sakina", Context.MODE_PRIVATE)
         val until = prefs.getLong("lock_until", 0L)

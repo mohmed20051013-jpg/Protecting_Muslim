@@ -101,7 +101,6 @@ class LockActivity : ComponentActivity() {
                     WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD
             )
         }
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         // A window that starts while the phone is asleep on the system lock screen
         // has to wake the glass and sit above the keyguard, not behind it.
         if (Build.VERSION.SDK_INT >= 27) {
@@ -179,11 +178,16 @@ class LockActivity : ComponentActivity() {
             var pin by remember { mutableStateOf("") }
             var wrong by remember { mutableStateOf(false) }
 
+            // The countdown ticks only while the glass is awake. With the screen
+            // off nothing redraws at all, so a lock sitting in a pocket costs
+            // nothing; the screen times out on its own because this window never
+            // asks to be kept on.
             LaunchedEffect(Unit) {
+                val power = getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
                 while (true) {
                     remaining = (prefs.getLong("lock_until", 0L) - System.currentTimeMillis()).coerceAtLeast(0L)
                     if (remaining <= 0L) break
-                    delay(1_000L)
+                    delay(if (power.isInteractive) 1_000L else 20_000L)
                 }
             }
             BackHandler(enabled = true) { /* the reminder stays until the time ends or the key is entered */ }
@@ -296,8 +300,15 @@ class LockActivity : ComponentActivity() {
         reassertSoon()
     }
 
+    override fun onStart() {
+        super.onStart()
+        // The watchdog reads this: a lock already on top is left alone.
+        getSharedPreferences("sakina", MODE_PRIVATE).edit().putBoolean("lock_showing", true).apply()
+    }
+
     override fun onStop() {
         super.onStop()
+        getSharedPreferences("sakina", MODE_PRIVATE).edit().putBoolean("lock_showing", false).apply()
         reassertSoon()
     }
 

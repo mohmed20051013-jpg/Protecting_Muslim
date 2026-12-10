@@ -784,31 +784,49 @@ internal fun CalibrationGuide(onClose: () -> Unit) {
                 // theme and never as a grey block in the light one.
                 Surface(
                     // The picture's own paper is white, so the panel is white too and
-                    // the gold hairline does the framing. A cream panel round a white
-                    // picture read as two whites fighting.
-                    color = Color.White,
+                    // the gold hairline does the framing. On the dark theme the paper
+                    // is toned to parchment instead, because a glowing white block on
+                    // navy is the white hole again, only bigger.
+                    color = if (LocalDark.current) Color(0xFFE9DDC4) else Color.White,
                     shape = RoundedCornerShape(20.dp),
                     border = androidx.compose.foundation.BorderStroke(1.5.dp, PlateGold.copy(alpha = 0.75f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Image(
-                        painter = painterResource(R.drawable.guide_compass),
-                        contentDescription = "لفّ الهاتف على شكل 8",
-                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)),
-                        contentScale = ContentScale.FillWidth
-                    )
+                    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))) {
+                        Image(
+                            painter = painterResource(R.drawable.guide_compass),
+                            contentDescription = "لفّ الهاتف على شكل 8",
+                            modifier = Modifier.fillMaxWidth(),
+                            contentScale = ContentScale.FillWidth
+                        )
+                        if (LocalDark.current) {
+                            // Parchment over the paper and a touch of shade, so the
+                            // artwork keeps its own colours without glowing.
+                            Box(
+                                Modifier.matchParentSize()
+                                    .background(Color(0xFFE9DDC4).copy(alpha = 0.34f))
+                            )
+                            Box(
+                                Modifier.matchParentSize()
+                                    .background(Color.Black.copy(alpha = 0.10f))
+                            )
+                        }
+                    }
                 }
                 // Two short lines only: the picture carries the movement.
                 listOf(
                     "اتجاه القبلة بيتغيّر مع المدينة والبلد، فاللي كان صح في بلدك يبقى غلط لما تسافر.",
-                    "خلّي الـ GPS وإذن الموقع شغالين لسكينة، وإلا البوصلة مالهاش اتجاه تشاور عليه.",
+                    "خلّي الـGPS وإذن الموقع شغالين دايماً.",
                     "امسك الهاتف ولفّه في إيدك على شكل 8 مرتين أو تلاتة."
                 ).forEach { line ->
                     Text(
                         line,
                         fontSize = 12.sp,
                         lineHeight = 19.sp,
-                        color = MaterialTheme.colorScheme.onSurface
+                        // On the dark card the lines sat too dim to read at arm's
+                        // length in a dark room; the cream reads there.
+                        color = if (LocalDark.current) LocalBrand.current.soft
+                        else MaterialTheme.colorScheme.onSurface
                     )
                 }
                 // One clear action, oval, as he asked: it closes the guide.

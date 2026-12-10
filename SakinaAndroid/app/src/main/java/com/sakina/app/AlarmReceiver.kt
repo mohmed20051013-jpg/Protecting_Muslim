@@ -13,11 +13,14 @@ import androidx.core.app.NotificationManagerCompat
 class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
+            // He woke the phone and the window is still open: present the lock.
+            Intent.ACTION_USER_PRESENT -> watchdog(context)
             Scheduler.ACTION_REFRESH -> Scheduler.scheduleAll(context)
             Scheduler.ACTION_WARN -> postWarning(context, intent)
             Scheduler.ACTION_REMIND -> postReminder(context, intent)
             Scheduler.ACTION_RECHECK -> recheckLock(context)
             Scheduler.ACTION_EMERGENCY_RETURN -> emergencyReturn(context)
+            Scheduler.ACTION_WATCHDOG -> watchdog(context)
             Scheduler.ACTION_SNOOZE -> handleSnooze(context, intent)
             Scheduler.ACTION_NIGHT_PREP -> postNotification(
                 context,
@@ -154,6 +157,7 @@ class AlarmReceiver : BroadcastReceiver() {
         prefs.edit().putLong("lock_until", until).putBoolean("lock_is_night", intent.action == Scheduler.ACTION_NIGHT_LOCK).apply()
         Scheduler.scheduleUnlock(context, until)
         Scheduler.scheduleRecheck(context)
+        Scheduler.scheduleWatchdog(context)
         val night = intent.action == Scheduler.ACTION_NIGHT_LOCK
         // Bring the lock up directly instead of waiting for a tap. With "display
         // over other apps" granted (or device owner) Android lets a background
@@ -175,6 +179,51 @@ class AlarmReceiver : BroadcastReceiver() {
             Intent(context, LockActivity::class.java).putExtra("night", night).putExtra("lock_until", until),
             if (night) 7202 else 7201
         )
+    }
+
+    /**
+     * The watchdog. Inside the window, every five minutes, if the phone is awake
+     * and unlocked and the protection screen is not showing, it brings it back.
+     * It never lights a dark screen and never fights the keyguard: on a locked or
+     * sleeping phone it does nothing at all. Raising a screen from the background
+     * still needs the overlay switch, which the readiness screen names.
+     */
+    private fun watchdog(context: Context) {
+        val prefs = context.getSharedPreferences("sakina", Context.MODE_PRIVATE)
+        val until = prefs.getLong("lock_until", 0L)
+        val now = System.currentTimeMillis()
+        if (until <= now) {
+            Scheduler.cancelWatchdog(context)
+            return
+        }
+        if (!SecretKey.hasKey(context)) {
+            Scheduler.cancelWatchdog(context)
+            return
+        }
+        val power = context.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+        if (!power.isInteractive) {
+            Scheduler.scheduleWatchdog(context)
+            return
+        }
+        val keyguard = context.getSystemService(Context.KEYGUARD_SERVICE) as android.app.KeyguardManager
+        if (keyguard.isKeyguardLocked) {
+            Scheduler.scheduleWatchdog(context)
+            return
+        }
+        // Already on top: nothing to do, and no second copy.
+        if (prefs.getBoolean("lock_showing", false)) {
+            Scheduler.scheduleWatchdog(context)
+            return
+        }
+        if (now >= prefs.getLong("leave_until", 0L)) {
+            startLock(
+                context,
+                Intent(context, LockActivity::class.java)
+                    .putExtra("lock_until", until)
+                    .putExtra("night", prefs.getBoolean("lock_is_night", false))
+            )
+        }
+        Scheduler.scheduleWatchdog(context)
     }
 
     /** Puts the lock back if its window is still open, then asks for the next check. */
@@ -225,6 +274,7 @@ class AlarmReceiver : BroadcastReceiver() {
         }
         prefs.edit().putLong("lock_until", 0L).putBoolean("lock_is_night", false).apply()
         Scheduler.cancelRecheck(context)
+        Scheduler.cancelWatchdog(context)
         Commitment.record(context)
         postNotification(context, "عاد هاتفك متاحاً", "انتهى وقت التركيز. تقبّل الله طاعتك.", Intent(context, MainActivity::class.java), 7101)
     }
