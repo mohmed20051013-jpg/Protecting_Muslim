@@ -2615,6 +2615,13 @@ internal fun SnapshotCompass(dark: Boolean, onTarget: Boolean = false) {
                     fontSize = if (onTarget) 42.sp else 26.sp,
                     fontWeight = FontWeight.Bold
                 )
+                if (!onTarget) {
+                    Text(
+                        "يُحتسب الاتجاه صحيحًا داخل ±2°",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 Spacer(Modifier.height(10.dp))
                 // The nudge as it sits on the real screen: under the dial, quiet.
                 CalibrationTab(onOpen = {})

@@ -393,6 +393,17 @@ internal fun QiblaScreen(activity: MainActivity) {
                     textAlign = TextAlign.Center
                 )
 
+                // The tolerance is said out loud instead of living only in the
+                // code: the needle counts as on target inside two degrees.
+                if (hasCompass && trustworthy && !aligned) {
+                    Text(
+                        "يُحتسب الاتجاه صحيحًا داخل ±2°",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+                }
+
                 if (hasCompass) {
                     AccuracyChip(accuracy)
                 }
@@ -588,9 +599,9 @@ internal fun QiblaDial(
     val surface = MaterialTheme.colorScheme.background
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val dial = maxWidth
-        // The needle picture is 700 tall with its pivot screw at 55% from the top,
-        // so it is shifted up by that 5% to turn around the dial's centre instead
-        // of around its own middle.
+        // The needle picture is drawn centred, so its own middle is the pivot:
+        // it turns around the dial's centre with no offset. Its tip reaches 92%
+        // of the radius, just inside the rim where the Kaaba sits.
         val needleHeight = dial * 0.92f
         Image(
             painter = painterResource(R.drawable.compass_face),
@@ -604,7 +615,6 @@ internal fun QiblaDial(
                 contentDescription = null,
                 modifier = Modifier
                     .height(needleHeight)
-                    .offset(y = -(needleHeight * 0.05f))
                     .rotate(needleAngle),
                 contentScale = ContentScale.Fit
             )
