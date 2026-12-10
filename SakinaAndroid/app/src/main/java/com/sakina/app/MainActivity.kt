@@ -916,7 +916,9 @@ private fun ThinBar(fraction: Float) {
 @Composable
 private fun PrayerStrip(times: PrayerCalculator.Times, nowMinute: Int, onOpen: () -> Unit) {
     val entries = dayPrayers(times).filter { !it.sunrise }
-    val nextIndex = entries.indexOfFirst { it.minute > nowMinute }.let { if (it < 0) 0 else it }
+    // After Isha nothing is left today. Highlighting Fajr there made the card
+    // look as if the morning had already come.
+    val nextIndex = entries.indexOfFirst { it.minute > nowMinute }
     Surface(
         color = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(26.dp),
@@ -925,7 +927,7 @@ private fun PrayerStrip(times: PrayerCalculator.Times, nowMinute: Int, onOpen: (
     ) {
         Column(Modifier.padding(vertical = 16.dp, horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
-                "مواقيت اليوم",
+                if (nextIndex < 0) "مواقيت اليوم خلصت، والفجر بعد منتصف الليل" else "مواقيت اليوم",
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
