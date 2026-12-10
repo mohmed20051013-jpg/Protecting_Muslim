@@ -495,4 +495,10 @@
     <string name="qibla_how">إزاي؟</string>
     <string name="qibla_activate">تنشيط بوصلة الهاتف</string>
     <string name="qibla_eight_alt">لفّ الهاتف على شكل 8</string>
+    <string name="qibla_no_sensor">هاتفك لا يستطيع قياس الاتجاه، فاستخدم الرقم من الشمال بالبوصلة أو بأقرب تطبيق خرائط.</string>
+    <string name="qibla_unreliable">قراءة البوصلة غير موثوقة الآن، فمش هنرسم إبرة. حرّك الهاتف على شكل رقم 8 في الهوا شوية، واستنى ثانية، وابعد عن أي معدن أو مغناطيس.</string>
+    <string name="qibla_weak">دقة البوصلة ضعيفة. حرّك الهاتف على شكل رقم 8 في الهوا، وابعد عن المعادن والأجهزة، ثم استنى الدقة تتحسن.</string>
+    <string name="qibla_guide_travel">اتجاه القبلة بيتغيّر مع المدينة والبلد، فاللي كان صح في بلدك يبقى غلط لما تسافر.</string>
+    <string name="qibla_guide_gps">خلّي الـGPS وإذن الموقع شغالين دايماً.</string>
+    <string name="qibla_guide_eight">امسك الهاتف ولفّه في إيدك على شكل 8 مرتين أو تلاتة.</string>
 </resources>

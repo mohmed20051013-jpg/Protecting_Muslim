@@ -478,4 +478,10 @@
     <string name="qibla_how">How?</string>
     <string name="qibla_activate">Waking the phone compass</string>
     <string name="qibla_eight_alt">Turn the phone in a figure eight</string>
+    <string name="qibla_no_sensor">Your phone cannot measure direction, so take the number from north with an ordinary compass or the nearest maps app.</string>
+    <string name="qibla_unreliable">The compass reading is not trustworthy right now, so no needle is drawn. Move the phone in a figure eight in the air for a moment, wait a second, and keep away from any metal or magnet.</string>
+    <string name="qibla_weak">The compass accuracy is weak. Move the phone in a figure eight in the air, keep away from metal and devices, then wait for the accuracy to improve.</string>
+    <string name="qibla_guide_travel">The qibla direction changes with the city and the country, so what was right in your country is wrong when you travel.</string>
+    <string name="qibla_guide_gps">Keep GPS and the location permission on at all times.</string>
+    <string name="qibla_guide_eight">Hold the phone and turn it in your hand in a figure eight two or three times.</string>
 </resources>

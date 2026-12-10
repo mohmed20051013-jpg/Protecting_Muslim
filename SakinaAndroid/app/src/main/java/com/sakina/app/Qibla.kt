@@ -368,11 +368,9 @@ internal fun QiblaScreen(activity: MainActivity) {
                     accuracy == CompassAccuracy.LOW
                 Text(
                     when {
-                        !hasCompass -> "هاتفك لا يستطيع قياس الاتجاه، فاستخدم الرقم من الشمال بالبوصلة أو بأقرب تطبيق خرائط."
-                        accuracy == CompassAccuracy.UNRELIABLE ->
-                            "قراءة البوصلة غير موثوقة الآن، فمش هنرسم إبرة. حرّك الهاتف على شكل رقم 8 في الهوا شوية، واستنى ثانية، وابعد عن أي معدن أو مغناطيس."
-                        accuracy == CompassAccuracy.LOW ->
-                            "دقة البوصلة ضعيفة. حرّك الهاتف على شكل رقم 8 في الهوا، وابعد عن المعادن والأجهزة، ثم استنى الدقة تتحسن."
+                        !hasCompass -> stringResource(R.string.qibla_no_sensor)
+                        accuracy == CompassAccuracy.UNRELIABLE -> stringResource(R.string.qibla_unreliable)
+                        accuracy == CompassAccuracy.LOW -> stringResource(R.string.qibla_weak)
                         aligned -> stringResource(R.string.qibla_aligned)
                         // The real difference between where the phone points and
                         // the bearing, not a fixed sentence.
@@ -889,9 +887,9 @@ internal fun CalibrationGuide(onClose: () -> Unit) {
                 }
                 // Two short lines only: the picture carries the movement.
                 listOf(
-                    "اتجاه القبلة بيتغيّر مع المدينة والبلد، فاللي كان صح في بلدك يبقى غلط لما تسافر.",
-                    "خلّي الـGPS وإذن الموقع شغالين دايماً.",
-                    "امسك الهاتف ولفّه في إيدك على شكل 8 مرتين أو تلاتة."
+                    stringResource(R.string.qibla_guide_travel),
+                    stringResource(R.string.qibla_guide_gps),
+                    stringResource(R.string.qibla_guide_eight)
                 ).forEach { line ->
                     Text(
                         line,
