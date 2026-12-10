@@ -78,6 +78,26 @@ class RenderTest {
     }
 
     @Test
+    fun readinessDoneLight() {
+        paparazzi.snapshot(name = "readiness-done-light") { SnapshotReadinessCard(dark = false, done = true) }
+    }
+
+    @Test
+    fun readinessDoneDark() {
+        paparazzi.snapshot(name = "readiness-done-dark") { SnapshotReadinessCard(dark = true, done = true) }
+    }
+
+    @Test
+    fun readinessWordLight() {
+        paparazzi.snapshot(name = "readiness-word-light") { SnapshotReadinessCard(dark = false, done = false) }
+    }
+
+    @Test
+    fun readinessWordDark() {
+        paparazzi.snapshot(name = "readiness-word-dark") { SnapshotReadinessCard(dark = true, done = false) }
+    }
+
+    @Test
     fun compassOnTarget() {
         paparazzi.snapshot(name = "compass-on") { SnapshotCompass(dark = true, onTarget = true) }
     }

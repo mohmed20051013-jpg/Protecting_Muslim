@@ -22,6 +22,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -358,67 +361,26 @@ internal object Guides {
     fun of(key: String): Guide? = all[key]
 }
 
+
+/**
+ * One card of the readiness list, on its own so it can be photographed without a
+ * live phone: the state it is in decides the badge, the button and the line under
+ * the note, and nothing here reaches for the device by itself.
+ */
 @Composable
-internal fun ReadinessScreen(activity: Activity, onClose: () -> Unit) {
-    var refresh by remember { mutableIntStateOf(0) }
-    var openSteps by remember { mutableStateOf(setOf<String>()) }
-    var openedCards by remember { mutableStateOf(setOf<String>()) }
-    var altKey by remember { mutableStateOf<String?>(null) }
-
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) refresh++
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-    val items = remember(refresh) { Readiness.items(activity) }
-    val ready = items.count { it.done }
-
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refresh++ }
-
-    Box(Modifier.fillMaxSize()) {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .statusBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            ScreenTitle("جهّز هاتفك", "كل بند مرة واحدة، وبعدها سيبها تعمل")
-
-            Surface(
-                color = if (ready == items.size) Forest else MaterialTheme.colorScheme.surface,
-                shape = RoundedCornerShape(26.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        if (ready == items.size) "جاهز" else "يحتاج انتباه",
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (ready == items.size) GoldBright else MaterialTheme.colorScheme.primary
-                    )
-                    Text(
-                        if (ready == items.size) "كل ما يحتاجه سكينة مفعّل. يكفي أن تتركه يعمل."
-                        else "$ready من ${items.size} جاهزة. تحت كل بند صورة تقول لك تدوس فين.",
-                        fontSize = 12.sp,
-                        // Green plate on the finished card, paper on the other one:
-                        // the line follows whatever ground it is actually on.
-                        color = if (ready == items.size) CreamSoft else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            items.forEach { item ->
-                val accent = accentFor(item.key)
-                val guide = Guides.of(item.key)
-                val open = item.key in openSteps
-                val tried = item.key in openedCards
-                GlassCard(Modifier.fillMaxWidth(), accent = accent, shape = RoundedCornerShape(22.dp)) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+internal fun ReadinessCard(
+    item: Readiness.Item,
+    open: Boolean,
+    tried: Boolean,
+    onToggleSteps: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onAck: () -> Unit,
+    onAlt: () -> Unit
+) {
+    val accent = accentFor(item.key)
+    val guide = Guides.of(item.key)
+    GlassCard(Modifier.fillMaxWidth(), accent = accent, shape = RoundedCornerShape(22.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Text(
@@ -504,7 +466,7 @@ internal fun ReadinessScreen(activity: Activity, onClose: () -> Unit) {
 
                             Row(
                                 Modifier.fillMaxWidth().clickable {
-                                    openSteps = if (open) openSteps - item.key else openSteps + item.key
+                                    onToggleSteps()
                                 },
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -581,7 +543,7 @@ internal fun ReadinessScreen(activity: Activity, onClose: () -> Unit) {
                                             fontWeight = FontWeight.Bold,
                                             color = accent,
                                             modifier = Modifier
-                                                .clickable { altKey = item.key }
+                                                .clickable { onAlt() }
                                                 .padding(vertical = 2.dp)
                                         )
                                     }
@@ -595,7 +557,7 @@ internal fun ReadinessScreen(activity: Activity, onClose: () -> Unit) {
                                     fontWeight = FontWeight.Bold,
                                     color = accent,
                                     modifier = Modifier
-                                        .clickable { altKey = item.key }
+                                        .clickable { onAlt() }
                                         .padding(vertical = 2.dp)
                                 )
                             }
@@ -609,8 +571,7 @@ internal fun ReadinessScreen(activity: Activity, onClose: () -> Unit) {
                                 color = MaterialTheme.colorScheme.primary,
                                 shape = RoundedCornerShape(16.dp),
                                 modifier = Modifier.fillMaxWidth().clickable {
-                                    Readiness.ack(activity, item.key)
-                                    refresh++
+                                    onAck()
                                 }
                             ) {
                                 Text(
@@ -629,15 +590,7 @@ internal fun ReadinessScreen(activity: Activity, onClose: () -> Unit) {
                             color = if (item.done) MaterialTheme.colorScheme.surfaceVariant
                             else MaterialTheme.colorScheme.primary,
                             shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier.fillMaxWidth().clickable {
-                                openedCards = openedCards + item.key
-                                when (item.key) {
-                                    "notifications" -> if (Build.VERSION.SDK_INT >= 33 && !item.done) {
-                                        permission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                    } else Readiness.open(activity, item.key)
-                                    else -> Readiness.open(activity, item.key)
-                                }
-                            }
+                            modifier = Modifier.fillMaxWidth().clickable { onOpenSettings() }
                         ) {
                             // Done cards say «تم» on the button too, in the quiet
                             // treatment, and the button still opens the settings so he
@@ -655,6 +608,86 @@ internal fun ReadinessScreen(activity: Activity, onClose: () -> Unit) {
                         }
                     }
                 }
+        
+}
+
+@Composable
+internal fun ReadinessScreen(activity: Activity, onClose: () -> Unit) {
+    var refresh by remember { mutableIntStateOf(0) }
+    var openSteps by remember { mutableStateOf(setOf<String>()) }
+    var openedCards by remember { mutableStateOf(setOf<String>()) }
+    var altKey by remember { mutableStateOf<String?>(null) }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) refresh++
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    val items = remember(refresh) { Readiness.items(activity) }
+    val ready = items.count { it.done }
+
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refresh++ }
+
+    Box(Modifier.fillMaxSize()) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .statusBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            ScreenTitle("جهّز هاتفك", "كل بند مرة واحدة، وبعدها سيبها تعمل")
+
+            Surface(
+                color = if (ready == items.size) Forest else MaterialTheme.colorScheme.surface,
+                shape = RoundedCornerShape(26.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        if (ready == items.size) "جاهز" else "يحتاج انتباه",
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (ready == items.size) GoldBright else MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        if (ready == items.size) "كل ما يحتاجه سكينة مفعّل. يكفي أن تتركه يعمل."
+                        else "$ready من ${items.size} جاهزة. تحت كل بند صورة تقول لك تدوس فين.",
+                        fontSize = 12.sp,
+                        // Green plate on the finished card, paper on the other one:
+                        // the line follows whatever ground it is actually on.
+                        color = if (ready == items.size) CreamSoft else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            items.forEach { item ->
+                ReadinessCard(
+                    item = item,
+                    open = item.key in openSteps,
+                    tried = item.key in openedCards,
+                    onToggleSteps = {
+                        openSteps = if (item.key in openSteps) openSteps - item.key else openSteps + item.key
+                    },
+                    onOpenSettings = {
+                        openedCards = openedCards + item.key
+                        when (item.key) {
+                            "notifications" -> if (Build.VERSION.SDK_INT >= 33 && !item.done) {
+                                permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            } else Readiness.open(activity, item.key)
+                            else -> Readiness.open(activity, item.key)
+                        }
+                    },
+                    onAck = {
+                        Readiness.ack(activity, item.key)
+                        refresh++
+                    },
+                    onAlt = { altKey = item.key }
+                )
             }
 
             Surface(
@@ -760,4 +793,57 @@ private fun accentFor(key: String): Color = when (key) {
 private fun arabicDigit(value: Int): String {
     val digits = listOf("1", "2", "3", "4", "5", "6")
     return digits.getOrElse(value - 1) { value.toString() }
+}
+
+/**
+ * One readiness card as the harness photographs it, in the two states that were
+ * argued over: a step that is done, and a step the app cannot read at all.
+ */
+@Composable
+internal fun SnapshotReadinessCard(dark: Boolean, done: Boolean) {
+    val brand = brandFor(AppTheme.SAKINA, dark)
+    val colors = schemeFor(AppTheme.SAKINA, dark)
+    val item = if (done) {
+        Readiness.Item(
+            key = "pinning",
+            title = "قفل المهام (تثبيت الشاشة)",
+            note = "التثبيت اشتغل في القفل اللي فات، وزر الرئيسية مقفول.",
+            done = true,
+            canOpen = true
+        )
+    } else {
+        Readiness.Item(
+            key = "pinning",
+            title = "قفل المهام (تثبيت الشاشة)",
+            note = "مش بنقدر نتأكد من الخطوة دي من هنا. لو متأكد إنها مفعّلة، كمّل عادي.",
+            done = false,
+            canOpen = true,
+            unverifiable = true
+        )
+    }
+    CompositionLocalProvider(
+        LocalLayoutDirection provides LayoutDirection.Rtl,
+        LocalBrand provides brand,
+        LocalDark provides dark
+    ) {
+        MaterialTheme(colorScheme = colors) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                ReadinessCard(
+                    item = item,
+                    open = false,
+                    tried = false,
+                    onToggleSteps = {},
+                    onOpenSettings = {},
+                    onAck = {},
+                    onAlt = {}
+                )
+            }
+        }
+    }
 }
