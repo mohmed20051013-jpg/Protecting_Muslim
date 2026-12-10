@@ -2441,10 +2441,15 @@ private fun SettingsScreen(activity: MainActivity) {
         }
 
         Block(Accent.settings) {
-            Text("المفتاح السري", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
             Text(
-                if (SecretKey.hasKey(activity)) "مفتاحك محفوظ مشفّراً، ولا يمكن قراءته."
-                else "لا يوجد مفتاح بعد. حدده الآن، ولن تبدأ الحماية قبله.",
+                stringResource(R.string.settings_key_title),
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Text(
+                if (SecretKey.hasKey(activity)) stringResource(R.string.settings_key_saved)
+                else stringResource(R.string.settings_key_none),
                 fontSize = 12.sp,
                 color = if (SecretKey.hasKey(activity)) Leaf else WarmAmber
             )
@@ -2452,8 +2457,8 @@ private fun SettingsScreen(activity: MainActivity) {
                 value = key,
                 onValueChange = { key = it.filter(Char::isDigit).take(8) },
                 colors = fieldColours(),
-                label = { Text("مفتاح جديد") },
-                supportingText = { Text("من 4 إلى 8 أرقام. لا يمكن قراءته بعد الحفظ.") },
+                label = { Text(stringResource(R.string.settings_key_new)) },
+                supportingText = { Text(stringResource(R.string.settings_key_hint)) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                 visualTransformation = PasswordVisualTransformation(),
                 modifier = Modifier.fillMaxWidth()
@@ -2461,26 +2466,39 @@ private fun SettingsScreen(activity: MainActivity) {
             Button(
                 onClick = {
                     if (key.length < 4) {
-                        status = "اجعل المفتاح 4 أرقام على الأقل."
+                        status = activity.getString(R.string.settings_key_short)
                     } else {
                         SecretKey.save(activity, key)
                         key = ""
-                        status = "تم حفظ المفتاح السري."
+                        status = activity.getString(R.string.settings_key_saved_status)
                     }
                 },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("حفظ المفتاح") }
+            ) { Text(stringResource(R.string.settings_key_save)) }
         }
 
         Block(Accent.settings) {
-            Text("قوة الحماية", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-            StatusLine("مسؤول الجهاز", if (isOwner) "مالك الجهاز مفعّل" else if (isAdmin) "مسؤول جهاز عادي فقط" else "غير مفعّل", isOwner)
-            StatusLine("التنبيهات الدقيقة", if (exactAllowed) "مسموح" else "يحتاج إذناً", exactAllowed)
-            StatusLine("شاشة التنبيه الكاملة", if (fullScreenAllowed) "مسموح" else "تحتاج إذناً", fullScreenAllowed)
-            StatusLine("الظهور فوق التطبيقات", if (overlayAllowed) "مسموح" else "محتاج إذن", overlayAllowed)
-            StatusLine("استثناء البطارية", if (batteryExempt) "مسموح" else "غير مفعّل", batteryExempt)
             Text(
-                "عشان شاشة الحماية تطلع لوحدها أول ما يبدأ الوقت، لازم تسمح لسكينة بالظهور فوق التطبيقات مرة واحدة. من غير الإذن ده الشاشة مش هتطلع غير لما تدوس على التنبيه. صلاحية مالك الجهاز بتقفل زر الهوم كمان، والمكالمات تبقى متاحة، والوقت ينتهي وحده.",
+                stringResource(R.string.settings_strength),
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            val allowed = stringResource(R.string.settings_state_allowed)
+            val needsPermission = stringResource(R.string.settings_state_needs_permission)
+            val off = stringResource(R.string.settings_state_off)
+            StatusLine(
+                stringResource(R.string.settings_row_admin),
+                if (isOwner) stringResource(R.string.settings_admin_owner)
+                else if (isAdmin) stringResource(R.string.settings_admin_plain) else off,
+                isOwner
+            )
+            StatusLine(stringResource(R.string.settings_row_exact), if (exactAllowed) allowed else needsPermission, exactAllowed)
+            StatusLine(stringResource(R.string.settings_row_fullscreen), if (fullScreenAllowed) allowed else needsPermission, fullScreenAllowed)
+            StatusLine(stringResource(R.string.settings_row_overlay), if (overlayAllowed) allowed else needsPermission, overlayAllowed)
+            StatusLine(stringResource(R.string.settings_row_battery), if (batteryExempt) allowed else off, batteryExempt)
+            Text(
+                stringResource(R.string.settings_strength_note),
                 fontSize = 11.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -2489,7 +2507,7 @@ private fun SettingsScreen(activity: MainActivity) {
                     if (!isAdmin) {
                         val request = Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
                             .putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, admin)
-                            .putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, "يستخدم سكينة إدارة وضع التركيز الذي تختاره أنت.")
+                            .putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, activity.getString(R.string.settings_admin_explanation))
                         activity.startActivity(request)
                     } else if (isOwner) {
                         try {
@@ -2501,27 +2519,34 @@ private fun SettingsScreen(activity: MainActivity) {
                             if (Build.VERSION.SDK_INT >= 28) {
                                 dpm.setLockTaskFeatures(admin, DevicePolicyManager.LOCK_TASK_FEATURE_NONE)
                             }
-                            status = "تم تجهيز وضع الحماية المقيد."
+                            status = activity.getString(R.string.settings_restricted_ready)
                         } catch (e: Exception) {
-                            status = "تعذر تجهيز الوضع المقيد: " + (e.localizedMessage ?: "خطأ غير معروف")
+                            status = activity.getString(
+                                R.string.settings_restricted_failed,
+                                e.localizedMessage ?: activity.getString(R.string.settings_unknown_error)
+                            )
                         }
                     } else {
-                        status = "مسؤول الجهاز مفعّل، لكن الوضع المقيد يحتاج تعيين سكينة مالكاً للجهاز."
+                        status = activity.getString(R.string.settings_restricted_needs_owner)
                     }
                     refresh++
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(if (isOwner) "تجهيز وضع الحماية القوي" else if (isAdmin) "فحص وضع الحماية" else "تفعيل مسؤول الجهاز")
+                Text(
+                    if (isOwner) stringResource(R.string.settings_prepare_strong)
+                    else if (isAdmin) stringResource(R.string.settings_check_mode)
+                    else stringResource(R.string.settings_enable_admin)
+                )
             }
             OutlinedButton(
                 onClick = {
                     Scheduler.scheduleAll(activity)
                     refresh++
-                    status = "تم تحديث جدول المواعيد."
+                    status = activity.getString(R.string.settings_schedule_updated)
                 },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("تحديث جدول المواعيد") }
+            ) { Text(stringResource(R.string.settings_schedule_update)) }
             if (Build.VERSION.SDK_INT >= 31 && !exactAllowed) {
                 OutlinedButton(
                     onClick = {
@@ -2531,7 +2556,7 @@ private fun SettingsScreen(activity: MainActivity) {
                         )
                     },
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("السماح بالتنبيهات الدقيقة") }
+                ) { Text(stringResource(R.string.settings_allow_exact)) }
             }
             if (!overlayAllowed) {
                 OutlinedButton(
@@ -2541,10 +2566,10 @@ private fun SettingsScreen(activity: MainActivity) {
                                 Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
                                     .setData(Uri.parse("package:" + activity.packageName))
                             )
-                        }.onFailure { status = "افتح إعدادات التطبيقات واسمح لسكينة بالظهور فوق التطبيقات." }
+                        }.onFailure { status = activity.getString(R.string.settings_allow_overlay_note) }
                     },
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("السماح بالظهور فوق التطبيقات") }
+                ) { Text(stringResource(R.string.settings_allow_overlay)) }
             }
             if (Build.VERSION.SDK_INT >= 34 && !fullScreenAllowed) {
                 OutlinedButton(
@@ -2555,7 +2580,7 @@ private fun SettingsScreen(activity: MainActivity) {
                         )
                     },
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("السماح بشاشة التنبيه الكاملة") }
+                ) { Text(stringResource(R.string.settings_allow_fullscreen)) }
             }
             if (!batteryExempt) {
                 OutlinedButton(
@@ -2565,10 +2590,10 @@ private fun SettingsScreen(activity: MainActivity) {
                                 Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
                                     .setData(Uri.parse("package:" + activity.packageName))
                             )
-                        }.onFailure { status = "افتح إعدادات البطارية يدوياً واسمح لسكينة بالعمل في الخلفية." }
+                        }.onFailure { status = activity.getString(R.string.settings_battery_note) }
                     },
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("السماح بالعمل دون قيود البطارية") }
+                ) { Text(stringResource(R.string.settings_allow_battery)) }
             }
         }
 
@@ -2581,7 +2606,7 @@ private fun SettingsScreen(activity: MainActivity) {
         }
         SourcesBlock(Accent.settings)
         Text(
-            "سكينة " + versionName + " · Android 8 وما بعده",
+            stringResource(R.string.settings_version_footer, versionName),
             fontSize = 11.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.fillMaxWidth(),
