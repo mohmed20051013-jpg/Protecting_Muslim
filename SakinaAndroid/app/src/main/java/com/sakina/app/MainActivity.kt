@@ -890,9 +890,15 @@ private fun WaitingClock(remaining: Long, fraction: Float, accent: Color) {
     else arabicDigits(minutes).padStart(2, '٠') + ":" + arabicDigits(seconds).padStart(2, '٠')
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        // Its own plate, so the numerals never depend on what the sky behind
+        // them happens to be. The art stays visible; the text gets a backing.
+        modifier = Modifier
+            .clip(RoundedCornerShape(18.dp))
+            .background(Ink.copy(alpha = 0.62f))
+            .padding(horizontal = 12.dp, vertical = 9.dp)
     ) {
-        Text("متبقّي", color = accent.copy(alpha = 0.75f), fontSize = 9.sp, letterSpacing = 3.sp)
+        Text("متبقّي", color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
         Text(
             shown,
             color = accent,
@@ -910,8 +916,8 @@ private fun WaitingClock(remaining: Long, fraction: Float, accent: Color) {
         }
         Text(
             if (hours > 0) "ساعة ودقيقة" else "دقيقة وثانية",
-            color = accent.copy(alpha = 0.55f),
-            fontSize = 8.sp
+            color = CreamSoft.copy(alpha = 0.85f),
+            fontSize = 9.sp
         )
     }
 }
@@ -969,11 +975,18 @@ private fun PrayerLandscapeCard(
                 Text(title, color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             }
             Row(verticalAlignment = Alignment.Bottom) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(Ink.copy(alpha = 0.58f))
+                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
                     Text(name, color = CreamSoft, fontSize = 25.sp, fontWeight = FontWeight.Bold)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(timeLabel, color = accent, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                        Text("  ·  " + note, color = Mist, fontSize = 11.sp)
+                        Text("  ·  " + note, color = CreamSoft, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
                 if (remaining != null) {
