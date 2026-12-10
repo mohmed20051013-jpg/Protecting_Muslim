@@ -750,7 +750,7 @@ private fun RowScope.NightTimeButton(label: String, minute: Int, onPick: (Int) -
             }
         ) {
             Text(
-                Night.clock(minute),
+                clockText(minute),
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -879,7 +879,7 @@ private fun PrayerStrip(times: PrayerCalculator.Times, nowMinute: Int, onOpen: (
                             else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            PrayerCalculator.label(entry.minute),
+                            clockText(entry.minute),
                             fontSize = 12.sp,
                             fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                             color = if (active) MaterialTheme.colorScheme.primary
@@ -1076,7 +1076,7 @@ private fun PrayerNowCards(times: PrayerCalculator.Times, now: Long) {
         PrayerLandscapeCard(
             title = stringResource(R.string.prayer_current),
             name = currentEntry.prayer,
-            timeLabel = PrayerCalculator.label(currentEntry.minute),
+            timeLabel = clockText(currentEntry.minute),
             note = if (currentIsYesterday) stringResource(R.string.prayer_from_last_night) else stringResource(R.string.prayer_now_time),
             fraction = fraction,
             remaining = null,
@@ -1085,7 +1085,7 @@ private fun PrayerNowCards(times: PrayerCalculator.Times, now: Long) {
         PrayerLandscapeCard(
             title = stringResource(R.string.prayer_next),
             name = nextEntry.prayer,
-            timeLabel = PrayerCalculator.label(nextEntry.minute),
+            timeLabel = clockText(nextEntry.minute),
             note = if (nextTomorrow) stringResource(R.string.prayer_tomorrow) else stringResource(R.string.prayer_today),
             fraction = fraction,
             remaining = untilNext,
@@ -1187,7 +1187,7 @@ private fun PrayerScreen(activity: MainActivity) {
                             modifier = Modifier.weight(1f)
                         )
                         Text(
-                            PrayerCalculator.label(entry.minute),
+                            clockText(entry.minute),
                             fontSize = 15.sp,
                             fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                             color = if (active) MaterialTheme.colorScheme.primary
@@ -3446,7 +3446,8 @@ private fun DhikrCard(
     }
 }
 
-private fun clockOf(epochMillis: Long): String = Clock.of(epochMillis)
+@Composable
+private fun clockOf(epochMillis: Long): String = clockText(epochMillis)
 
 private fun shortSpan(millis: Long): String {
     val seconds = (millis / 1000L).coerceAtLeast(0L)

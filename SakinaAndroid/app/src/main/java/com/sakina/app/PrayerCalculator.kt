@@ -87,5 +87,4 @@ object PrayerCalculator {
     }
 
     /** Prayer times are clock times, so they read the same way as every other clock. */
-    fun label(minutes: Int): String = Clock.of(minutes)
 }

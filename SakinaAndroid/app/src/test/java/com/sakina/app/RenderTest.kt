@@ -218,4 +218,20 @@ class RenderTest {
         paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "ar"))
         paparazzi.snapshot(name = "ad-lock-hidden") { SnapshotLockScreen(hidden = true) }
     }
+
+    /**
+     * The home screen and the night card in English. Both print a time of day, so
+     * this is the render that shows whether the suffix follows the language.
+     */
+    @Test
+    fun homeEnglish() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "en"))
+        paparazzi.snapshot(name = "home-en") { SnapshotHomeScreen(false) }
+    }
+
+    @Test
+    fun nightEnglish() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "en"))
+        paparazzi.snapshot(name = "night-en") { SnapshotNightCard(dark = false) }
+    }
 }

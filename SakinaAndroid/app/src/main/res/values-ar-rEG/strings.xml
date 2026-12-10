@@ -607,4 +607,7 @@
     <string name="theme_auto">تلقائي</string>
     <string name="theme_light">فاتح</string>
     <string name="theme_dark">غامق</string>
+    <!-- The two words the clock puts after the time. -->
+    <string name="clock_am">ص</string>
+    <string name="clock_pm">م</string>
 </resources>

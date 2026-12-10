@@ -36,11 +36,12 @@ object Night {
     fun valid(start: Int, end: Int): Boolean = start != end
 
     /** "11:10 م": the shared clock, so the night window matches every other time. */
-    fun clock(minute: Int): String = Clock.of(minute)
+    private fun clock(context: android.content.Context, minute: Int): String =
+        Clock.of(minute, context.getString(R.string.clock_am), context.getString(R.string.clock_pm))
 
     /** One line he can read back after saving, in the language the phone is set to. */
     fun line(context: android.content.Context, start: Int, end: Int): String =
         if (crossesMidnight(start, end))
-            context.getString(R.string.night_line_after_midnight, clock(start), clock(end))
-        else context.getString(R.string.night_line, clock(start), clock(end))
+            context.getString(R.string.night_line_after_midnight, clock(context, start), clock(context, end))
+        else context.getString(R.string.night_line, clock(context, start), clock(context, end))
 }
