@@ -1589,6 +1589,11 @@ private fun CommitScreen(activity: MainActivity) {
     val best = remember(tick) { Commitment.best(activity) }
     val recorded = remember(tick) { Commitment.recorded(activity).map { it.toString() }.toSet() }
     val today = LocalDate.now(PrayerCalculator.zone)
+    // The night vigil is part of the commitment, so its two ends are editable
+    // here as well as in settings, and both read the same stored pair.
+    var nightStart by remember { mutableIntStateOf(Night.start(activity)) }
+    var nightEnd by remember { mutableIntStateOf(Night.end(activity)) }
+    var nightStatus by remember { mutableStateOf("") }
 
     Column(
         Modifier
@@ -1627,6 +1632,52 @@ private fun CommitScreen(activity: MainActivity) {
             }
         }
 
+        // The two ends of the night, where the commitment itself lives.
+        Block(Accent.commit) {
+            Text(
+                "المجاهدة الليلية",
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Text(
+                Night.line(nightStart, nightEnd),
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                "اختار بدايتها ونهايتها. لو النهاية بعد منتصف الليل، سكينة تعرف ده لوحدها.",
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                NightTimeButton("تبدأ", nightStart) { picked ->
+                    if (!Night.valid(picked, nightEnd)) {
+                        nightStatus = "مش هينفع: النهاية هي نفس البداية، فالوقت هيبقى فاضي."
+                    } else {
+                        nightStart = picked
+                        Night.write(activity, nightStart, nightEnd)
+                        Scheduler.scheduleAll(activity)
+                        nightStatus = "المجاهدة الليلية: " + Night.line(nightStart, nightEnd)
+                    }
+                }
+                NightTimeButton("تنتهي", nightEnd) { picked ->
+                    if (!Night.valid(nightStart, picked)) {
+                        nightStatus = "مش هينفع: النهاية هي نفس البداية، فالوقت هيبقى فاضي."
+                    } else {
+                        nightEnd = picked
+                        Night.write(activity, nightStart, nightEnd)
+                        Scheduler.scheduleAll(activity)
+                        nightStatus = "المجاهدة الليلية: " + Night.line(nightStart, nightEnd)
+                    }
+                }
+            }
+            if (nightStatus.isNotBlank()) {
+                Text(nightStatus, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Leaf)
+            }
+        }
+
         Block(Accent.commit) {
             Text(
                 "آخر أسبوعين",
@@ -1655,7 +1706,9 @@ private fun CommitScreen(activity: MainActivity) {
                                     androidx.compose.material3.Icon(
                                         Icons.Rounded.CheckCircle,
                                         contentDescription = null,
-                                        tint = Color.White,
+                                        // White on the day's deep green, dark ink on the
+                                        // night's sage: one of them was unreadable before.
+                                        tint = if (LocalDark.current) LocalBrand.current.deeper else Color.White,
                                         modifier = Modifier.size(16.dp)
                                     )
                                 }
