@@ -18,6 +18,7 @@ object Scheduler {
     const val ACTION_SNOOZE = "com.sakina.app.SNOOZE"
     const val ACTION_REMIND = "com.sakina.app.PRAYER_REMIND"
     const val ACTION_RECHECK = "com.sakina.app.RECHECK"
+    const val ACTION_EMERGENCY_RETURN = "com.sakina.app.EMERGENCY_RETURN"
 
     const val WARN_MINUTES_BEFORE = 2
     const val SNOOZE_MINUTES = 5
@@ -30,6 +31,7 @@ object Scheduler {
     private const val REFRESH_ID = 9000
     private const val UNLOCK_ID = 9100
     private const val RECHECK_ID = 9200
+    private const val EMERGENCY_ID = 9300
 
     /** How often the app re-checks whether a lock window is still running. */
     const val RECHECK_MINUTES = 5
@@ -77,9 +79,16 @@ object Scheduler {
                 }
             }
             if (nightEnabled) {
-                val prep = EgyptTime.epoch(context, date, 22 * 60 + 30)
-                val lock = EgyptTime.epoch(context, date, 23 * 60 + 10)
-                val end = EgyptTime.epoch(context, date.plusDays(1), 11 * 60 + 59)
+                val nightStart = Night.start(context)
+                val nightEnd = Night.end(context)
+                // Crossing midnight is the normal case, so the end day comes from
+                // the pair of times, not from an assumption.
+                val endDate = if (Night.crossesMidnight(nightStart, nightEnd)) date.plusDays(1) else date
+                val lock = EgyptTime.epoch(context, date, nightStart)
+                val end = EgyptTime.epoch(context, endDate, nightEnd)
+                // The reminder is measured back from the start itself, so it lands
+                // on the right side of midnight whatever he sets.
+                val prep = lock - Night.GRACE_MIN * 60_000L
                 setAlarm(context, alarmManager, ACTION_NIGHT_PREP, FIRST_NIGHT_PREP_ID + dayOffset, prep, 0L, "جلسة المجاهدة")
                 setAlarm(context, alarmManager, ACTION_NIGHT_LOCK, FIRST_NIGHT_LOCK_ID + dayOffset, lock, end, "المجاهدة الليلية")
             }
@@ -173,10 +182,13 @@ object Scheduler {
                 }
             }
             if (nightEnabled) {
+                val nightStart = Night.start(context)
+                val nightEnd = Night.end(context)
+                val endDate = if (Night.crossesMidnight(nightStart, nightEnd)) date.plusDays(1) else date
                 consider(
                     Window(
-                        EgyptTime.epoch(context, date, 23 * 60 + 10),
-                        EgyptTime.epoch(context, date.plusDays(1), 11 * 60 + 59),
+                        EgyptTime.epoch(context, date, nightStart),
+                        EgyptTime.epoch(context, endDate, nightEnd),
                         "المجاهدة الليلية",
                         ACTION_NIGHT_LOCK
                     )
@@ -254,10 +266,13 @@ object Scheduler {
             }
         }
         if (prefs.getBoolean("night_enabled", true)) {
+            val nightStart = Night.start(context)
+            val nightEnd = Night.end(context)
             for (dayOffset in -1..0) {
                 val date = today.plusDays(dayOffset.toLong())
-                val lock = EgyptTime.epoch(context, date, ScheduleRules.NIGHT_LOCK_MINUTE)
-                val end = EgyptTime.epoch(context, date.plusDays(1), ScheduleRules.NIGHT_END_MINUTE)
+                val endDate = if (Night.crossesMidnight(nightStart, nightEnd)) date.plusDays(1) else date
+                val lock = EgyptTime.epoch(context, date, nightStart)
+                val end = EgyptTime.epoch(context, endDate, nightEnd)
                 if (now in lock until end) return Active(end, true, "المجاهدة الليلية")
             }
         }
@@ -279,6 +294,17 @@ object Scheduler {
         scheduleRecheck(context)
         context.sendBroadcast(Intent(context, AlarmReceiver::class.java).setAction(ACTION_RESTORE_LOCK))
         return true
+    }
+
+    /** One alarm at the end of the emergency pass: the lock comes back then. */
+    fun scheduleEmergencyReturn(context: Context, atMillis: Long) {
+        val manager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val pending = PendingIntent.getBroadcast(
+            context, EMERGENCY_ID,
+            Intent(context, AlarmReceiver::class.java).setAction(ACTION_EMERGENCY_RETURN),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        setAlarmManager(context, manager, pending, atMillis)
     }
 
     fun scheduleUnlock(context: Context, atMillis: Long) {

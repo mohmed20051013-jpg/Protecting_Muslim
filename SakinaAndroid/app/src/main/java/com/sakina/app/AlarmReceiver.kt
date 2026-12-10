@@ -17,14 +17,18 @@ class AlarmReceiver : BroadcastReceiver() {
             Scheduler.ACTION_WARN -> postWarning(context, intent)
             Scheduler.ACTION_REMIND -> postReminder(context, intent)
             Scheduler.ACTION_RECHECK -> recheckLock(context)
+            Scheduler.ACTION_EMERGENCY_RETURN -> emergencyReturn(context)
             Scheduler.ACTION_SNOOZE -> handleSnooze(context, intent)
             Scheduler.ACTION_NIGHT_PREP -> postNotification(
                 context,
                 "جلسة المجاهدة",
-                "أمامك 40 دقيقة من الساعة 10:30 مساءً. تبدأ الحماية الساعة 11:10 مساءً حتى 11:59 صباحاً.",
+                // His own two times, not a fixed sentence that goes stale the
+                // moment he changes them.
+                "أمامك " + Night.GRACE_MIN + " دقيقة. تبدأ الحماية " +
+                    Night.line(Night.start(context), Night.end(context)) + ".",
                 Intent(context, MainActivity::class.java),
                 7102,
-                countdownMinutes = ScheduleRules.NIGHT_GRACE_MIN
+                countdownMinutes = Night.GRACE_MIN
             )
             Scheduler.ACTION_LOCK, Scheduler.ACTION_NIGHT_LOCK -> startLock(context, intent)
             Scheduler.ACTION_UNLOCK -> handleUnlock(context)
@@ -161,6 +165,31 @@ class AlarmReceiver : BroadcastReceiver() {
         }
         restoreLock(context)
         Scheduler.scheduleRecheck(context)
+    }
+
+    /**
+     * The five minutes are over. The lock comes back, but a call that is still up
+     * is never cut: the return waits for the line to clear and says so in the
+     * countdown notification, which is the only place the app can speak while the
+     * dialer is in front.
+     */
+    private fun emergencyReturn(context: Context) {
+        if (EmergencyPass.inCall(context)) {
+            EmergencyPass.show(context, System.currentTimeMillis() + 60_000L, waiting = true)
+            Scheduler.scheduleEmergencyReturn(context, System.currentTimeMillis() + 15_000L)
+            return
+        }
+        EmergencyPass.finish(context)
+        val prefs = context.getSharedPreferences("sakina", Context.MODE_PRIVATE)
+        val until = prefs.getLong("lock_until", 0L)
+        if (until <= System.currentTimeMillis()) return
+        prefs.edit().putBoolean("returned_from_pass", true).apply()
+        startLock(
+            context,
+            Intent(context, LockActivity::class.java)
+                .putExtra("lock_until", until)
+                .putExtra("night", prefs.getBoolean("lock_is_night", false))
+        )
     }
 
     private fun handleUnlock(context: Context) {

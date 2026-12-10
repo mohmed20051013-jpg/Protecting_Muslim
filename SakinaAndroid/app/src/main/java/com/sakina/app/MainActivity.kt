@@ -2,6 +2,7 @@ package com.sakina.app
 
 import android.Manifest
 import android.app.Activity
+import android.app.TimePickerDialog
 import android.app.AlarmManager
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
@@ -13,6 +14,7 @@ import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -38,6 +40,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -64,6 +67,8 @@ import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -147,9 +152,7 @@ class MainActivity : ComponentActivity() {
             )
         }
         themeIndex.intValue = ThemeStore.read(this)
-        // The app is dark, always: the owner rejected pale cards outright.
-        darkMode.value = true
-        ThemeStore.writeDark(this, true)
+        themeMode.value = ThemeMode.of(ThemeStore.readMode(this))
         val debuggable = applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
         if (debuggable) {
             val setup = intent?.getStringExtra("setup_key")?.takeIf { it.length >= 4 }
@@ -199,7 +202,12 @@ private fun explainDownload(outcome: PrayerTimesApi.Outcome): String = when {
 
 @Composable
 private fun SakinaApp(activity: MainActivity) {
-    val dark = darkMode.value
+    val systemDark = isSystemInDarkTheme()
+    val dark = when (themeMode.value) {
+        ThemeMode.AUTO -> systemDark
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+    }
     val chosen = AppTheme.of(themeIndex.intValue)
     val brand = brandFor(chosen, dark)
     val colors = schemeFor(chosen, dark)
@@ -211,9 +219,42 @@ private fun SakinaApp(activity: MainActivity) {
         window.navigationBarColor = bars.toArgb()
         WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !dark
     }
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl, LocalBrand provides brand) {
+    CompositionLocalProvider(
+        LocalLayoutDirection provides LayoutDirection.Rtl,
+        LocalBrand provides brand,
+        LocalDark provides dark
+    ) {
         MaterialTheme(colorScheme = colors) {
             var screen by remember { mutableStateOf(screenFrom(activity.intent)) }
+            // Back walks the app, not the task. From any tab it returns to the home
+            // screen; from home it asks before closing, because the protection runs
+            // whether or not the app is on screen.
+            var confirmExit by remember { mutableStateOf(false) }
+            BackHandler(enabled = screen != Screen.HOME) { screen = Screen.HOME }
+            BackHandler(enabled = screen == Screen.HOME) { confirmExit = true }
+            if (confirmExit) {
+                AlertDialog(
+                    onDismissRequest = { confirmExit = false },
+                    title = { Text("تقفل سكينة؟", color = MaterialTheme.colorScheme.onSurface) },
+                    text = {
+                        Text(
+                            "الحماية شغالة من غير ما التطبيق يبقى مفتوح، فالمواعيد هتضرب في وقتها. تقدر تقفل بأمان.",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            confirmExit = false
+                            activity.finish()
+                        }) { Text("خروج") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { confirmExit = false }) { Text("رجعني") }
+                    },
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    shape = RoundedCornerShape(24.dp)
+                )
+            }
             var onboarded by remember {
                 val saved = activity.getSharedPreferences("sakina", Context.MODE_PRIVATE).getBoolean("onboarded", false)
                 mutableStateOf(saved || activity.intent?.getBooleanExtra("onboarded", false) == true)
@@ -223,7 +264,15 @@ private fun SakinaApp(activity: MainActivity) {
             }
             if (!onboarded) {
                 if (!readyShown) {
-                    OnboardingScreen { readyShown = true }
+                    // The welcome screen keeps the night identity in both modes: the
+                    // gold script and the dark plate are the app's own colours, and
+                    // the day palette would turn that gold into mud on the dark ground.
+                    CompositionLocalProvider(
+                        LocalBrand provides brandFor(chosen, true),
+                        LocalDark provides true
+                    ) {
+                        OnboardingScreen { readyShown = true }
+                    }
                 } else {
                     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                         ReadinessScreen(activity) {
@@ -306,6 +355,7 @@ private fun FaintPattern(accent: Color) {
 }
 
 /** Each tab carries its own colour into the bar, so the icons are never white. */
+@Composable
 private fun accentOf(screen: Screen): Color = when (screen) {
     Screen.HOME -> Accent.prayer
     Screen.PRAYER -> Accent.qibla
@@ -404,14 +454,22 @@ private fun dayPrayers(times: PrayerCalculator.Times): List<PrayerEntry> = listO
     PrayerEntry("العشاء", times.isha)
 )
 
-/** The icon each prayer carries, drawn for this app and never plain white. */
-private fun prayerIcon(name: String): Int = when (name) {
-    "الفجر" -> R.drawable.ic_prayer_fajr
-    "الشروق" -> R.drawable.ic_prayer_sunrise
-    "الظهر" -> R.drawable.ic_prayer_dhuhr
-    "العصر" -> R.drawable.ic_prayer_asr
-    "المغرب" -> R.drawable.ic_prayer_maghrib
-    else -> R.drawable.ic_prayer_isha
+/**
+ * The icon each prayer carries, drawn for this app and never plain white. The
+ * drawn set is bright because it was cut for the night; the day gets the same
+ * drawings with the same hues taken down until they hold on cream.
+ */
+@Composable
+private fun prayerIcon(name: String): Int {
+    val light = !LocalDark.current
+    return when (name) {
+        "الفجر" -> if (light) R.drawable.ic_prayer_fajr_light else R.drawable.ic_prayer_fajr
+        "الشروق" -> if (light) R.drawable.ic_prayer_sunrise_light else R.drawable.ic_prayer_sunrise
+        "الظهر" -> if (light) R.drawable.ic_prayer_dhuhr_light else R.drawable.ic_prayer_dhuhr
+        "العصر" -> if (light) R.drawable.ic_prayer_asr_light else R.drawable.ic_prayer_asr
+        "المغرب" -> if (light) R.drawable.ic_prayer_maghrib_light else R.drawable.ic_prayer_maghrib
+        else -> if (light) R.drawable.ic_prayer_isha_light else R.drawable.ic_prayer_isha
+    }
 }
 
 private fun minuteOfDay(now: Long): Int {
@@ -470,11 +528,13 @@ private fun HomeScreen(
             }
             // Small badge: the calligraphy has no room at 46dp, so the seal
             // carries the identity here (shield and crescent, no letters).
+            // He asked for the full gold mark everywhere, letters included, scaled
+            // down to the size the header needs instead of swapped for the seal.
             Image(
-                painter = painterResource(R.drawable.sakina_seal),
+                painter = painterResource(R.drawable.sakina_mark),
                 contentDescription = null,
-                modifier = Modifier.size(46.dp),
-                contentScale = ContentScale.Fit
+                modifier = Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)),
+                contentScale = ContentScale.Crop
             )
         }
 
@@ -600,6 +660,39 @@ private fun HomeScreen(
             modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
             textAlign = TextAlign.Center
         )
+    }
+}
+
+/** One end of the night vigil, as a time he can tap and change. */
+@Composable
+private fun RowScope.NightTimeButton(label: String, minute: Int, onPick: (Int) -> Unit) {
+    val context = LocalContext.current
+    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(label, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            shape = RoundedCornerShape(14.dp),
+            modifier = Modifier.fillMaxWidth().clickable {
+                // The phone's own clock dialog, so the numbers come out in his
+                // language and his own way of reading a clock.
+                TimePickerDialog(
+                    context,
+                    { _, hour, mins -> onPick(hour * 60 + mins) },
+                    minute / 60,
+                    minute % 60,
+                    false
+                ).show()
+            }
+        ) {
+            Text(
+                Night.clock(minute),
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)
+            )
+        }
     }
 }
 
@@ -1407,7 +1500,7 @@ private fun SectionHero(icon: ImageVector, title: String, note: String, accent: 
     GlassCard(Modifier.fillMaxWidth(), accent = accent) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
-                Modifier.size(46.dp).clip(CircleShape).background(accent.copy(alpha = 0.26f)),
+                Modifier.size(46.dp).clip(CircleShape).background(accent.copy(alpha = Tint.chip)),
                 contentAlignment = Alignment.Center
             ) {
                 androidx.compose.material3.Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(23.dp))
@@ -1644,6 +1737,9 @@ private fun SettingsScreen(activity: MainActivity) {
     val prefs = activity.getSharedPreferences("sakina", Context.MODE_PRIVATE)
     var prayerEnabled by remember { mutableStateOf(prefs.getBoolean("prayer_enabled", true)) }
     var nightEnabled by remember { mutableStateOf(prefs.getBoolean("night_enabled", true)) }
+    // Both ends of the night vigil, as he last saved them.
+    var nightStart by remember { mutableIntStateOf(Night.start(activity)) }
+    var nightEnd by remember { mutableIntStateOf(Night.end(activity)) }
     var status by remember { mutableStateOf("") }
     var before by remember { mutableStateOf(prefs.getInt("before_adhan", ScheduleRules.DEFAULT_BEFORE_ADHAN_MIN).toString()) }
     var iqama by remember { mutableStateOf(prefs.getInt("iqama_delay", ScheduleRules.DEFAULT_IQAMA_DELAY_MIN).toString()) }
@@ -1678,6 +1774,9 @@ private fun SettingsScreen(activity: MainActivity) {
         SectionHero(Icons.Rounded.Settings, "الإعدادات", "الحماية، المفتاح، وصلاحيات النظام", Accent.settings)
 
         var showReady by remember { mutableStateOf(false) }
+        // The readiness sheet is a screen of its own inside settings, so back
+        // closes it before it leaves the settings screen.
+        BackHandler(enabled = showReady) { showReady = false }
         if (showReady) {
             ReadinessScreen(activity) { showReady = false }
             return@Column
@@ -1701,7 +1800,7 @@ private fun SettingsScreen(activity: MainActivity) {
         Block(Accent.settings) {
             Text("المظهر", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
             Text(
-                "أربعة أشكال، كلها ليلية بألوان غنية.",
+                "أربعة أشكال، كل منها بلون نهاري ولون ليلي.",
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -1711,6 +1810,27 @@ private fun SettingsScreen(activity: MainActivity) {
                         themeIndex.intValue = option.ordinal
                         ThemeStore.write(activity, option.ordinal)
                         status = "المظهر: " + option.label + "."
+                    }
+                }
+            }
+            Text(
+                "النهار والليل",
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(top = 6.dp)
+            )
+            Text(
+                "تلقائي يتبع إعداد الهاتف. اختيارك هنا يغلب الهاتف من بعده، وتلقائي يرجّعله التحكم.",
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ThemeMode.values().forEach { option ->
+                    CategoryChip(option.label, themeMode.value == option, Modifier.weight(1f)) {
+                        themeMode.value = option
+                        ThemeStore.writeMode(activity, option.ordinal)
+                        status = "الوضع: " + option.label + "."
                     }
                 }
             }
@@ -1729,13 +1849,56 @@ private fun SettingsScreen(activity: MainActivity) {
         }
         SettingSwitch(
             "المجاهدة الليلية",
-            "تنبيه 10:30 مساءً، ثم الحماية 11:10 مساءً حتى 11:59 صباحاً",
+            "تنبيه هادئ قبلها بـ " + arabicDigits(Night.GRACE_MIN) + " دقيقة، ثم الحماية " +
+                Night.line(nightStart, nightEnd),
             nightEnabled
         ) {
             nightEnabled = it
             prefs.edit().putBoolean("night_enabled", it).apply()
             Scheduler.scheduleAll(activity)
-            status = if (it) "تم تشغيل المجاهدة الليلية." else "تم إيقاف المجاهدة الليلية."
+            status = if (it) "تم تشغيل المجاهدة الليلية، " + Night.line(nightStart, nightEnd)
+            else "تم إيقاف المجاهدة الليلية."
+        }
+
+        // The two ends are his. A night window normally crosses midnight, so the
+        // pair is read as one window: an end that is not after the start means
+        // tomorrow morning, and equal times are refused out loud instead of
+        // quietly producing an empty window.
+        Block(Accent.commit) {
+            Text("وقت المجاهدة الليلية", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            Text(
+                "اختار بدايتها ونهايتها. لو النهاية بعد منتصف الليل، سكينة تعرف ده لوحدها.",
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                NightTimeButton("تبدأ", nightStart) { picked ->
+                    if (!Night.valid(picked, nightEnd)) {
+                        status = "مش هينفع: النهاية هي نفس البداية، فالوقت هيبقى فاضي. اختار وقت تاني."
+                    } else {
+                        nightStart = picked
+                        Night.write(activity, nightStart, nightEnd)
+                        Scheduler.scheduleAll(activity)
+                        status = "المجاهدة الليلية: " + Night.line(nightStart, nightEnd)
+                    }
+                }
+                NightTimeButton("تنتهي", nightEnd) { picked ->
+                    if (!Night.valid(nightStart, picked)) {
+                        status = "مش هينفع: النهاية هي نفس البداية، فالوقت هيبقى فاضي. اختار وقت تاني."
+                    } else {
+                        nightEnd = picked
+                        Night.write(activity, nightStart, nightEnd)
+                        Scheduler.scheduleAll(activity)
+                        status = "المجاهدة الليلية: " + Night.line(nightStart, nightEnd)
+                    }
+                }
+            }
+            Text(
+                Night.line(nightStart, nightEnd),
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
         }
 
         Block(Accent.settings) {

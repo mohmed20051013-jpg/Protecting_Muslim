@@ -1,5 +1,9 @@
 package com.sakina.app
 
+import android.app.admin.DevicePolicyManager
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -24,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,6 +39,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.res.painterResource
@@ -41,6 +47,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 
 /**
  * The first minute with the app: what it does, what it never does, and the one
@@ -50,6 +58,22 @@ import androidx.compose.ui.unit.sp
 @Composable
 internal fun OnboardingScreen(onStart: () -> Unit) {
     val context = LocalContext.current
+    // Device admin is what lets the lock hold the screen at all, so it is offered
+    // here on the first screen rather than buried in settings. It is re-read when
+    // he comes back from the system dialog, and it is never shown as a dead step
+    // once it is already on.
+    val dpm = context.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
+    val admin = ComponentName(context, SakinaAdminReceiver::class.java)
+    var adminActive by remember { mutableStateOf(dpm.isAdminActive(admin)) }
+    var adminTried by remember { mutableStateOf(false) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) adminActive = dpm.isAdminActive(admin)
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     var key by remember { mutableStateOf("") }
     var confirm by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
@@ -98,6 +122,70 @@ internal fun OnboardingScreen(onStart: () -> Unit) {
                 "لا تُغلق هاتفك أبداً",
                 "المكالمات والطوارئ تبقى متاحة، والوقت ينتهي وحده، والخروج بمفتاحك السري وحده."
             )
+
+            // The one step the app cannot take for him.
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(if (adminActive) Leaf.copy(alpha = 0.20f) else GoldBright.copy(alpha = 0.10f))
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    if (adminActive) "مسؤول الجهاز: مفعّل" else "مسؤول الجهاز",
+                    color = CreamSoft,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    if (adminActive) {
+                        "تم. سكينة تقدر تحمي وقت الصلاة وتقفل الشاشة، ومن غيره الحماية أضعف."
+                    } else {
+                        "بيه سكينة تقدر تقفل الشاشة في وقت الصلاة، وتمنع غلقها من الإعدادات. المكالمات والطوارئ تفضل متاحة في كل الأحوال، والوقت بينتهي لوحده."
+                    },
+                    color = Mist,
+                    fontSize = 12.sp,
+                    lineHeight = 20.sp
+                )
+                if (!adminActive) {
+                    Button(
+                        onClick = {
+                            adminTried = true
+                            val request = Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
+                                .putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, admin)
+                                .putExtra(
+                                    DevicePolicyManager.EXTRA_ADD_EXPLANATION,
+                                    "سكينة تستخدم مسؤول الجهاز لوضع الحماية اللي تختاره أنت. المكالمات تبقى متاحة والوقت بينتهي لوحده."
+                                )
+                            runCatching { context.startActivity(request) }
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = GoldBright,
+                            contentColor = Ink
+                        ),
+                        modifier = Modifier.fillMaxWidth().height(48.dp)
+                    ) {
+                        Text("تفعيل مسؤول الجهاز", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Text(
+                        "على شاومي (MIUI) النظام بيطلع رسالة تحذير، اقبلها. لو الرسالة مختفتش، افتح الإعدادات ← كلمة المرور والأمان ← مسؤولو الجهاز ← سكينة.",
+                        color = Mist,
+                        fontSize = 11.sp,
+                        lineHeight = 18.sp
+                    )
+                    if (adminTried && !adminActive) {
+                        Text(
+                            "لو لسه مكتوب مش مفعّل، يبقى النظام رفض الطلب؛ جرّب من الإعدادات في نفس المسار اللي فوق.",
+                            color = WarmAmber,
+                            fontSize = 11.sp,
+                            lineHeight = 18.sp
+                        )
+                    }
+                } else {
+                    Text("مفيش حاجة تتعمل هنا.", color = Mist, fontSize = 11.sp)
+                }
+            }
 
             Spacer(Modifier.height(4.dp))
             Text("اختر مفتاحك السري", color = CreamSoft, fontSize = 16.sp, fontWeight = FontWeight.Bold)

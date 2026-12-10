@@ -30,7 +30,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,36 +73,66 @@ object Haptics {
     }
 }
 
+/** True while the app is drawing its dark side. Provided once, at the top. */
+internal val LocalDark = staticCompositionLocalOf { true }
+
 /**
- * Per-category colour, so each part of the app has its own identity on the same
- * dark ground: emerald for prayer, midnight for adhkar, gold for du'as, sand for
- * focus, teal for the qibla.
+ * How hard an accent is allowed to tint a surface. The night needs a strong wash
+ * for the glass to read; on cream the same numbers turn the cards muddy, so the
+ * day uses much less of the same colour.
+ */
+internal object Tint {
+    val card: Float @Composable @ReadOnlyComposable get() = if (LocalDark.current) 0.34f else 0.15f
+    val cardEnd: Float @Composable @ReadOnlyComposable get() = if (LocalDark.current) 0.12f else 0.05f
+    val cardFloor: Float @Composable @ReadOnlyComposable get() = if (LocalDark.current) 0.85f else 0.55f
+    val pressTop: Float @Composable @ReadOnlyComposable get() = if (LocalDark.current) 0.52f else 0.24f
+    val pressMid: Float @Composable @ReadOnlyComposable get() = if (LocalDark.current) 0.22f else 0.10f
+    val pressEnd: Float @Composable @ReadOnlyComposable get() = if (LocalDark.current) 0.06f else 0.02f
+    val chip: Float @Composable @ReadOnlyComposable get() = if (LocalDark.current) 0.24f else 0.13f
+    val pill: Float @Composable @ReadOnlyComposable get() = if (LocalDark.current) 0.16f else 0.09f
+    val edge: Float @Composable @ReadOnlyComposable get() = if (LocalDark.current) 0.30f else 0.20f
+}
+
+/**
+ * Per-category colour, so each part of the app has its own identity: emerald for
+ * prayer, midnight for adhkar, gold for du'as, sand for focus, teal for the qibla.
+ *
+ * Two sets, not one set dimmed. The vivid set is built to glow on the dark
+ * ground; the second set is the same hue taken down until it clears 4.5:1 on the
+ * light paper, because a vivid accent used as text on cream is unreadable.
  */
 object Accent {
-    val prayer = Color(0xFF2FC3AE)      // أخضر مائي
+    val prayer: Color @Composable @ReadOnlyComposable
+        get() = if (LocalDark.current) Color(0xFF2FC3AE) else Color(0xFF0E6E62)
     val prayerDeep = Color(0xFF0B3B36)
-    val adhkar = Color(0xFF6F8BF5)      // أزرق بنفسجي
+    val adhkar: Color @Composable @ReadOnlyComposable
+        get() = if (LocalDark.current) Color(0xFF6F8BF5) else Color(0xFF3A4CC0)
     val adhkarDeep = Color(0xFF131C46)
-    val dua = Color(0xFFF0A63C)         // عنبري
+    val dua: Color @Composable @ReadOnlyComposable
+        get() = if (LocalDark.current) Color(0xFFF0A63C) else Color(0xFF8A5909)
     val duaDeep = Color(0xFF3A2708)
-    val focus = Color(0xFFE86FA0)       // وردي
+    val focus: Color @Composable @ReadOnlyComposable
+        get() = if (LocalDark.current) Color(0xFFE86FA0) else Color(0xFFA53A66)
     val focusDeep = Color(0xFF3A1226)
-    val qibla = Color(0xFF8A6BF0)       // بنفسجي
+    val qibla: Color @Composable @ReadOnlyComposable
+        get() = if (LocalDark.current) Color(0xFF8A6BF0) else Color(0xFF5636C0)
     val qiblaDeep = Color(0xFF1B1240)
-    val commit = Color(0xFFF07A5A)      // مرجاني
+    val commit: Color @Composable @ReadOnlyComposable
+        get() = if (LocalDark.current) Color(0xFFF07A5A) else Color(0xFFB0402A)
     val commitDeep = Color(0xFF3D1A14)
-    val settings = Color(0xFF9B7BF0)    // بنفسجي فاتح
+    val settings: Color @Composable @ReadOnlyComposable
+        get() = if (LocalDark.current) Color(0xFF9B7BF0) else Color(0xFF6544C2)
     val settingsDeep = Color(0xFF241A4A)
 
-    /** One vivid colour per adhkar category, so no two sections look alike. */
-    val categories = listOf(
-        Color(0xFF2FC3AE),
-        Color(0xFF6F8BF5),
-        Color(0xFFE86FA0),
-        Color(0xFFF0A63C),
-        Color(0xFF5AC8E8),
-        Color(0xFFF07A5A)
-    )
+    /** One colour per adhkar category, so no two sections look alike. */
+    val categories: List<Color> @Composable @ReadOnlyComposable
+        get() = if (LocalDark.current) listOf(
+            Color(0xFF2FC3AE), Color(0xFF6F8BF5), Color(0xFFE86FA0),
+            Color(0xFFF0A63C), Color(0xFF5AC8E8), Color(0xFFF07A5A)
+        ) else listOf(
+            Color(0xFF0E6E62), Color(0xFF3A4CC0), Color(0xFFA53A66),
+            Color(0xFF8A5909), Color(0xFF1E6E86), Color(0xFFB0402A)
+        )
 }
 
 /** A card of tinted glass: the page gradient always shows through it. */
@@ -120,11 +152,15 @@ fun GlassCard(
                     Brush.verticalGradient(listOf(MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.surfaceVariant))
                 } else {
                     Brush.linearGradient(
-                        listOf(accent.copy(alpha = 0.34f), accent.copy(alpha = 0.12f), MaterialTheme.colorScheme.surface.copy(alpha = 0.85f))
+                        listOf(
+                            accent.copy(alpha = Tint.card),
+                            accent.copy(alpha = Tint.cardEnd),
+                            MaterialTheme.colorScheme.surface.copy(alpha = Tint.cardFloor)
+                        )
                     )
                 }
             )
-            .border(1.dp, edge.copy(alpha = 0.22f), shape)
+            .border(1.dp, edge.copy(alpha = Tint.edge), shape)
             .padding(18.dp),
         content = content
     )
@@ -154,10 +190,10 @@ fun PressableCard(
             .clip(shape)
             .background(
                 Brush.linearGradient(
-                    listOf(accent.copy(alpha = 0.52f), accent.copy(alpha = 0.22f), accent.copy(alpha = 0.06f))
+                    listOf(accent.copy(alpha = Tint.pressTop), accent.copy(alpha = Tint.pressMid), accent.copy(alpha = Tint.pressEnd))
                 )
             )
-            .border(1.dp, accent.copy(alpha = 0.30f), shape)
+            .border(1.dp, accent.copy(alpha = Tint.edge), shape)
             .clickable(interactionSource = interaction, indication = null) {
                 Haptics.tap(view)
                 onClick()
@@ -245,7 +281,7 @@ fun CategoryTile(
             Modifier
                 .size(40.dp)
                 .clip(CircleShape)
-                .background(accent.copy(alpha = 0.24f)),
+                .background(accent.copy(alpha = Tint.chip)),
             contentAlignment = Alignment.Center
         ) {
             Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(21.dp))
@@ -263,8 +299,8 @@ fun Pill(text: String, accent: Color, modifier: Modifier = Modifier) {
     Row(
         modifier
             .clip(RoundedCornerShape(50))
-            .background(accent.copy(alpha = 0.16f))
-            .border(1.dp, accent.copy(alpha = 0.30f), RoundedCornerShape(50))
+            .background(accent.copy(alpha = Tint.pill))
+            .border(1.dp, accent.copy(alpha = Tint.edge), RoundedCornerShape(50))
             .padding(horizontal = 10.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp)
@@ -304,7 +340,7 @@ fun RailCard(
             Modifier
                 .size(34.dp)
                 .clip(CircleShape)
-                .background(accent.copy(alpha = 0.26f)),
+                .background(accent.copy(alpha = Tint.chip)),
             contentAlignment = Alignment.Center
         ) {
             Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))

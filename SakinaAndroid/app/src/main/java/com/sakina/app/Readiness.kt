@@ -379,7 +379,9 @@ internal fun ReadinessScreen(activity: Activity, onClose: () -> Unit) {
                         if (ready == items.size) "كل ما يحتاجه سكينة مفعّل. يكفي أن تتركه يعمل."
                         else "$ready من ${items.size} جاهزة. تحت كل بند صورة تقول لك تدوس فين.",
                         fontSize = 12.sp,
-                        color = CreamSoft
+                        // Green plate on the finished card, paper on the other one:
+                        // the line follows whatever ground it is actually on.
+                        color = if (ready == items.size) CreamSoft else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -410,7 +412,9 @@ internal fun ReadinessScreen(activity: Activity, onClose: () -> Unit) {
                                 color = when {
                                     item.rejected -> accent
                                     item.unverifiable -> MaterialTheme.colorScheme.surfaceVariant
-                                    item.done -> accent.copy(alpha = 0.30f)
+                                    // A done pill on cream needs a lighter wash behind the
+                                    // same colour, or the 11sp label drops under 4.5:1.
+                                    item.done -> accent.copy(alpha = if (LocalDark.current) 0.30f else 0.18f)
                                     else -> accent
                                 },
                                 shape = RoundedCornerShape(50)
@@ -425,10 +429,13 @@ internal fun ReadinessScreen(activity: Activity, onClose: () -> Unit) {
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = when {
-                                        item.rejected -> Color(0xFF0A0D1E)
                                         item.unverifiable -> MaterialTheme.colorScheme.onSurfaceVariant
                                         item.done -> accent
-                                        else -> Color(0xFF0A0D1E)
+                                        // The night's accents are bright, so a dark ink reads
+                                        // on them; the day's accents are already dark, so the
+                                        // pill needs light ink instead.
+                                        LocalDark.current -> Color(0xFF0A0D1E)
+                                        else -> Color(0xFFFFFCF4)
                                     },
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                                 )
@@ -684,6 +691,7 @@ private fun AltNamesScreen(title: String, accent: Color, alternatives: List<AltN
 }
 
 /** Each readiness item has its own colour, so the screen is a set of coloured cards. */
+@Composable
 private fun accentFor(key: String): Color = when (key) {
     "key" -> Accent.settings
     "notifications" -> Accent.adhkar

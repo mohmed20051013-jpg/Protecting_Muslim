@@ -21,7 +21,9 @@ object SchedulePlan {
         after: Int,
         prayerEnabled: Boolean,
         nightEnabled: Boolean,
-        offsetMinutes: Int = 120
+        offsetMinutes: Int = 120,
+        nightStart: Int = Night.DEFAULT_START,
+        nightEnd: Int = Night.DEFAULT_END
     ): List<Window> {
         // A fixed offset owned by the app, never the phone's timezone database.
         val zone = ZoneOffset.ofTotalSeconds(offsetMinutes * 60)
@@ -39,10 +41,13 @@ object SchedulePlan {
             }
         }
         if (nightEnabled) {
+            // Both ends are his, and a night window normally ends on the next
+            // day: the end only moves to tomorrow when it is not after the start.
+            val endDate = if (Night.crossesMidnight(nightStart, nightEnd)) date.plusDays(1) else date
             out += Window(
                 label = "المجاهدة الليلية",
-                startAt = date.atTime(23, 10).atZone(zone).toInstant().toEpochMilli(),
-                endAt = date.plusDays(1).atTime(11, 59).atZone(zone).toInstant().toEpochMilli(),
+                startAt = date.atStartOfDay(zone).plusMinutes(nightStart.toLong()).toInstant().toEpochMilli(),
+                endAt = endDate.atStartOfDay(zone).plusMinutes(nightEnd.toLong()).toInstant().toEpochMilli(),
                 night = true
             )
         }
@@ -70,7 +75,8 @@ object SchedulePlan {
                 date,
                 PrayerCalendar.get(context, date),
                 before, iqama, duration, after, prayer, night,
-                EgyptTime.offsetMinutes(context, date)
+                EgyptTime.offsetMinutes(context, date),
+                Night.start(context), Night.end(context)
             )
         }
         return upcoming(windows, now)

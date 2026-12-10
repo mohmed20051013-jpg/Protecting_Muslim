@@ -147,6 +147,20 @@ class LockActivity : ComponentActivity() {
             var remaining by remember {
                 mutableLongStateOf((prefs.getLong("lock_until", 0L) - System.currentTimeMillis()).coerceAtLeast(0L))
             }
+            // The picture follows the prayer the clock is in, so a night window
+            // that crosses Fajr changes from night to dawn while it is up.
+            var scene by remember { mutableIntStateOf(Scene.of(this@LockActivity)) }
+            LaunchedEffect(Unit) {
+                while (true) {
+                    delay(30_000L)
+                    scene = Scene.of(this@LockActivity)
+                }
+            }
+            // Set by the receiver when the lock comes back from an emergency pass.
+            val cameBack = remember { prefs.getBoolean("returned_from_pass", false) }
+            LaunchedEffect(Unit) {
+                if (cameBack) prefs.edit().putBoolean("returned_from_pass", false).apply()
+            }
             var showPin by remember { mutableStateOf(false) }
             var pin by remember { mutableStateOf("") }
             var wrong by remember { mutableStateOf(false) }
@@ -172,7 +186,7 @@ class LockActivity : ComponentActivity() {
                 ) {
                 LockScreen(
                     night = night,
-                    scene = remember { sceneFor(this@LockActivity) },
+                    scene = scene,
                     remaining = remaining,
                     dhikr = adhkar[dhikrIndex % adhkar.size],
                     onNextDhikr = { dhikrIndex = (dhikrIndex + 1) % adhkar.size },
@@ -188,12 +202,11 @@ class LockActivity : ComponentActivity() {
                             @Suppress("DEPRECATION")
                             window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED)
                         }
-                        val passUntil = System.currentTimeMillis() + 2 * 60_000L
+                        // Five minutes, counted down where he can see it: the
+                        // system's chronometer in the shade, because this screen is
+                        // gone while the dialer is in front.
+                        val passUntil = EmergencyPass.start(this@LockActivity)
                         allowLeaveUntil = passUntil
-                        // Stored too: a rebuilt screen must not pull the lock back
-                        // over the dialer it just handed the call to.
-                        getSharedPreferences("sakina", MODE_PRIVATE).edit()
-                            .putLong("leave_until", passUntil).apply()
                         // The dialer is an ordinary app and cannot show over the
                         // keyguard, so the keyguard is asked to step aside first.
                         runCatching {
@@ -223,6 +236,7 @@ class LockActivity : ComponentActivity() {
                         )
                     },
                     onOpenPin = { showPin = true; pin = ""; wrong = false },
+                    cameBack = cameBack,
                     showPin = showPin,
                     pin = pin,
                     wrong = wrong,
@@ -328,24 +342,6 @@ class LockActivity : ComponentActivity() {
         )
     }
 
-    /**
-     * The scene behind the lock, chosen by the prayer the lock is running for:
-     * a mosque at dawn for Fajr, the sun over water for Maghrib, and the night
-     * scene when there is no prayer window (the night vigil).
-     */
-    private fun sceneFor(context: Context): Int {
-        val title = Scheduler.activeWindow(context)?.title ?: ""
-        return when {
-            title.contains("الفجر") -> R.drawable.scene_fajr
-            title.contains("الشروق") -> R.drawable.scene_sunrise
-            title.contains("الظهر") -> R.drawable.scene_dhuhr
-            title.contains("العصر") -> R.drawable.scene_asr
-            title.contains("المغرب") -> R.drawable.scene_maghrib
-            title.contains("العشاء") -> R.drawable.scene_isha
-            else -> R.drawable.scene_isha
-        }
-    }
-
     /** The emergency pass as any instance of this screen sees it. */
     private fun leaveUntilFromStore(): Long =
         getSharedPreferences("sakina", MODE_PRIVATE).getLong("leave_until", 0L)
@@ -366,6 +362,7 @@ private fun LockScreen(
     onNextDhikr: () -> Unit,
     onEmergencyCall: () -> Unit,
     onOpenPin: () -> Unit,
+    cameBack: Boolean,
     showPin: Boolean,
     pin: String,
     wrong: Boolean,
@@ -472,6 +469,14 @@ private fun LockScreen(
                 color = LockGold, fontSize = 40.sp, fontWeight = FontWeight.SemiBold
             )
             Text("ينتهي الوقت وحده، وتعود كما كنت", color = LockMint, fontSize = 12.sp)
+            if (cameBack) {
+                // Said plainly when the lock returns from an emergency pass, so it
+                // is never an unexplained jump back to this screen.
+                Text(
+                    "رجعنا نقفل بعد مكالمة الطوارئ، وخلصت الخمس دقايق.",
+                    color = LockMint, fontSize = 12.sp, textAlign = TextAlign.Center
+                )
+            }
             Spacer(Modifier.height(14.dp))
 
             Button(
@@ -482,7 +487,7 @@ private fun LockScreen(
                 ),
                 shape = RoundedCornerShape(18.dp),
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("مكالمة ضرورية") }
+            ) { Text("مكالمة ضرورية (٥ دقايق)") }
 
             TextButton(onClick = onOpenPin) {
                 Text("خروج بالمفتاح السري", color = Accent.qibla)

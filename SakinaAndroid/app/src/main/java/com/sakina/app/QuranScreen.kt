@@ -1,5 +1,6 @@
 package com.sakina.app
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -136,6 +137,10 @@ private fun SurahReader(number: Int, onBack: () -> Unit) {
     val accent = Accent.adhkar
     var selected by remember(number) { mutableStateOf(1) }
     var tafsirOpen by remember(number) { mutableStateOf(false) }
+    // Back closes the tafsir first, then the surah, then the list: it never
+    // closes the app from inside a page he is reading.
+    BackHandler(enabled = tafsirOpen) { tafsirOpen = false }
+    BackHandler(enabled = !tafsirOpen) { onBack() }
     val loaded = detail
     Column(
         Modifier

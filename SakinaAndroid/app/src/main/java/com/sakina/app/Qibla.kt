@@ -1,5 +1,6 @@
 package com.sakina.app
 
+import androidx.activity.compose.BackHandler
 import android.content.Context
 import android.hardware.GeomagneticField
 import android.hardware.Sensor
@@ -112,6 +113,11 @@ internal fun QiblaScreen(activity: MainActivity) {
     var showTrueNorth by remember { mutableStateOf(true) }
     var showOptions by remember { mutableStateOf(false) }
     var showHelp by remember { mutableStateOf(false) }
+    // An open help card or compass option closes on back instead of the app.
+    BackHandler(enabled = showHelp || showOptions) {
+        showHelp = false
+        showOptions = false
+    }
 
     DisposableEffect(Unit) {
         val sensors = activity.getSystemService(Context.SENSOR_SERVICE) as SensorManager

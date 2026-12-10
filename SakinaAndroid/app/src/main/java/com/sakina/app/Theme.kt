@@ -41,21 +41,36 @@ data class Brand(
     val panel: Color
 )
 
+/**
+ * Day or night. تلقائي follows the phone; فاتح and غامق are his own choice and
+ * override the phone from then on. تلقائي hands control back.
+ */
+enum class ThemeMode(val label: String) {
+    AUTO("تلقائي"),
+    LIGHT("فاتح"),
+    DARK("غامق");
+
+    companion object {
+        fun of(index: Int): ThemeMode = values().getOrElse(index) { AUTO }
+    }
+}
+
 /** Chosen theme, shared by the whole app so the settings screen can change it. */
 internal val themeIndex = mutableIntStateOf(0)
 
-/** The app opens dark; light is an option the user can pick. */
-internal val darkMode = mutableStateOf(true)
+/** Day or night, as chosen in the settings. تلقائي is the default. */
+internal val themeMode = mutableStateOf(ThemeMode.AUTO)
 
 object ThemeStore {
     private const val PREFS = "sakina"
     private const val KEY = "theme"
+    private const val MODE = "theme_mode"
 
-    fun readDark(context: Context): Boolean =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("dark_mode", true)
+    fun readMode(context: Context): Int =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(MODE, ThemeMode.AUTO.ordinal)
 
-    fun writeDark(context: Context, dark: Boolean) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("dark_mode", dark).apply()
+    fun writeMode(context: Context, index: Int) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt(MODE, index).apply()
     }
 
     fun read(context: Context): Int =
