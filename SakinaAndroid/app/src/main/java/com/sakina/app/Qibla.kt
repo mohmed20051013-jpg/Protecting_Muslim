@@ -300,7 +300,7 @@ internal fun QiblaScreen(activity: MainActivity) {
                     // top, and he turns until the needle comes to it.
                     Image(
                         painter = painterResource(R.drawable.kaaba_mark),
-                        contentDescription = "الكعبة",
+                        contentDescription = stringResource(R.string.qibla_kaaba),
                         modifier = Modifier.height(if (onTarget && trustworthy) 76.dp else 66.dp),
                         contentScale = ContentScale.Fit
                     )
@@ -318,7 +318,7 @@ internal fun QiblaScreen(activity: MainActivity) {
                         )
                         CornerButton(
                             icon = Icons.Rounded.Settings,
-                            label = "إعدادات البوصلة",
+                            label = stringResource(R.string.qibla_settings_label),
                             modifier = Modifier.align(Alignment.TopStart),
                             onClick = {
                                 showOptions = !showOptions
@@ -327,7 +327,7 @@ internal fun QiblaScreen(activity: MainActivity) {
                         )
                         CornerButton(
                             icon = Icons.Rounded.HelpOutline,
-                            label = "مساعدة",
+                            label = stringResource(R.string.qibla_help_label),
                             modifier = Modifier.align(Alignment.TopEnd),
                             onClick = {
                                 showHelp = !showHelp
@@ -349,7 +349,7 @@ internal fun QiblaScreen(activity: MainActivity) {
                 // With a dial the number is a reference, not the instruction: he
                 // reads the guidance line, so the number stays small.
                 Text(
-                    Qibla.degreesText(shownBearing) + " درجة",
+                    stringResource(R.string.qibla_degrees, Qibla.degreesText(shownBearing)),
                     fontSize = if (hasCompass) 15.sp else 18.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -805,18 +805,18 @@ internal fun CalibrationTab(onOpen: () -> Unit) {
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    "البوصلة محتاجة حركة رقم 8",
+                    stringResource(R.string.qibla_need_eight),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    "صورة توضّح الحركة، وإزاي تتأكد إن الاتجاه صح",
+                    stringResource(R.string.qibla_guide_caption),
                     fontSize = 10.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Text("إزاي؟", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Accent.qibla)
+            Text(stringResource(R.string.qibla_how), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Accent.qibla)
         }
     }
 }
@@ -847,7 +847,7 @@ internal fun CalibrationGuide(onClose: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(11.dp)
             ) {
                 Text(
-                    "تنشيط بوصلة الهاتف",
+                    stringResource(R.string.qibla_activate),
                     fontSize = 17.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
@@ -869,7 +869,7 @@ internal fun CalibrationGuide(onClose: () -> Unit) {
                     Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))) {
                         Image(
                             painter = painterResource(R.drawable.guide_compass),
-                            contentDescription = "لفّ الهاتف على شكل 8",
+                            contentDescription = stringResource(R.string.qibla_eight_alt),
                             modifier = Modifier.fillMaxWidth(),
                             contentScale = ContentScale.FillWidth
                         )

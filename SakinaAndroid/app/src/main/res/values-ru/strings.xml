@@ -480,4 +480,12 @@
     <string name="hijri_month_10">Шавваль</string>
     <string name="hijri_month_11">Зуль-када</string>
     <string name="hijri_month_12">Зуль-хиджа</string>
+    <string name="qibla_kaaba">Кааба</string>
+    <string name="qibla_settings_label">Настройки компаса</string>
+    <string name="qibla_help_label">Помощь</string>
+    <string name="qibla_need_eight">Компасу нужно движение восьмёркой</string>
+    <string name="qibla_guide_caption">Картинка движения и как убедиться, что направление верное</string>
+    <string name="qibla_how">Как?</string>
+    <string name="qibla_activate">Включение компаса телефона</string>
+    <string name="qibla_eight_alt">Поверните телефон восьмёркой</string>
 </resources>

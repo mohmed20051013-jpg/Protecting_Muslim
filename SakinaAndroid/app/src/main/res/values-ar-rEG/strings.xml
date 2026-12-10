@@ -487,4 +487,12 @@
     <string name="hijri_month_10">شوال</string>
     <string name="hijri_month_11">ذو القعدة</string>
     <string name="hijri_month_12">ذو الحجة</string>
+    <string name="qibla_kaaba">الكعبة</string>
+    <string name="qibla_settings_label">إعدادات البوصلة</string>
+    <string name="qibla_help_label">مساعدة</string>
+    <string name="qibla_need_eight">البوصلة محتاجة حركة رقم 8</string>
+    <string name="qibla_guide_caption">صورة توضّح الحركة، وإزاي تتأكد إن الاتجاه صح</string>
+    <string name="qibla_how">إزاي؟</string>
+    <string name="qibla_activate">تنشيط بوصلة الهاتف</string>
+    <string name="qibla_eight_alt">لفّ الهاتف على شكل 8</string>
 </resources>

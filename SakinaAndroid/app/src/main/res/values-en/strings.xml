@@ -470,4 +470,12 @@
     <string name="hijri_month_10">Shawwal</string>
     <string name="hijri_month_11">Dhul Qadah</string>
     <string name="hijri_month_12">Dhul Hijjah</string>
+    <string name="qibla_kaaba">The Kaaba</string>
+    <string name="qibla_settings_label">Compass settings</string>
+    <string name="qibla_help_label">Help</string>
+    <string name="qibla_need_eight">The compass needs a figure-eight movement</string>
+    <string name="qibla_guide_caption">A picture of the movement, and how to be sure the direction is right</string>
+    <string name="qibla_how">How?</string>
+    <string name="qibla_activate">Waking the phone compass</string>
+    <string name="qibla_eight_alt">Turn the phone in a figure eight</string>
 </resources>
