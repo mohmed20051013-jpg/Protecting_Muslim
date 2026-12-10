@@ -39,4 +39,12 @@
     <string name="notif_still_locked_body">Период защиты всё ещё действует.</string>
     <string name="notif_channel_name">Уведомления Сакины</string>
     <string name="notif_channel_desc">Оповещения о времени молитв и периодах сосредоточения</string>
+    <string name="nav_home">Главная</string>
+    <string name="nav_prayer">Времена</string>
+    <string name="nav_qibla">Кибла</string>
+    <string name="nav_adhkar">Зикры</string>
+    <string name="nav_commit">Постоянство</string>
+    <string name="nav_settings">Настройки</string>
+    <string name="nav_duas">Дуа</string>
+    <string name="nav_quran">Коран</string>
 </resources>

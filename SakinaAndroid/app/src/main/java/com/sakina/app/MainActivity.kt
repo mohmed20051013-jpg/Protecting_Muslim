@@ -28,6 +28,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -113,6 +114,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -128,15 +130,19 @@ import java.time.Instant
 import java.time.LocalDate
 import java.util.Locale
 
-private enum class Screen(val title: String, val icon: ImageVector, val inBar: Boolean = true) {
-    HOME("الرئيسية", Icons.Rounded.Home),
-    PRAYER("المواقيت", Icons.Rounded.AccessTime),
-    QIBLA("القبلة", Icons.Rounded.Explore),
-    ADHKAR("الأذكار", Icons.Rounded.MenuBook),
-    COMMIT("الالتزام", Icons.Rounded.EmojiEvents),
-    SETTINGS("الإعدادات", Icons.Rounded.Settings),
-    DUAS("الأدعية", Icons.Rounded.MenuBook, inBar = false),
-    QURAN("القرآن", Icons.Rounded.AutoStories, inBar = false)
+private enum class Screen(
+    @StringRes val title: Int,
+    val icon: ImageVector,
+    val inBar: Boolean = true
+) {
+    HOME(R.string.nav_home, Icons.Rounded.Home),
+    PRAYER(R.string.nav_prayer, Icons.Rounded.AccessTime),
+    QIBLA(R.string.nav_qibla, Icons.Rounded.Explore),
+    ADHKAR(R.string.nav_adhkar, Icons.Rounded.MenuBook),
+    COMMIT(R.string.nav_commit, Icons.Rounded.EmojiEvents),
+    SETTINGS(R.string.nav_settings, Icons.Rounded.Settings),
+    DUAS(R.string.nav_duas, Icons.Rounded.MenuBook, inBar = false),
+    QURAN(R.string.nav_quran, Icons.Rounded.AutoStories, inBar = false)
 }
 
 /** Opens the screen an outside launch asked for, so every screen is reachable on its own. */
@@ -457,13 +463,13 @@ private fun SakinaBottomBar(current: Screen, onSelect: (Screen) -> Unit) {
                     ) {
                         androidx.compose.material3.Icon(
                             item.icon,
-                            contentDescription = item.title,
+                            contentDescription = stringResource(item.title),
                             tint = accent.copy(alpha = 0.62f + 0.38f * tint),
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp).size(22.dp)
                         )
                     }
                     Text(
-                        item.title,
+                        stringResource(item.title),
                         fontSize = 10.sp,
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                         color = if (selected) accent else MaterialTheme.colorScheme.onSurfaceVariant

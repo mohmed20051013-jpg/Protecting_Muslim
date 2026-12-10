@@ -101,4 +101,12 @@
     <string name="notif_still_locked_body">فترة الحماية ما زالت نشطة.</string>
     <string name="notif_channel_name">تنبيهات سكينة</string>
     <string name="notif_channel_desc">تنبيهات مواقيت الصلاة وفترات التركيز</string>
+    <string name="nav_home">الرئيسية</string>
+    <string name="nav_prayer">المواقيت</string>
+    <string name="nav_qibla">القبلة</string>
+    <string name="nav_adhkar">الأذكار</string>
+    <string name="nav_commit">الالتزام</string>
+    <string name="nav_settings">الإعدادات</string>
+    <string name="nav_duas">الأدعية</string>
+    <string name="nav_quran">القرآن</string>
 </resources>
