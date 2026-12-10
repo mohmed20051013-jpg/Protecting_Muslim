@@ -576,4 +576,11 @@
     <string name="prayer_maghrib">Магриб</string>
     <string name="prayer_isha">Иша</string>
     <string name="prayer_named">Намаз %1$s</string>
+    <!-- The keeper that holds the alarms, and the word under a countdown. -->
+    <string name="notif_refresh_title">Обновление времён</string>
+    <string name="watch_channel">Хранитель времён</string>
+    <string name="watch_channel_note">Держит Sakina активной до начала окна намаза</string>
+    <string name="watch_title">Sakina хранит времена</string>
+    <string name="watch_text">Защита начнётся вовремя, даже если телефон отклоняет точные будильники</string>
+    <string name="clock_left">осталось</string>
 </resources>

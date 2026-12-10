@@ -35,8 +35,8 @@ class WatchService : Service() {
         super.onCreate()
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL, "حارس المواعيد", NotificationManager.IMPORTANCE_MIN).apply {
-                description = "يبقي سكينة مستيقظة حتى تبدأ نافذة الصلاة"
+            NotificationChannel(CHANNEL, getString(R.string.watch_channel), NotificationManager.IMPORTANCE_MIN).apply {
+                description = getString(R.string.watch_channel_note)
                 setShowBadge(false)
             }
         )
@@ -44,8 +44,8 @@ class WatchService : Service() {
             NOTIFICATION_ID,
             NotificationCompat.Builder(this, CHANNEL)
                 .setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle("سكينة تحرس المواعيد")
-                .setContentText("الحماية تبدأ في وقتها حتى لو رفض الهاتف المنبهات الدقيقة")
+                .setContentTitle(getString(R.string.watch_title))
+                .setContentText(getString(R.string.watch_text))
                 .setOngoing(true)
                 .setSilent(true)
                 .setPriority(NotificationCompat.PRIORITY_MIN)

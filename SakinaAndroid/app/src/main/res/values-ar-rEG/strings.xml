@@ -583,4 +583,11 @@
     <string name="prayer_maghrib">المغرب</string>
     <string name="prayer_isha">العشاء</string>
     <string name="prayer_named">صلاة %1$s</string>
+    <!-- The keeper that holds the alarms, and the word under a countdown. -->
+    <string name="notif_refresh_title">تحديث المواعيد</string>
+    <string name="watch_channel">حارس المواعيد</string>
+    <string name="watch_channel_note">يبقي سكينة مستيقظة حتى تبدأ نافذة الصلاة</string>
+    <string name="watch_title">سكينة تحرس المواعيد</string>
+    <string name="watch_text">الحماية تبدأ في وقتها حتى لو رفض الهاتف المنبهات الدقيقة</string>
+    <string name="clock_left">متبقّي</string>
 </resources>

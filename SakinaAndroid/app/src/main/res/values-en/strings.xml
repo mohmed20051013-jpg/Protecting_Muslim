@@ -566,4 +566,11 @@
     <string name="prayer_maghrib">Maghrib</string>
     <string name="prayer_isha">Isha</string>
     <string name="prayer_named">The %1$s prayer</string>
+    <!-- The keeper that holds the alarms, and the word under a countdown. -->
+    <string name="notif_refresh_title">Updating the times</string>
+    <string name="watch_channel">Times keeper</string>
+    <string name="watch_channel_note">Keeps Sakina awake until the prayer window begins</string>
+    <string name="watch_title">Sakina is guarding the times</string>
+    <string name="watch_text">Protection starts on time even if the phone refuses exact alarms</string>
+    <string name="clock_left">left</string>
 </resources>

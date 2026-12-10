@@ -92,12 +92,12 @@ object Scheduler {
                 // The reminder is measured back from the start itself, so it lands
                 // on the right side of midnight whatever he sets.
                 val prep = lock - Night.GRACE_MIN * 60_000L
-                setAlarm(context, alarmManager, ACTION_NIGHT_PREP, FIRST_NIGHT_PREP_ID + dayOffset, prep, 0L, "جلسة المجاهدة")
-                setAlarm(context, alarmManager, ACTION_NIGHT_LOCK, FIRST_NIGHT_LOCK_ID + dayOffset, lock, end, "المجاهدة الليلية")
+                setAlarm(context, alarmManager, ACTION_NIGHT_PREP, FIRST_NIGHT_PREP_ID + dayOffset, prep, 0L, context.getString(R.string.notif_night_session_title))
+                setAlarm(context, alarmManager, ACTION_NIGHT_LOCK, FIRST_NIGHT_LOCK_ID + dayOffset, lock, end, context.getString(R.string.settings_night_vigil))
             }
         }
         val refreshAt = EgyptTime.epoch(context, today.plusDays(1), 5)
-        setAlarm(context, alarmManager, ACTION_REFRESH, REFRESH_ID, refreshAt, 0L, "تحديث المواعيد")
+        setAlarm(context, alarmManager, ACTION_REFRESH, REFRESH_ID, refreshAt, 0L, context.getString(R.string.notif_refresh_title))
 
         val activeUntil = prefs.getLong("lock_until", 0L)
         if (activeUntil > System.currentTimeMillis()) scheduleUnlock(context, activeUntil)
@@ -192,7 +192,7 @@ object Scheduler {
                     Window(
                         EgyptTime.epoch(context, date, nightStart),
                         EgyptTime.epoch(context, endDate, nightEnd),
-                        "المجاهدة الليلية",
+                        context.getString(R.string.settings_night_vigil),
                         ACTION_NIGHT_LOCK
                     )
                 )
@@ -311,7 +311,7 @@ object Scheduler {
                 val endDate = if (Night.crossesMidnight(nightStart, nightEnd)) date.plusDays(1) else date
                 val lock = EgyptTime.epoch(context, date, nightStart)
                 val end = EgyptTime.epoch(context, endDate, nightEnd)
-                if (now in lock until end) return Active(end, true, "المجاهدة الليلية")
+                if (now in lock until end) return Active(end, true, context.getString(R.string.settings_night_vigil))
             }
         }
         return null

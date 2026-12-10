@@ -966,7 +966,7 @@ private fun WaitingClock(remaining: Long, fraction: Float, accent: Color) {
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.sp
             )
-            Text("متبقّي", color = accent, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.clock_left), color = accent, fontSize = 9.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
