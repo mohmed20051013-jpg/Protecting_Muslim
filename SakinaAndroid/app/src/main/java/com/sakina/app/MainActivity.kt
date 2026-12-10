@@ -3368,3 +3368,56 @@ private fun shortSpan(millis: Long): String {
     return if (hours > 0) String.format(Locale.US, "%02d:%02d:%02d", hours, minutes, rest)
     else String.format(Locale.US, "%02d:%02d", minutes, rest)
 }
+
+/**
+ * The home screen as the harness photographs it, built from the same pieces the app
+ * puts there. The prayer times are the app's own calculation for its default place
+ * and today's date, not invented numbers, and the window comes from the same plan
+ * the app schedules from.
+ */
+@Composable
+internal fun SnapshotHomeScreen(dark: Boolean) {
+    val brand = brandFor(AppTheme.SAKINA, dark)
+    val colors = schemeFor(AppTheme.SAKINA, dark)
+    val today = LocalDate.now()
+    val times = PrayerCalculator.forDate(today)
+    val clock = java.time.LocalTime.now(PrayerCalculator.zone)
+    val nowMinute = clock.hour * 60 + clock.minute
+    CompositionLocalProvider(
+        LocalLayoutDirection provides LayoutDirection.Rtl,
+        LocalBrand provides brand,
+        LocalDark provides dark
+    ) {
+        MaterialTheme(colorScheme = colors) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background)
+                    .statusBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                HomeHeader(today)
+                PrayerStrip(times, nowMinute) {}
+            }
+        }
+    }
+}
+
+/** The du'as screen as the harness photographs it: the list, not a search result. */
+@Composable
+internal fun SnapshotDuas(dark: Boolean) {
+    val brand = brandFor(AppTheme.SAKINA, dark)
+    val colors = schemeFor(AppTheme.SAKINA, dark)
+    CompositionLocalProvider(
+        LocalLayoutDirection provides LayoutDirection.Rtl,
+        LocalBrand provides brand,
+        LocalDark provides dark
+    ) {
+        MaterialTheme(colorScheme = colors) {
+            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                DuasScreen()
+            }
+        }
+    }
+}

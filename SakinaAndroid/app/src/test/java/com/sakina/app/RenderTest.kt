@@ -128,6 +128,30 @@ class RenderTest {
      * locale would show the Arabic base strings and prove nothing about that.
      */
     @Test
+    fun adHome() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "ar"))
+        paparazzi.snapshot(name = "ad-home") { SnapshotHomeScreen(false) }
+    }
+
+    @Test
+    fun adAdhkar() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "ar"))
+        paparazzi.snapshot(name = "ad-adhkar") { SnapshotAdhkarHome(false) }
+    }
+
+    @Test
+    fun adDuas() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "ar"))
+        paparazzi.snapshot(name = "ad-duas") { SnapshotDuas(false) }
+    }
+
+    @Test
+    fun adCompass() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "ar"))
+        paparazzi.snapshot(name = "ad-compass") { SnapshotCompass(false, onTarget = false) }
+    }
+
+    @Test
     fun commitArabic() {
         paparazzi.snapshot(name = "commit-ar") { SnapshotCommit() }
     }
