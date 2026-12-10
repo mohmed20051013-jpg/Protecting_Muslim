@@ -106,6 +106,7 @@ internal fun LanguageScreen(onPick: (Lang) -> Unit) {
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp, vertical = 32.dp),
+            horizontalAlignment = Alignment.Start,
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             androidx.compose.foundation.Image(
@@ -161,5 +162,10 @@ internal fun LanguageScreen(onPick: (Lang) -> Unit) {
 /** Renders the language screen for the snapshot tests. */
 @Composable
 internal fun SnapshotLanguage() {
-    MaterialTheme { LanguageScreen {} }
+    // Arabic is the default, so the snapshot is taken in the direction Arabic lays out in.
+    androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl
+    ) {
+        MaterialTheme { LanguageScreen {} }
+    }
 }
