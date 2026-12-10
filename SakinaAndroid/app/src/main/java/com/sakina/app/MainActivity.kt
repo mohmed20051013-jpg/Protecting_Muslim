@@ -722,133 +722,11 @@ private fun appVersion(activity: MainActivity): String = runCatching {
     activity.packageManager.getPackageInfo(activity.packageName, 0).versionName ?: ""
 }.getOrDefault("")
 
-@Composable
-private fun HeroCard(place: String) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .background(Brush.verticalGradient(listOf(Forest, Ink)), RoundedCornerShape(28.dp))
-            .padding(22.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Image(
-                painter = painterResource(R.drawable.sakina_mark),
-                contentDescription = null,
-                modifier = Modifier.size(58.dp).clip(RoundedCornerShape(19.dp)),
-                contentScale = ContentScale.Crop
-            )
-            Spacer(Modifier.width(14.dp))
-            Column {
-                Text("سَكِينَة", color = CreamSoft, fontSize = 27.sp, fontWeight = FontWeight.Bold)
-                Text("وقتك لله، وهاتفك ينتظر", color = GoldBright, fontSize = 12.sp)
-            }
-        }
-        Spacer(Modifier.height(18.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            androidx.compose.material3.Icon(
-                Icons.Rounded.LocationOn,
-                contentDescription = null,
-                tint = GoldBright,
-                modifier = Modifier.size(16.dp)
-            )
-            Spacer(Modifier.width(5.dp))
-            Text(place, color = CreamSoft, fontSize = 12.sp)
-        }
-        Spacer(Modifier.height(4.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(arabicDate(LocalDate.now(PrayerCalculator.zone)), color = Mist, fontSize = 11.sp)
-            Text(" · ", color = Mist, fontSize = 11.sp)
-            Text(Hijri.of(LocalDate.now(PrayerCalculator.zone)).text, color = GoldBright, fontSize = 11.sp)
-        }
-    }
-}
 
-/** The countdown, drawn as a ring that fills as the window runs. */
-@Composable
-private fun CountdownRing(progress: Float, running: Boolean, text: String) {
-    val track = MaterialTheme.colorScheme.surfaceVariant
-    val arc = if (running) GoldBright else MaterialTheme.colorScheme.secondary
-    val label = MaterialTheme.colorScheme.onSurface
-    Box(Modifier.size(148.dp), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.fillMaxSize()) {
-            val width = 11f
-            drawArc(
-                color = track,
-                startAngle = -90f,
-                sweepAngle = 360f,
-                useCenter = false,
-                style = Stroke(width = width, cap = StrokeCap.Round)
-            )
-            drawArc(
-                color = arc,
-                startAngle = -90f,
-                sweepAngle = 360f * progress.coerceIn(0f, 1f),
-                useCenter = false,
-                style = Stroke(width = width, cap = StrokeCap.Round)
-            )
-        }
-        Text(
-            text,
-            fontSize = 21.sp,
-            fontWeight = FontWeight.Bold,
-            color = label,
-            textAlign = TextAlign.Center
-        )
-    }
-}
 
-@Composable
-private fun DuaOfDayCard() {
-    var offset by rememberSaveable { mutableIntStateOf(0) }
-    val dua = Duas.ofDay(LocalDate.now(PrayerCalculator.zone).dayOfYear + offset)
-    Surface(
-        color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(26.dp),
-        tonalElevation = 2.dp,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    "دعاء اليوم",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Spacer(Modifier.weight(1f))
-                Surface(
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                    shape = RoundedCornerShape(50),
-                    modifier = Modifier.clickable { offset += 1 }
-                ) {
-                    Text(
-                        "دعاء آخر",
-                        fontSize = 11.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
-                    )
-                }
-            }
-            Text(
-                dua.title,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Text(
-                dua.text,
-                fontSize = 16.sp,
-                lineHeight = 29.sp,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Text(
-                "حصن المسلم · " + dua.source,
-                fontSize = 10.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
+
+
+
 
 @Composable
 private fun NextWindowCard(window: SchedulePlan.Window?, now: Long) {
@@ -910,24 +788,7 @@ private fun NextWindowCard(window: SchedulePlan.Window?, now: Long) {
     }
 }
 
-@Composable
-private fun ThinBar(fraction: Float) {
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .height(6.dp)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-    ) {
-        Box(
-            Modifier
-                .fillMaxWidth(fraction)
-                .height(6.dp)
-                .clip(CircleShape)
-                .background(Gold)
-        )
-    }
-}
+
 
 @Composable
 private fun PrayerStrip(times: PrayerCalculator.Times, nowMinute: Int, onOpen: () -> Unit) {
@@ -996,81 +857,11 @@ private fun PrayerStrip(times: PrayerCalculator.Times, nowMinute: Int, onOpen: (
     }
 }
 
-@Composable
-private fun CommitmentCard(streak: Int, total: Int, onOpen: () -> Unit) {
-    Surface(
-        color = Forest,
-        shape = RoundedCornerShape(26.dp),
-        modifier = Modifier.fillMaxWidth().clickable { onOpen() }
-    ) {
-        Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("أيام الالتزام", fontSize = 12.sp, color = CreamSoft)
-                Text(
-                    if (streak == 0) "ابدأ اليوم" else "$streak يوم متواصل",
-                    fontSize = 23.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = GoldBright
-                )
-            }
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("$total", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = CreamSoft)
-                Text("يوماً إجمالاً", fontSize = 10.sp, color = Mist)
-            }
-        }
-    }
-}
 
-@Composable
-private fun ActionTile(
-    title: String,
-    subtitle: String,
-    icon: ImageVector,
-    modifier: Modifier,
-    onClick: () -> Unit
-) {
-    Surface(
-        color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(22.dp),
-        tonalElevation = 2.dp,
-        modifier = modifier.clickable { onClick() }
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            androidx.compose.material3.Icon(
-                icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.secondary,
-                modifier = Modifier.size(20.dp)
-            )
-            Text(title, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-            Text(subtitle, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
 
-@Composable
-private fun HonestyCard() {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-        shape = RoundedCornerShape(22.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.Top) {
-            androidx.compose.material3.Icon(
-                Icons.Rounded.Lock,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(18.dp)
-            )
-            Spacer(Modifier.width(10.dp))
-            Text(
-                "بدون صلاحية مالك الجهاز لا يستطيع أي تطبيق منع زر الهوم. سكينة تعيد نفسها للمقدمة خلال ثانية، والمكالمات الضرورية تبقى متاحة، والوقت ينتهي وحده.",
-                fontSize = 11.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
+
+
+
 
 /** The prayer tab opens on the one prayer that matters now: its name and its ring. */
 @Composable
