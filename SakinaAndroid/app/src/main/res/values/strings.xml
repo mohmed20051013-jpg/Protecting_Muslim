@@ -78,4 +78,27 @@
     <string name="lock_key_wrong">المفتاح غير صحيح</string>
     <string name="lock_confirm">تأكيد</string>
     <string name="lock_cancel">إلغاء</string>
+    <string name="notif_night_session_title">جلسة المجاهدة</string>
+    <string name="notif_night_session_body">أمامك %1$d دقيقة. تبدأ الحماية %2$s.</string>
+    <string name="notif_prayer_default">الصلاة</string>
+    <string name="notif_reminder_title">%1$s بعد %2$d دقيقة</string>
+    <string name="notif_reminder_body">اترك ما في يدك واستعد للصلاة.</string>
+    <string name="notif_reminder_title2">%1$s بعد دقيقتين</string>
+    <string name="notif_reminder_body2">ستظهر شاشة الحماية تلقائياً. لديك تأجيل واحد مدته 5 دقائق إن احتجت.</string>
+    <string name="notif_snooze_action">5 دقائق أخرى</string>
+    <string name="notif_snooze_done_title">تأجيل 5 دقائق</string>
+    <string name="notif_snooze_denied_title">لا يمكن التأجيل</string>
+    <string name="notif_snooze_done_body">تبدأ الحماية بعد 5 دقائق. التأجيل مرة واحدة فقط.</string>
+    <string name="notif_snooze_used_body">التأجيل استُخدم بالفعل لهذه المرة.</string>
+    <string name="notif_no_key_title">الحماية لا تعمل من غير مفتاح</string>
+    <string name="notif_no_key_body">افتح سكينة، وحدّد «المفتاح السري» من شاشة الجاهزية. من غيره لا تُغلق الحماية الهاتف.</string>
+    <string name="notif_lock_night_title">الهاتف مغلق للتقوي على الطاعات</string>
+    <string name="notif_lock_prayer_title">الهاتف مغلق للصلاة</string>
+    <string name="notif_lock_night_body">اترك هاتفك، واجعل وقتك فيما ينفعك.</string>
+    <string name="notif_lock_prayer_body">أقبل على صلاتك، نسأل الله القبول.</string>
+    <string name="notif_unlocked_title">عاد هاتفك متاحاً</string>
+    <string name="notif_unlocked_body">انتهى وقت التركيز. تقبّل الله طاعتك.</string>
+    <string name="notif_still_locked_body">فترة الحماية ما زالت نشطة.</string>
+    <string name="notif_channel_name">تنبيهات سكينة</string>
+    <string name="notif_channel_desc">تنبيهات مواقيت الصلاة وفترات التركيز</string>
 </resources>

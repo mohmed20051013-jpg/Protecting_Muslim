@@ -33,4 +33,9 @@
     <string name="ready_footer">المكالمات والطوارئ تبقى متاحة دائماً، والوقت ينتهي وحده، ويمكنك الخروج بالمفتاح السري.</string>
     <string name="guide_mock_key_save">حفظ المفتاح</string>
     <string name="guide_mock_key_hint">من 4 إلى 8 أرقام</string>
+    <string name="notif_reminder_body">اقفل ما في يدك واستعد للصلاة.</string>
+    <string name="notif_reminder_body2">ستظهر شاشة الحماية تلقائياً. عندك تأجيل واحد 5 دقائق لو محتاج.</string>
+    <string name="notif_snooze_action">5 دقائق كمان</string>
+    <string name="notif_no_key_title">الحماية مش هتشتغل من غير مفتاح</string>
+    <string name="notif_no_key_body">افتح سكينة، وحدّد «المفتاح السري» من شاشة الجاهزية. من غيره الحماية مش بتقفل الهاتف.</string>
 </resources>

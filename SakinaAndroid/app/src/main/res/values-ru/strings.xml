@@ -16,4 +16,27 @@
     <string name="lock_key_wrong">Неверный ключ</string>
     <string name="lock_confirm">Подтвердить</string>
     <string name="lock_cancel">Отмена</string>
+    <string name="notif_night_session_title">Ночное бдение</string>
+    <string name="notif_night_session_body">У вас %1$d мин. Защита начинается %2$s.</string>
+    <string name="notif_prayer_default">Молитва</string>
+    <string name="notif_reminder_title">%1$s через %2$d мин.</string>
+    <string name="notif_reminder_body">Отложите то, что держите, и приготовьтесь к молитве.</string>
+    <string name="notif_reminder_title2">%1$s через две минуты</string>
+    <string name="notif_reminder_body2">Экран защиты появится сам. У вас есть одна отсрочка на 5 минут, если нужно.</string>
+    <string name="notif_snooze_action">Ещё 5 минут</string>
+    <string name="notif_snooze_done_title">Отложено на 5 минут</string>
+    <string name="notif_snooze_denied_title">Отложить нельзя</string>
+    <string name="notif_snooze_done_body">Защита начнётся через 5 минут. Отсрочка только одна.</string>
+    <string name="notif_snooze_used_body">Отсрочка на этот раз уже использована.</string>
+    <string name="notif_no_key_title">Защита не работает без ключа</string>
+    <string name="notif_no_key_body">Откройте Сакину и задайте секретный ключ на экране готовности. Без него защита не заблокирует телефон.</string>
+    <string name="notif_lock_night_title">Телефон заблокирован ради поклонения</string>
+    <string name="notif_lock_prayer_title">Телефон заблокирован для молитвы</string>
+    <string name="notif_lock_night_body">Оставьте телефон и посвятите время полезному.</string>
+    <string name="notif_lock_prayer_body">Обратитесь к молитве; просим Аллаха о принятии.</string>
+    <string name="notif_unlocked_title">Телефон снова доступен</string>
+    <string name="notif_unlocked_body">Время сосредоточения закончилось. Пусть Аллах примет ваше поклонение.</string>
+    <string name="notif_still_locked_body">Период защиты всё ещё действует.</string>
+    <string name="notif_channel_name">Уведомления Сакины</string>
+    <string name="notif_channel_desc">Оповещения о времени молитв и периодах сосредоточения</string>
 </resources>

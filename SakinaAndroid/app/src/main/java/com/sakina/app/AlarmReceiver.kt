@@ -24,11 +24,14 @@ class AlarmReceiver : BroadcastReceiver() {
             Scheduler.ACTION_SNOOZE -> handleSnooze(context, intent)
             Scheduler.ACTION_NIGHT_PREP -> postNotification(
                 context,
-                "جلسة المجاهدة",
+                context.getString(R.string.notif_night_session_title),
                 // His own two times, not a fixed sentence that goes stale the
                 // moment he changes them.
-                "أمامك " + Night.GRACE_MIN + " دقيقة. تبدأ الحماية " +
-                    Night.line(Night.start(context), Night.end(context)) + ".",
+                context.getString(
+                    R.string.notif_night_session_body,
+                    Night.GRACE_MIN,
+                    Night.line(Night.start(context), Night.end(context))
+                ),
                 Intent(context, MainActivity::class.java),
                 7102,
                 countdownMinutes = Night.GRACE_MIN
@@ -41,7 +44,7 @@ class AlarmReceiver : BroadcastReceiver() {
 
     /** A quiet heads-up before the prayer. It never takes over the screen. */
     private fun postReminder(context: Context, intent: Intent) {
-        val title = intent.getStringExtra("title") ?: "الصلاة"
+        val title = intent.getStringExtra("title") ?: context.getString(R.string.notif_prayer_default)
         val minutes = context.getSharedPreferences("sakina", Context.MODE_PRIVATE)
             .getInt("remind_before", 10)
         val pending = PendingIntent.getActivity(
@@ -49,11 +52,11 @@ class AlarmReceiver : BroadcastReceiver() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        ensureChannel(manager)
+        ensureChannel(context, manager)
         val builder = NotificationCompat.Builder(context, "sakina_lock")
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("$title بعد $minutes دقيقة")
-            .setContentText("اقفل ما في يدك واستعد للصلاة.")
+            .setContentTitle(context.getString(R.string.notif_reminder_title, title, minutes))
+            .setContentText(context.getString(R.string.notif_reminder_body))
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(pending)
@@ -67,7 +70,7 @@ class AlarmReceiver : BroadcastReceiver() {
     private fun postWarning(context: Context, intent: Intent) {
         val until = intent.getLongExtra("lock_until", 0L)
         if (until <= System.currentTimeMillis()) return
-        val title = intent.getStringExtra("title") ?: "الصلاة"
+        val title = intent.getStringExtra("title") ?: context.getString(R.string.notif_prayer_default)
         val requestCode = intent.getIntExtra("request_code", 0)
         val windowStart = intent.getLongExtra("window_start", 0L)
         val lockAction = intent.getStringExtra("lock_action") ?: Scheduler.ACTION_LOCK
@@ -95,16 +98,16 @@ class AlarmReceiver : BroadcastReceiver() {
         )
 
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        ensureChannel(manager)
+        ensureChannel(context, manager)
         val builder = NotificationCompat.Builder(context, "sakina_lock")
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("$title بعد دقيقتين")
-            .setContentText("ستظهر شاشة الحماية تلقائياً. عندك تأجيل واحد 5 دقائق لو محتاج.")
-            .setStyle(NotificationCompat.BigTextStyle().bigText("ستظهر شاشة الحماية تلقائياً. عندك تأجيل واحد 5 دقائق لو محتاج."))
+            .setContentTitle(context.getString(R.string.notif_reminder_title2, title))
+            .setContentText(context.getString(R.string.notif_reminder_body2))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(context.getString(R.string.notif_reminder_body2)))
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(openPending)
-            .addAction(android.R.drawable.ic_menu_recent_history, "5 دقائق كمان", snoozePending)
+            .addAction(android.R.drawable.ic_menu_recent_history, context.getString(R.string.notif_snooze_action), snoozePending)
             .setAutoCancel(true)
         try {
             NotificationManagerCompat.from(context).notify(7300 + requestCode, builder.build())
@@ -116,15 +119,16 @@ class AlarmReceiver : BroadcastReceiver() {
         val requestCode = intent.getIntExtra("request_code", 0)
         val windowStart = intent.getLongExtra("window_start", 0L)
         val until = intent.getLongExtra("lock_until", 0L)
-        val title = intent.getStringExtra("title") ?: "الصلاة"
+        val title = intent.getStringExtra("title") ?: context.getString(R.string.notif_prayer_default)
         val lockAction = intent.getStringExtra("lock_action") ?: Scheduler.ACTION_LOCK
         NotificationManagerCompat.from(context).cancel(7300 + requestCode)
         val applied = Scheduler.snooze(context, requestCode, lockAction, until, title, windowStart)
         postNotification(
             context,
-            if (applied) "تأجيل 5 دقائق" else "لا يمكن التأجيل",
-            if (applied) "تبدأ الحماية بعد 5 دقائق. التأجيل مرة واحدة فقط."
-            else "التأجيل استُخدم بالفعل لهذه المرة.",
+            if (applied) context.getString(R.string.notif_snooze_done_title)
+            else context.getString(R.string.notif_snooze_denied_title),
+            if (applied) context.getString(R.string.notif_snooze_done_body)
+            else context.getString(R.string.notif_snooze_used_body),
             Intent(context, MainActivity::class.java),
             7103
         )
@@ -138,8 +142,8 @@ class AlarmReceiver : BroadcastReceiver() {
             // Silence here looked like the protection working. It never started.
             postNotification(
                 context,
-                "الحماية مش هتشتغل من غير مفتاح",
-                "افتح سكينة، وحدّد «المفتاح السري» من شاشة الجاهزية. من غيره الحماية مش بتقفل الهاتف.",
+                context.getString(R.string.notif_no_key_title),
+                context.getString(R.string.notif_no_key_body),
                 Intent(context, MainActivity::class.java),
                 7104
             )
@@ -174,8 +178,10 @@ class AlarmReceiver : BroadcastReceiver() {
         }.onFailure { android.util.Log.i("SakinaLock", "direct lock start refused", it) }
         postNotification(
             context,
-            if (night) "الهاتف مغلق للتقوي على الطاعات" else "الهاتف مغلق للصلاة",
-            if (night) "اترك هاتفك، واجعل وقتك فيما ينفعك." else "أقبل على صلاتك، نسأل الله القبول.",
+            if (night) context.getString(R.string.notif_lock_night_title)
+            else context.getString(R.string.notif_lock_prayer_title),
+            if (night) context.getString(R.string.notif_lock_night_body)
+            else context.getString(R.string.notif_lock_prayer_body),
             Intent(context, LockActivity::class.java).putExtra("night", night).putExtra("lock_until", until),
             if (night) 7202 else 7201
         )
@@ -276,7 +282,7 @@ class AlarmReceiver : BroadcastReceiver() {
         Scheduler.cancelRecheck(context)
         Scheduler.cancelWatchdog(context)
         Commitment.record(context)
-        postNotification(context, "عاد هاتفك متاحاً", "انتهى وقت التركيز. تقبّل الله طاعتك.", Intent(context, MainActivity::class.java), 7101)
+        postNotification(context, context.getString(R.string.notif_unlocked_title), context.getString(R.string.notif_unlocked_body), Intent(context, MainActivity::class.java), 7101)
     }
 
     private fun restoreLock(context: Context) {
@@ -290,18 +296,19 @@ class AlarmReceiver : BroadcastReceiver() {
         val night = prefs.getBoolean("lock_is_night", false)
         postNotification(
             context,
-            if (night) "الهاتف مغلق للتقوي على الطاعات" else "الهاتف مغلق للصلاة",
-            "فترة الحماية ما زالت نشطة.",
+            if (night) context.getString(R.string.notif_lock_night_title)
+            else context.getString(R.string.notif_lock_prayer_title),
+            context.getString(R.string.notif_still_locked_body),
             Intent(context, LockActivity::class.java).putExtra("night", night).putExtra("lock_until", until),
             if (night) 7202 else 7201
         )
     }
 
-    private fun ensureChannel(manager: NotificationManager) {
+    private fun ensureChannel(context: Context, manager: NotificationManager) {
         if (Build.VERSION.SDK_INT >= 26) {
             manager.createNotificationChannel(
-                NotificationChannel("sakina_lock", "تنبيهات سكينة", NotificationManager.IMPORTANCE_HIGH).apply {
-                    description = "تنبيهات مواقيت الصلاة وفترات التركيز"
+                NotificationChannel("sakina_lock", context.getString(R.string.notif_channel_name), NotificationManager.IMPORTANCE_HIGH).apply {
+                    description = context.getString(R.string.notif_channel_desc)
                     lockscreenVisibility = NotificationCompat.VISIBILITY_PUBLIC
                 }
             )
@@ -317,7 +324,7 @@ class AlarmReceiver : BroadcastReceiver() {
         countdownMinutes: Int = 0
     ) {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        ensureChannel(manager)
+        ensureChannel(context, manager)
         target.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val pending = PendingIntent.getActivity(context, id, target, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val builder = NotificationCompat.Builder(context, "sakina_lock")

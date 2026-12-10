@@ -75,4 +75,27 @@
     <string name="lock_key_wrong">Wrong key</string>
     <string name="lock_confirm">Confirm</string>
     <string name="lock_cancel">Cancel</string>
+    <string name="notif_night_session_title">Night vigil</string>
+    <string name="notif_night_session_body">You have %1$d minutes. The protection starts %2$s.</string>
+    <string name="notif_prayer_default">Prayer</string>
+    <string name="notif_reminder_title">%1$s in %2$d minutes</string>
+    <string name="notif_reminder_body">Put down what you are holding and prepare for the prayer.</string>
+    <string name="notif_reminder_title2">%1$s in two minutes</string>
+    <string name="notif_reminder_body2">The protection screen appears on its own. You have one postponement of 5 minutes if you need it.</string>
+    <string name="notif_snooze_action">5 more minutes</string>
+    <string name="notif_snooze_done_title">Postponed 5 minutes</string>
+    <string name="notif_snooze_denied_title">Cannot postpone</string>
+    <string name="notif_snooze_done_body">Protection starts in 5 minutes. One postponement only.</string>
+    <string name="notif_snooze_used_body">The postponement was already used this time.</string>
+    <string name="notif_no_key_title">Protection does not work without a key</string>
+    <string name="notif_no_key_body">Open Sakina and set the secret key on the readiness screen. Without it the protection will not lock the phone.</string>
+    <string name="notif_lock_night_title">The phone is locked for devotion</string>
+    <string name="notif_lock_prayer_title">The phone is locked for the prayer</string>
+    <string name="notif_lock_night_body">Leave your phone, and put your time to what benefits you.</string>
+    <string name="notif_lock_prayer_body">Turn to your prayer; we ask Allah for acceptance.</string>
+    <string name="notif_unlocked_title">Your phone is available again</string>
+    <string name="notif_unlocked_body">The focus time is over. May Allah accept your worship.</string>
+    <string name="notif_still_locked_body">The protection period is still active.</string>
+    <string name="notif_channel_name">Sakina alerts</string>
+    <string name="notif_channel_desc">Prayer time alerts and focus periods</string>
 </resources>
