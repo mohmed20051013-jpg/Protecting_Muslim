@@ -893,39 +893,38 @@ private fun WaitingClock(remaining: Long, fraction: Float, accent: Color) {
     val hours = (left / 3_600_000L).toInt()
     val minutes = ((left % 3_600_000L) / 60_000L).toInt()
     val seconds = ((left % 60_000L) / 1000L).toInt()
-    val shown = if (hours > 0) arabicDigits(hours) + ":" + arabicDigits(minutes).padStart(2, '٠')
-    else arabicDigits(minutes).padStart(2, '٠') + ":" + arabicDigits(seconds).padStart(2, '٠')
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-        // Its own plate, so the numerals never depend on what the sky behind
-        // them happens to be. The art stays visible; the text gets a backing.
-        modifier = Modifier
-            .clip(RoundedCornerShape(18.dp))
-            .background(Ink.copy(alpha = 0.62f))
-            .padding(horizontal = 12.dp, vertical = 9.dp)
-    ) {
-        Text("متبقّي", color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-        Text(
-            shown,
-            color = accent,
-            fontSize = 27.sp,
-            fontWeight = FontWeight.Light,
-            letterSpacing = 1.sp
-        )
-        Canvas(Modifier.width(74.dp).height(3.dp)) {
-            drawRoundRect(color = accent.copy(alpha = 0.22f), cornerRadius = CornerRadius(2f))
-            drawRoundRect(
-                color = accent,
-                size = Size(size.width * fraction.coerceIn(0f, 1f), size.height),
-                cornerRadius = CornerRadius(2f)
-            )
+    // Ordinary digits, as he asked: no Arabic-Indic numerals in the clock.
+    val shown = if (hours > 0) String.format(Locale.US, "%02d:%02d", hours, minutes)
+    else String.format(Locale.US, "%02d:%02d", minutes, seconds)
+    val face = Color(0xFF0C1513)
+    val body = Color(0xFF14211E)
+    // An alarm clock as the object: two bells and two feet on a dark enamel face,
+    // with the remaining time as the most legible thing on the card.
+    Box(Modifier.size(104.dp), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val r = size.minDimension / 2f
+            val c = Offset(size.width / 2f, size.height / 2f)
+            // feet
+            drawLine(body, Offset(c.x - r * 0.45f, c.y + r * 0.72f), Offset(c.x - r * 0.62f, c.y + r * 0.98f), strokeWidth = r * 0.10f, cap = StrokeCap.Round)
+            drawLine(body, Offset(c.x + r * 0.45f, c.y + r * 0.72f), Offset(c.x + r * 0.62f, c.y + r * 0.98f), strokeWidth = r * 0.10f, cap = StrokeCap.Round)
+            // bells
+            drawCircle(accent.copy(alpha = 0.85f), radius = r * 0.17f, center = Offset(c.x - r * 0.52f, c.y - r * 0.72f))
+            drawCircle(accent.copy(alpha = 0.85f), radius = r * 0.17f, center = Offset(c.x + r * 0.52f, c.y - r * 0.72f))
+            // case and face
+            drawCircle(body, radius = r * 0.90f, center = c)
+            drawCircle(accent.copy(alpha = 0.55f), radius = r * 0.90f, center = c, style = Stroke(width = r * 0.07f))
+            drawCircle(face, radius = r * 0.74f, center = c)
         }
-        Text(
-            if (hours > 0) "ساعة ودقيقة" else "دقيقة وثانية",
-            color = CreamSoft.copy(alpha = 0.85f),
-            fontSize = 9.sp
-        )
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                shown,
+                color = Color(0xFFF7F1E1),
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.sp
+            )
+            Text("متبقّي", color = accent, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+        }
     }
 }
 
@@ -2409,13 +2408,25 @@ internal fun SnapshotCompass(dark: Boolean, onTarget: Boolean = false) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
+                // A soft contact shadow, so the Kaaba has weight under it rather
+                // than floating above the dial.
+                Box(
+                    Modifier
+                        .size(width = 54.dp, height = 10.dp)
+                        .background(
+                            Brush.radialGradient(
+                                listOf(Color.Black.copy(alpha = 0.35f), Color.Transparent)
+                            ),
+                            CircleShape
+                        )
+                )
                 Image(
                     painter = painterResource(R.drawable.kaaba_mark),
                     contentDescription = null,
-                    modifier = Modifier.height(if (onTarget) 80.dp else 70.dp),
+                    modifier = Modifier.height(if (onTarget) 92.dp else 82.dp),
                     contentScale = ContentScale.Fit
                 )
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(12.dp))
                 Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
                     QiblaDial(
                         roseRotation = -35f,
@@ -2426,10 +2437,18 @@ internal fun SnapshotCompass(dark: Boolean, onTarget: Boolean = false) {
                         onTarget = onTarget
                     )
                 }
+                // The three sizes he specified, at the sizes the screen uses: the
+                // degree small, the guidance large, "تم" largest and green.
+                Text(
+                    "١٣٩ درجة",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 Text(
                     if (onTarget) "تم" else "وجّه هاتفك نحو اليمين",
                     color = if (onTarget) Accent.ok else MaterialTheme.colorScheme.onSurface,
-                    fontSize = if (onTarget) 34.sp else 22.sp,
+                    fontSize = if (onTarget) 42.sp else 26.sp,
                     fontWeight = FontWeight.Bold
                 )
             }
