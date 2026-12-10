@@ -778,42 +778,35 @@ internal fun CalibrationGuide(onClose: () -> Unit) {
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
                 )
-                // The picture is the instruction: the phone in the hand sits at the
-                // crossing of a real figure eight, and the gold trace shows the way
-                // round. The words only back it up.
-                Box(
-                    Modifier.fillMaxWidth().height(210.dp).clip(RoundedCornerShape(20.dp))
+                // His own picture, exactly as he sent it, cropped to the artwork.
+                // The panel carries the framing: a warm paper card with a gold
+                // hairline, so the picture never reads as a white hole in the dark
+                // theme and never as a grey block in the light one.
+                Surface(
+                    color = Color(0xFFF7F3EA),
+                    shape = RoundedCornerShape(20.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, PlateGold.copy(alpha = 0.55f)),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Image(
                         painter = painterResource(R.drawable.guide_compass),
-                        contentDescription = "حرّك الهاتف على شكل رقم 8",
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
-                    )
-                    CalibrationTrace(
-                        progress = 1f,
-                        phoneOutline = false,
-                        modifier = Modifier.fillMaxSize().padding(6.dp)
+                        contentDescription = "لفّ الهاتف على شكل 8",
+                        modifier = Modifier.fillMaxWidth().padding(6.dp).clip(RoundedCornerShape(14.dp)),
+                        contentScale = ContentScale.FillWidth
                     )
                 }
+                // Two short lines only: the picture carries the movement.
                 listOf(
-                    "لفّ الهاتف في إيدك على شكل 8 مرتين أو تلاتة.",
-                    "لو الاتجاه لسه غلط، اتأكد إن إذن الموقع مفعّل لسكينة."
-                ).forEachIndexed { i, line ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                        Text(
-                            plainDigits(i + 1) + ".",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Accent.qibla
-                        )
-                        Text(
-                            line,
-                            fontSize = 12.sp,
-                            lineHeight = 19.sp,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
+                    "اتجاه القبلة بيتغيّر مع المدينة والبلد، فاللي كان صح في بلدك يبقى غلط لما تسافر.",
+                    "خلّي الـ GPS وإذن الموقع شغالين لسكينة، وإلا البوصلة مالهاش اتجاه تشاور عليه.",
+                    "امسك الهاتف ولفّه في إيدك على شكل 8 مرتين أو تلاتة."
+                ).forEach { line ->
+                    Text(
+                        line,
+                        fontSize = 12.sp,
+                        lineHeight = 19.sp,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
                 }
                 // One clear action, oval, as he asked: it closes the guide.
                 // Gold in both themes, as he asked for the controls, with dark ink

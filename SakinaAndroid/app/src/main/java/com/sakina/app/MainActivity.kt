@@ -193,6 +193,29 @@ class MainActivity : ComponentActivity() {
         }
         setContent { SakinaApp(this) }
     }
+
+    private var lastLockPush = 0L
+
+    /**
+     * Opening the app inside a protection window presents the lock. Without this
+     * the window was decorative: the home screen came up as usual and the only
+     * sign of the protection was a notification.
+     */
+    override fun onResume() {
+        super.onResume()
+        val prefs = getSharedPreferences("sakina", MODE_PRIVATE)
+        val until = prefs.getLong("lock_until", 0L)
+        if (until <= System.currentTimeMillis()) return
+        if (!SecretKey.hasKey(this)) return
+        // A lock that closes itself would otherwise bounce straight back here.
+        if (System.currentTimeMillis() - lastLockPush < 5_000L) return
+        lastLockPush = System.currentTimeMillis()
+        startActivity(
+            android.content.Intent(this, LockActivity::class.java)
+                .putExtra("lock_until", until)
+                .putExtra("night", prefs.getBoolean("lock_is_night", false))
+        )
+    }
 }
 
 /** One short line the owner can act on, instead of only "the download failed". */

@@ -86,6 +86,10 @@ object Readiness {
     )
 
     /** What the lock itself reported the last time it tried to pin the screen. */
+    /** "Display over other apps": without it the lock cannot come up by itself. */
+    fun overlayDone(activity: Activity): Boolean =
+        android.provider.Settings.canDrawOverlays(activity)
+
     fun pinningState(activity: Activity): Boolean? {
         val prefs = activity.getSharedPreferences("sakina", Context.MODE_PRIVATE)
         return if (prefs.contains("pinning_ok")) prefs.getBoolean("pinning_ok", false) else null
@@ -123,6 +127,14 @@ object Readiness {
                 "battery", "استثناء البطارية",
                 if (battery) "مستثنى، فلا يؤجل النظام التنبيه." else "مطلوب كي لا يؤجل النظام تنبيه الصلاة.",
                 battery, true
+            ),
+            Item(
+                "overlay", "الظهور فوق التطبيقات",
+                if (overlayDone(activity))
+                    "مسموح، فشاشة الحماية تقدر تطلع لوحدها في وقتها."
+                else
+                    "مطلوب لتطلع شاشة الحماية لوحدها. من الإعدادات: التطبيقات، سكينة، «الظهور فوق التطبيقات».",
+                overlayDone(activity), true
             ),
             Item(
                 "pinning", "قفل المهام (تثبيت الشاشة)",

@@ -79,8 +79,11 @@ class AlarmReceiver : BroadcastReceiver() {
             context, 7400 + requestCode, snooze,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+        // The real end of the window, not its start: a tap on this notification
+        // used to hand the lock a time that had already passed, so the lock opened
+        // and closed itself at once and the phone looked like it went home.
         val open = Intent(context, LockActivity::class.java)
-            .putExtra("lock_until", windowStart)
+            .putExtra("lock_until", until)
             .putExtra("night", lockAction == Scheduler.ACTION_NIGHT_LOCK)
         open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val openPending = PendingIntent.getActivity(
@@ -129,6 +132,14 @@ class AlarmReceiver : BroadcastReceiver() {
         // out. Until the owner sets one, no lock starts at all.
         if (!SecretKey.hasKey(context)) {
             android.util.Log.i("SakinaLock", "lock refused: no key")
+            // Silence here looked like the protection working. It never started.
+            postNotification(
+                context,
+                "الحماية مش هتشتغل من غير مفتاح",
+                "افتح سكينة، وحدّد «المفتاح السري» من شاشة الجاهزية. من غيره الحماية مش بتقفل الهاتف.",
+                Intent(context, MainActivity::class.java),
+                7104
+            )
             return
         }
         val now = System.currentTimeMillis()
