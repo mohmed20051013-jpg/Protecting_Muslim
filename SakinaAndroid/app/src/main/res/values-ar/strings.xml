@@ -531,4 +531,5 @@
     <string name="ready_all_on">كل ما تحتاجه سكينة مفعّل. يكفي أن تتركه يعمل.</string>
     <string name="ready_count">%1$s من %2$s جاهزة. تحت كل بند صورة تقول لك أين تضغط.</string>
     <string name="ready_start">تم، ابدأ</string>
+    <string name="lock_open_key_action">فتح حقل المفتاح السري</string>
 </resources>

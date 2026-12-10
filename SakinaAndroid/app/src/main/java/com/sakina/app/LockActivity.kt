@@ -60,6 +60,9 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -531,14 +534,24 @@ internal fun LockScreen(
 
             Spacer(Modifier.height(14.dp))
             Text(stringResource(R.string.lock_remaining), color = LockGold, fontSize = 13.sp)
+            // The way out stays reachable when he hides its button: a long press on
+            // the countdown asks for the secret key. An accessibility service takes
+            // the raw gesture for itself, so the same door is offered as an action
+            // TalkBack can announce and run.
+            val openKeyLabel = stringResource(R.string.lock_open_key_action)
             Text(
                 formatRemaining(remaining),
                 color = LockGold, fontSize = 40.sp, fontWeight = FontWeight.SemiBold,
-                // The way out stays reachable when he hides its button: a long press
-                // on the countdown asks for the secret key instead of showing it.
-                modifier = Modifier.pointerInput(Unit) {
-                    detectTapGestures(onLongPress = { onOpenPin() })
-                }
+                modifier = Modifier
+                    .pointerInput(Unit) { detectTapGestures(onLongPress = { onOpenPin() }) }
+                    .semantics {
+                        customActions = listOf(
+                            CustomAccessibilityAction(openKeyLabel) {
+                                onOpenPin()
+                                true
+                            }
+                        )
+                    }
             )
             Text(stringResource(R.string.lock_ends_alone), color = LockMint, fontSize = 12.sp)
             if (cameBack) {

@@ -516,4 +516,5 @@
     <string name="ready_all_on">Everything Sakina needs is on. All you have to do is leave it working.</string>
     <string name="ready_count">%1$s of %2$s ready. Under each row there is a picture showing where to tap.</string>
     <string name="ready_start">Done, start</string>
+    <string name="lock_open_key_action">Open the secret key field</string>
 </resources>

@@ -526,4 +526,5 @@
     <string name="ready_all_on">Всё, что нужно Sakina, включено. Достаточно оставить его работать.</string>
     <string name="ready_count">%1$s из %2$s готово. Под каждым пунктом есть картинка, где нажимать.</string>
     <string name="ready_start">Готово, начать</string>
+    <string name="lock_open_key_action">Открыть поле секретного ключа</string>
 </resources>
