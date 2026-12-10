@@ -39,6 +39,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -48,10 +49,11 @@ import kotlinx.coroutines.withContext
 
 /**
  * The Quran as a mushaf rather than a feed: the surah list opens a reader for
- * one surah, every ayah carries its number, and the tafsir of the ayah the
- * reader taps sits under the page. The text and the tafsir are shown exactly as
- * they came from Tanzil and from the Muyassar tafsir, with the two credit lines
- * the sources require.
+ * one surah, every ayah carries its number, and the page opens as text alone.
+ * The tafsir is never forced on the reader: a single button under the page opens
+ * it for the ayah he has selected, and it closes again and gives the page back.
+ * The text and the tafsir are shown exactly as they came from Tanzil and from the
+ * Muyassar tafsir, with the credit lines the sources require next to them.
  */
 @Composable
 fun QuranScreen(initialSurah: Int? = null) {
@@ -79,7 +81,7 @@ private fun SurahList(onOpen: (Int) -> Unit) {
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        ScreenTitle("القرآن الكريم", "١١٤ سورة · التفسير الميسر مع كل آية")
+        ScreenTitle("القرآن الكريم", "١١٤ سورة · النص كاملاً، والتفسير عند الطلب")
         LazyColumn(
             Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -133,6 +135,7 @@ private fun SurahReader(number: Int, onBack: () -> Unit) {
     }
     val accent = Accent.adhkar
     var selected by remember(number) { mutableStateOf(1) }
+    var tafsirOpen by remember(number) { mutableStateOf(false) }
     val loaded = detail
     Column(
         Modifier
@@ -174,11 +177,10 @@ private fun SurahReader(number: Int, onBack: () -> Unit) {
             }
         } else {
             val chosen = loaded.ayahs.firstOrNull { it.n == selected } ?: loaded.ayahs.first()
-            // The ayahs scroll; the tafsir of the chosen ayah stays on the page,
-            // the way a mushaf with a commentary in the margin would.
+            // The page is the text. Nothing competes with it until he asks.
             Column(
                 Modifier
-                    .weight(0.58f)
+                    .weight(if (tafsirOpen) 0.55f else 1f)
                     .verticalScroll(rememberScrollState())
             ) {
                 GlassCard(Modifier.fillMaxWidth(), accent = accent, shape = RoundedCornerShape(26.dp)) {
@@ -217,21 +219,37 @@ private fun SurahReader(number: Int, onBack: () -> Unit) {
                     }
                 }
             }
-            TafsirPanel(
-                ayah = chosen,
-                modifier = Modifier
-                    .weight(0.42f)
-                    .fillMaxWidth()
-            )
+            if (tafsirOpen) {
+                TafsirPanel(
+                    ayah = chosen,
+                    onClose = { tafsirOpen = false },
+                    modifier = Modifier
+                        .weight(0.45f)
+                        .fillMaxWidth()
+                )
+            } else {
+                // One control, always in the same place under his thumb, and it
+                // names the ayah it will open.
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Accent.dua.copy(alpha = 0.16f))
+                        .clickable { tafsirOpen = true }
+                        .padding(vertical = 13.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "تفسير الآية " + arabicDigits(chosen.n),
+                        color = Accent.dua,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
             Text(
                 quranCredit,
-                fontSize = 10.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.fillMaxWidth(),
-                textAlign = TextAlign.Center
-            )
-            Text(
-                tafsirCredit,
                 fontSize = 10.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
@@ -283,13 +301,25 @@ private fun AyahLine(ayah: Ayah, accent: Color, isSelected: Boolean, onClick: ()
 }
 
 @Composable
-private fun TafsirPanel(ayah: Ayah, modifier: Modifier = Modifier) {
+private fun TafsirPanel(ayah: Ayah, onClose: () -> Unit, modifier: Modifier = Modifier) {
     GlassCard(modifier, accent = Accent.dua, shape = RoundedCornerShape(24.dp)) {
-        Text(
-            "التفسير الميسر — الآية " + arabicDigits(ayah.n),
-            fontSize = 12.sp,
-            color = Accent.dua
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "التفسير الميسر — الآية " + arabicDigits(ayah.n),
+                fontSize = 12.sp,
+                color = Accent.dua,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                "إغلاق",
+                fontSize = 12.sp,
+                color = Accent.dua,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable(onClick = onClose)
+                    .padding(horizontal = 10.dp, vertical = 4.dp)
+            )
+        }
         Spacer(Modifier.height(6.dp))
         Column(
             Modifier
@@ -301,6 +331,13 @@ private fun TafsirPanel(ayah: Ayah, modifier: Modifier = Modifier) {
                 fontSize = 15.sp,
                 lineHeight = 29.sp,
                 color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(Modifier.height(8.dp))
+            // The source line travels with the tafsir, wherever it is shown.
+            Text(
+                tafsirCredit,
+                fontSize = 10.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }

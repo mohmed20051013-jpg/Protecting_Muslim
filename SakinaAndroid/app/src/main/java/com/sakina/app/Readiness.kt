@@ -217,7 +217,14 @@ object Readiness {
 /** One row of the "مش لاقيها؟" screen: the phone brand, its name for the setting, and where it hides. */
 internal data class AltName(val vendor: String, val name: String, val where: String)
 
-/** The picture, the steps and the vendor names for one readiness card. */
+/**
+ * The picture, the steps and the vendor names for one readiness card.
+ *
+ * The picture is a rendered screenshot, not a drawing, and every word inside it
+ * lives in tools/guides2/render_guides.py under `S`: the grounded labels and the
+ * unverified grey sub-lines are listed separately there, so a real screenshot of
+ * the phone corrects them in one edit and one re-render.
+ */
 internal data class Guide(
     val diagram: Int,
     val steps: List<String>,
@@ -437,17 +444,24 @@ internal fun ReadinessScreen(activity: Activity, onClose: () -> Unit) {
                         }
 
                         if (guide != null) {
+                            // The pictures are phone screenshots, so they are shown
+                            // as a phone: portrait, centred, nothing stretched.
                             Box(
                                 Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(18.dp))
                                     .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.55f))
+                                    .padding(vertical = 12.dp),
+                                contentAlignment = Alignment.Center
                             ) {
                                 Image(
                                     painter = painterResource(guide.diagram),
                                     contentDescription = "صورة توضّح المكان اللي تدوس عليه",
                                     contentScale = ContentScale.Fit,
-                                    modifier = Modifier.fillMaxWidth().aspectRatio(240f / 140f)
+                                    modifier = Modifier
+                                        .height(360.dp)
+                                        .aspectRatio(9f / 16f)
+                                        .clip(RoundedCornerShape(16.dp))
                                 )
                             }
 
