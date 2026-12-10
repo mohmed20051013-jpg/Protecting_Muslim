@@ -1739,12 +1739,17 @@ private fun CommitScreen(activity: MainActivity) {
                     )
                 }
             }
+            // A count of what he did, with no total to measure himself against:
+            // nothing here should read as a score. An empty record shows no
+            // count at all rather than a zero.
             val week = remember(logRefresh, tick) { PrayerLog.recentCount(activity, 7, today) }
-            Text(
-                "آخر ٧ أيام: " + arabicDigits(week) + " من " + arabicDigits(35),
-                fontSize = 11.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            if (!PrayerLog.isEmpty(activity)) {
+                Text(
+                    "آخر ٧ أيام: " + arabicDigits(week) + " صلاة مسجلة",
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             Text(
                 "السجل ده على الهاتف بس: مفيش حساب، مفيش إنترنت، مفيش نسخة على أي سيرفر. ومفيش يوم بيتحسب عليك غلط.",
                 fontSize = 10.sp,
