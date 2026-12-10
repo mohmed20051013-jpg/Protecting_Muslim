@@ -343,4 +343,16 @@
     <string name="dhikr_count_each">بقي %1$s من %2$s. اضغط على العدد مع كل مرة.</string>
     <string name="dhikr_copied">تم النسخ</string>
     <string name="dhikr_copy">نسخ الذكر</string>
+    <string name="adhkar_morning_card">أذكار الصباح</string>
+    <string name="adhkar_evening_card">أذكار المساء</string>
+    <plurals name="adhkar_count">
+        <item quantity="one">%1$s ذكر</item>
+        <item quantity="two">%1$s ذكران</item>
+        <item quantity="few">%1$s أذكار</item>
+        <item quantity="many">%1$s ذكرًا</item>
+        <item quantity="other">%1$s ذكر</item>
+    </plurals>
+    <string name="greeting">السلام عليكم</string>
+    <string name="secret_title">اختر مفتاحك السري</string>
+    <string name="secret_body">هو وحده الذي يفتح شاشة الحماية إن احتجت. لا يوجد مفتاح افتراضي، ولا يمكن قراءته بعد الحفظ، فلا تنسه.</string>
 </resources>

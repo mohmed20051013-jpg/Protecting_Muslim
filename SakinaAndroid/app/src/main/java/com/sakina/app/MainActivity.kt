@@ -2690,7 +2690,7 @@ internal fun HomeHeader(today: LocalDate) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(
-                "السلام عليكم",
+                stringResource(R.string.greeting),
                 color = MaterialTheme.colorScheme.onSurface,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold
@@ -2877,8 +2877,8 @@ internal fun SnapshotAdhkarHome(dark: Boolean) {
                 ScreenTitle(stringResource(R.string.nav_adhkar), stringResource(R.string.adhkar_subtitle))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     listOf(
-                        "أذكار الصباح" to Adhkar.categories.first { it.title.contains("الصباح") }.items.size,
-                        "أذكار المساء" to AdhkarEvening.items.size
+                        stringResource(R.string.adhkar_morning_card) to Adhkar.categories.first { it.title.contains("الصباح") }.items.size,
+                        stringResource(R.string.adhkar_evening_card) to AdhkarEvening.items.size
                     ).forEachIndexed { index, pair ->
                         val chosen = index == 1
                         PressableCard(
@@ -2896,7 +2896,7 @@ internal fun SnapshotAdhkarHome(dark: Boolean) {
                             )
                             Spacer(Modifier.height(4.dp))
                             Text(
-                                plainDigits(pair.second) + " ذكر",
+                                pluralStringResource(R.plurals.adhkar_count, pair.second, plainDigits(pair.second)),
                                 color = Accent.adhkar,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.SemiBold
@@ -2955,9 +2955,9 @@ internal fun SnapshotSecretKey() {
                 .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text("اختر مفتاحك السري", color = CreamSoft, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.secret_title), color = CreamSoft, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             Text(
-                "هو وحده الذي يفتح شاشة الحماية إن احتجت. لا يوجد مفتاح افتراضي، ولا يمكن قراءته بعد الحفظ، فلا تنسه.",
+                stringResource(R.string.secret_body),
                 color = Mist,
                 fontSize = 12.sp,
                 lineHeight = 20.sp

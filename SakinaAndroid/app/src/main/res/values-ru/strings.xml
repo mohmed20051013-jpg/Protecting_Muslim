@@ -341,4 +341,15 @@
     <string name="dhikr_count_each">Осталось %1$s из %2$s. Нажимайте на число с каждым разом.</string>
     <string name="dhikr_copied">Скопировано</string>
     <string name="dhikr_copy">Скопировать зикр</string>
+    <string name="adhkar_morning_card">Утренние азкары</string>
+    <string name="adhkar_evening_card">Вечерние азкары</string>
+    <plurals name="adhkar_count">
+        <item quantity="one">%1$s зикр</item>
+        <item quantity="few">%1$s зикра</item>
+        <item quantity="many">%1$s зикров</item>
+        <item quantity="other">%1$s зикра</item>
+    </plurals>
+    <string name="greeting">Мир вам</string>
+    <string name="secret_title">Выберите секретный ключ</string>
+    <string name="secret_body">Только он открывает экран защиты, если понадобится. Ключа по умолчанию нет, и после сохранения его нельзя прочитать, поэтому не забудьте его.</string>
 </resources>
