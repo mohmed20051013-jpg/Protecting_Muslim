@@ -110,7 +110,9 @@ internal fun QiblaScreen(activity: MainActivity) {
     var azimuth by remember { mutableFloatStateOf(0f) }
     var accuracy by remember { mutableStateOf(CompassAccuracy.UNRELIABLE) }
     var hasCompass by remember { mutableStateOf(true) }
-    var showTrueNorth by remember { mutableStateOf(true) }
+    // True north or magnetic north is his choice, so it survives closing the app.
+    val prefs = remember { activity.getSharedPreferences("sakina", android.content.Context.MODE_PRIVATE) }
+    var showTrueNorth by remember { mutableStateOf(prefs.getBoolean("qibla_true_north", true)) }
     var showOptions by remember { mutableStateOf(false) }
     var showHelp by remember { mutableStateOf(false) }
     // An open help card or compass option closes on back instead of the app.
@@ -315,7 +317,10 @@ internal fun QiblaScreen(activity: MainActivity) {
                     CompassOptions(
                         showTrueNorth = showTrueNorth,
                         declination = declination,
-                        onSwitch = { showTrueNorth = it }
+                        onSwitch = {
+                            showTrueNorth = it
+                            prefs.edit().putBoolean("qibla_true_north", it).apply()
+                        }
                     )
                 }
 

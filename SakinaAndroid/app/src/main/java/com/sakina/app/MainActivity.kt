@@ -1938,6 +1938,11 @@ private fun SettingsScreen(activity: MainActivity) {
                     val values = listOf(before, iqama, duration, after).map { it.toIntOrNull() }
                     if (values.any { it == null || it !in 0..180 }) {
                         status = "أدخل أرقاماً من 0 إلى 180 دقيقة."
+                    } else if (values.sumOf { it!! } < 1) {
+                        // All four at zero would make a window that opens and shuts
+                        // in the same minute, so the lock would never appear and
+                        // nothing would say why.
+                        status = "مش هينفع: كل المدد صفر، فوقت الحماية هيبقى صفر دقيقة ومش هتقفل حاجة."
                     } else {
                         prefs.edit()
                             .putInt("before_adhan", values[0]!!)
