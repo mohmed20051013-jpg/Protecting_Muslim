@@ -327,4 +327,14 @@
     <string name="dhikr_tap_next">Tap anywhere for the next dhikr</string>
     <string name="dhikr_tap_each">%1$s of %2$s left. Tap anywhere with each one.</string>
     <string name="dhikr_tap_finish">Tap anywhere when you finish it</string>
+    <string name="duas_title">Du\'as</string>
+    <string name="duas_subtitle">From Hisn al-Muslim, exactly as they appear, without change</string>
+    <string name="duas_search_hint">Search by the name of the du\'a</string>
+    <string name="duas_no_match">There is no du\'a with that name. Try one word from its title.</string>
+    <string name="duas_source">Hisn al-Muslim · %1$s</string>
+    <string name="duas_swipe">Swipe sideways</string>
+    <string name="dhikr_finished_count">You have counted %1$s. Tap to start again.</string>
+    <string name="dhikr_count_each">%1$s of %2$s left. Tap the number with each one.</string>
+    <string name="dhikr_copied">Copied</string>
+    <string name="dhikr_copy">Copy the dhikr</string>
 </resources>

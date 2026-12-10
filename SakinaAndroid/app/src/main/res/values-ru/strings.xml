@@ -331,4 +331,14 @@
     <string name="dhikr_tap_next">Нажмите в любом месте для следующего зикра</string>
     <string name="dhikr_tap_each">Осталось %1$s из %2$s. Нажимайте в любом месте с каждым.</string>
     <string name="dhikr_tap_finish">Нажмите в любом месте, когда закончите</string>
+    <string name="duas_title">Дуа</string>
+    <string name="duas_subtitle">Из «Хисн аль-Муслим», как они приведены, без изменений</string>
+    <string name="duas_search_hint">Поиск по названию дуа</string>
+    <string name="duas_no_match">Дуа с таким названием нет. Попробуйте одно слово из названия.</string>
+    <string name="duas_source">Хисн аль-Муслим · %1$s</string>
+    <string name="duas_swipe">Смахните в сторону</string>
+    <string name="dhikr_finished_count">Вы отсчитали %1$s. Нажмите, чтобы начать заново.</string>
+    <string name="dhikr_count_each">Осталось %1$s из %2$s. Нажимайте на число с каждым разом.</string>
+    <string name="dhikr_copied">Скопировано</string>
+    <string name="dhikr_copy">Скопировать зикр</string>
 </resources>

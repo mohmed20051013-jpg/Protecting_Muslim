@@ -1752,18 +1752,18 @@ private fun DuasScreen() {
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        ScreenTitle("الأدعية", "من حصن المسلم، كما وردت بلا تغيير")
+        ScreenTitle(stringResource(R.string.duas_title), stringResource(R.string.duas_subtitle))
         OutlinedTextField(
             value = query,
             onValueChange = { query = it.take(40) },
-            label = { Text("ابحث باسم الدعاء") },
+            label = { Text(stringResource(R.string.duas_search_hint)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
         if (query.isNotBlank()) {
             if (matches.isEmpty()) {
                 Text(
-                    "مفيش دعاء بالاسم ده. جرّب كلمة من عنوانه.",
+                    stringResource(R.string.duas_no_match),
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1815,7 +1815,7 @@ private fun DuasScreen() {
                 GlowDivider(accent)
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "حصن المسلم · " + dua.source,
+                    stringResource(R.string.duas_source, dua.source),
                     fontSize = 10.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1833,7 +1833,7 @@ private fun DuasScreen() {
                 color = accent
             )
             Spacer(Modifier.width(10.dp))
-            Text("اسحب للجانب", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.duas_swipe), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -3323,7 +3323,7 @@ private fun DhikrCard(
                         stroke = 6f
                     ) {
                         Text(
-                            if (done) "تم" else plainDigits(left),
+                            if (done) stringResource(R.string.dhikr_done) else plainDigits(left),
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
                             color = if (done) Accent.ok else MaterialTheme.colorScheme.onSurface
@@ -3331,8 +3331,8 @@ private fun DhikrCard(
                     }
                 }
                 Text(
-                    if (done) "خلصت العدد " + plainDigits(target) + " مرة. اضغط لو عايز تعيده."
-                    else "فاضل " + plainDigits(left) + " من " + plainDigits(target) + ". اضغط على العدد مع كل مرة.",
+                    if (done) stringResource(R.string.dhikr_finished_count, plainDigits(target))
+                    else stringResource(R.string.dhikr_count_each, plainDigits(left), plainDigits(target)),
                     fontSize = 11.sp,
                     color = if (done) Accent.ok else MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -3342,7 +3342,7 @@ private fun DhikrCard(
         val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
         var copied by remember(dhikr.text) { mutableStateOf(false) }
         Text(
-            if (copied) "تم النسخ" else "نسخ الذكر",
+            if (copied) stringResource(R.string.dhikr_copied) else stringResource(R.string.dhikr_copy),
             fontSize = 11.sp,
             fontWeight = FontWeight.SemiBold,
             color = if (copied) Accent.ok else accent,

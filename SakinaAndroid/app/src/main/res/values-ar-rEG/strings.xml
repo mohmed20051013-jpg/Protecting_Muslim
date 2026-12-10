@@ -335,4 +335,14 @@
     <string name="dhikr_tap_next">اضغط في أي مكان للذكر اللي بعده</string>
     <string name="dhikr_tap_each">فاضل %1$s من %2$s. اضغط في أي مكان مع كل مرة.</string>
     <string name="dhikr_tap_finish">اضغط في أي مكان لما تخلصه</string>
+    <string name="duas_title">الأدعية</string>
+    <string name="duas_subtitle">من حصن المسلم، كما وردت بلا تغيير</string>
+    <string name="duas_search_hint">ابحث باسم الدعاء</string>
+    <string name="duas_no_match">مفيش دعاء بالاسم ده. جرّب كلمة من عنوانه.</string>
+    <string name="duas_source">حصن المسلم · %1$s</string>
+    <string name="duas_swipe">اسحب للجانب</string>
+    <string name="dhikr_finished_count">خلصت العدد %1$s مرة. اضغط لو عايز تعيده.</string>
+    <string name="dhikr_count_each">فاضل %1$s من %2$s. اضغط على العدد مع كل مرة.</string>
+    <string name="dhikr_copied">تم النسخ</string>
+    <string name="dhikr_copy">نسخ الذكر</string>
 </resources>
