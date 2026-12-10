@@ -86,5 +86,6 @@ object PrayerCalculator {
         return Times(minute(fajr), minute(sunriseRaw), minute(solarNoon), minute(asr), minute(sunsetRaw), minute(isha))
     }
 
-    fun label(minutes: Int): String = "%02d:%02d".format(minutes / 60, minutes % 60)
+    /** Prayer times are clock times, so they read the same way as every other clock. */
+    fun label(minutes: Int): String = Clock.of(minutes)
 }

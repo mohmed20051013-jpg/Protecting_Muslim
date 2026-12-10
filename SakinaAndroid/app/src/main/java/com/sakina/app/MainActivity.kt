@@ -3190,10 +3190,7 @@ private fun DhikrCard(
     }
 }
 
-private fun clockOf(epochMillis: Long): String =
-    Instant.ofEpochMilli(epochMillis).atZone(PrayerCalculator.zone).toLocalTime().let {
-        String.format(Locale.US, "%02d:%02d", it.hour, it.minute)
-    }
+private fun clockOf(epochMillis: Long): String = Clock.of(epochMillis)
 
 private fun shortSpan(millis: Long): String {
     val seconds = (millis / 1000L).coerceAtLeast(0L)
