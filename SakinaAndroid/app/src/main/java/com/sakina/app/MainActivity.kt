@@ -1977,7 +1977,7 @@ internal fun CommitContent(host: CommitHost) {
                 stringResource(R.string.commit_prayers_saved),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
+                color = GoldBright
             )
             val marked = remember(logRefresh, tick) { host.markedToday(today) }
             Text(
@@ -1987,7 +1987,7 @@ internal fun CommitContent(host: CommitHost) {
                     marked.sorted().joinToString(host.separator()) { PrayerLog.PRAYERS[it] }
                 ),
                 fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = Mist
             )
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 PrayerLog.PRAYERS.forEachIndexed { index, name ->
@@ -2021,13 +2021,13 @@ internal fun CommitContent(host: CommitHost) {
                 Text(
                     stringResource(R.string.commit_week_count, plainDigits(week)),
                     fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = Mist
                 )
             }
             Text(
                 stringResource(R.string.commit_privacy_note),
                 fontSize = 10.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = Mist
             )
             Row(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -2037,7 +2037,7 @@ internal fun CommitContent(host: CommitHost) {
                     stringResource(R.string.commit_clear),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = CreamSoft,
                     modifier = Modifier
                         .clip(RoundedCornerShape(10.dp))
                         .clickable {
@@ -2052,7 +2052,7 @@ internal fun CommitContent(host: CommitHost) {
                         stringResource(R.string.commit_cleared_undo),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = GoldBright,
                         modifier = Modifier
                             .clip(RoundedCornerShape(10.dp))
                             .clickable {
@@ -2072,7 +2072,7 @@ internal fun CommitContent(host: CommitHost) {
                 stringResource(R.string.settings_night_vigil),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
+                color = GoldBright
             )
             Text(
                 Night.line(nightStart, nightEnd),
