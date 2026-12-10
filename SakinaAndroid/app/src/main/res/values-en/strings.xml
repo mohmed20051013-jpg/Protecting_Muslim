@@ -395,4 +395,13 @@
     <string name="key_error_short">The key must be at least 4 digits.</string>
     <string name="key_error_mismatch">The two keys do not match.</string>
     <string name="key_save">Save the key and start</string>
+    <string name="quran_title">The Quran</string>
+    <string name="quran_subtitle">114 surahs · the full text, with the tafsir on request</string>
+    <string name="quran_resume">Carry on where you stopped</string>
+    <string name="quran_last_surah">Surah %1$s</string>
+    <string name="quran_search_hint">Search by the surah name or number</string>
+    <string name="quran_no_match">There is no surah with that name or number. Try part of the name, or a number from 1 to 114.</string>
+    <string name="quran_loading">Opening the surah…</string>
+    <string name="quran_meccan">Meccan</string>
+    <string name="quran_medinan">Medinan</string>
 </resources>

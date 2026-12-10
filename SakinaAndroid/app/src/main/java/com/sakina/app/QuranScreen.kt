@@ -41,6 +41,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -97,7 +98,7 @@ private fun SurahList(onOpen: (Int) -> Unit) {
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        ScreenTitle("القرآن الكريم", "114 سورة · النص كاملاً، والتفسير عند الطلب")
+        ScreenTitle(stringResource(R.string.quran_title), stringResource(R.string.quran_subtitle))
         val lastNumber = remember(surahs) {
             context.getSharedPreferences("sakina", android.content.Context.MODE_PRIVATE)
                 .getInt("quran_last_surah", 0)
@@ -112,13 +113,13 @@ private fun SurahList(onOpen: (Int) -> Unit) {
                 padding = 14.dp
             ) {
                 Text(
-                    "كمّل من حيث وقفت",
+                    stringResource(R.string.quran_resume),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    "سورة " + lastSurah.nameAr,
+                    stringResource(R.string.quran_last_surah, lastSurah.nameAr),
                     fontSize = 11.sp,
                     color = Accent.adhkar
                 )
@@ -127,13 +128,13 @@ private fun SurahList(onOpen: (Int) -> Unit) {
         OutlinedTextField(
             value = query,
             onValueChange = { query = it.take(30) },
-            label = { Text("ابحث باسم السورة أو رقمها") },
+            label = { Text(stringResource(R.string.quran_search_hint)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
         if (shown.isEmpty()) {
             Text(
-                "مفيش سورة بالاسم أو الرقم ده. جرّب جزء من الاسم أو رقم من 1 إلى 114.",
+                stringResource(R.string.quran_no_match),
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -227,7 +228,7 @@ private fun SurahReader(number: Int, onBack: () -> Unit) {
                 )
                 if (loaded != null) {
                     Text(
-                        (if (loaded.info.meccan) "مكية" else "مدنية") + " · " +
+                        (if (loaded.info.meccan) stringResource(R.string.quran_meccan) else stringResource(R.string.quran_medinan)) + " · " +
                             plainDigits(loaded.info.ayahCount) + " آية · الجزء " +
                             plainDigits(loaded.ayahs.first().juz),
                         fontSize = 11.sp,
@@ -238,7 +239,7 @@ private fun SurahReader(number: Int, onBack: () -> Unit) {
         }
         if (loaded == null) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Text("جارٍ فتح السورة…", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+                Text(stringResource(R.string.quran_loading), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
             }
         } else {
             val chosen = loaded.ayahs.firstOrNull { it.n == selected } ?: loaded.ayahs.first()

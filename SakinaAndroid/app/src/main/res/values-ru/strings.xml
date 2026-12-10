@@ -401,4 +401,13 @@
     <string name="key_error_short">Ключ должен быть не короче 4 цифр.</string>
     <string name="key_error_mismatch">Ключи не совпадают.</string>
     <string name="key_save">Сохранить ключ и начать</string>
+    <string name="quran_title">Коран</string>
+    <string name="quran_subtitle">114 сур · полный текст, тафсир по запросу</string>
+    <string name="quran_resume">Продолжить с места, где вы остановились</string>
+    <string name="quran_last_surah">Сура %1$s</string>
+    <string name="quran_search_hint">Поиск по названию или номеру суры</string>
+    <string name="quran_no_match">Суры с таким названием или номером нет. Попробуйте часть названия или номер от 1 до 114.</string>
+    <string name="quran_loading">Открываем суру…</string>
+    <string name="quran_meccan">Мекканская</string>
+    <string name="quran_medinan">Мединская</string>
 </resources>

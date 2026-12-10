@@ -406,4 +406,13 @@
     <string name="key_error_short">المفتاح 4 أرقام على الأقل.</string>
     <string name="key_error_mismatch">المفتاحان غير متطابقين.</string>
     <string name="key_save">احفظ المفتاح وابدأ</string>
+    <string name="quran_title">القرآن الكريم</string>
+    <string name="quran_subtitle">114 سورة · النص كاملاً، والتفسير عند الطلب</string>
+    <string name="quran_resume">كمّل من حيث وقفت</string>
+    <string name="quran_last_surah">سورة %1$s</string>
+    <string name="quran_search_hint">ابحث باسم السورة أو رقمها</string>
+    <string name="quran_no_match">مفيش سورة بالاسم أو الرقم ده. جرّب جزء من الاسم أو رقم من 1 إلى 114.</string>
+    <string name="quran_loading">جارٍ فتح السورة…</string>
+    <string name="quran_meccan">مكية</string>
+    <string name="quran_medinan">مدنية</string>
 </resources>
