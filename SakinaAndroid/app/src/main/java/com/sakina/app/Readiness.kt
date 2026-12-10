@@ -514,7 +514,7 @@ internal fun ReadinessCard(
                                     }
                                     if (guide.alternatives.isNotEmpty()) {
                                         Text(
-                                            "مش لاقيها؟",
+                                            stringResource(R.string.ready_not_found),
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = accent,
@@ -528,7 +528,7 @@ internal fun ReadinessCard(
 
                             if (!open && guide.alternatives.isNotEmpty()) {
                                 Text(
-                                    "مش لاقيها؟",
+                                    stringResource(R.string.ready_not_found),
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = accent,
@@ -551,7 +551,7 @@ internal fun ReadinessCard(
                                 }
                             ) {
                                 Text(
-                                    "أنا مفعّلها، كمّل",
+                                    stringResource(R.string.ready_i_turned_it_on),
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onPrimary,
@@ -616,7 +616,10 @@ internal fun ReadinessScreen(activity: Activity, onClose: () -> Unit) {
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            ScreenTitle("جهّز هاتفك", "كل بند مرة واحدة، وبعدها سيبها تعمل")
+            ScreenTitle(
+                stringResource(R.string.ready_title),
+                stringResource(R.string.ready_subtitle)
+            )
 
             Surface(
                 color = if (ready == items.size) Forest else MaterialTheme.colorScheme.surface,
@@ -625,14 +628,17 @@ internal fun ReadinessScreen(activity: Activity, onClose: () -> Unit) {
             ) {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        if (ready == items.size) "جاهز" else "يحتاج انتباه",
+                        if (ready == items.size) stringResource(R.string.ready_done)
+                        else stringResource(R.string.ready_needs_attention),
                         fontSize = 22.sp,
                         fontWeight = FontWeight.Bold,
                         color = if (ready == items.size) GoldBright else MaterialTheme.colorScheme.primary
                     )
                     Text(
-                        if (ready == items.size) "كل ما يحتاجه سكينة مفعّل. يكفي أن تتركه يعمل."
-                        else "$ready من ${items.size} جاهزة. تحت كل بند صورة تقول لك تدوس فين.",
+                        if (ready == items.size) stringResource(R.string.ready_all_on)
+                        else stringResource(
+                            R.string.ready_count, plainDigits(ready), plainDigits(items.size)
+                        ),
                         fontSize = 12.sp,
                         // Green plate on the finished card, paper on the other one:
                         // the line follows whatever ground it is actually on.
@@ -672,7 +678,7 @@ internal fun ReadinessScreen(activity: Activity, onClose: () -> Unit) {
                 modifier = Modifier.fillMaxWidth().clickable { onClose() }
             ) {
                 Text(
-                    "تم، ابدأ",
+                    stringResource(R.string.ready_start),
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onPrimary,

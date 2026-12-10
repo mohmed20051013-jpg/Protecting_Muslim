@@ -517,4 +517,13 @@
     <string name="ready_pinning_rejected">Система отказала в закреплении в прошлой блокировке, включите его ниже.</string>
     <string name="ready_pinning_by_word">Вы сказали, что включили. Проверить отсюда мы не можем и верим вам на слово.</string>
     <string name="ready_pinning_unknown">Мы не можем проверить этот шаг отсюда. Если вы уверены, что он включён, продолжайте.</string>
+    <string name="ready_not_found">Не нашли?</string>
+    <string name="ready_i_turned_it_on">Я включил, продолжить</string>
+    <string name="ready_title">Подготовьте телефон</string>
+    <string name="ready_subtitle">Каждый пункт по разу, потом оставьте его работать</string>
+    <string name="ready_done">Готово</string>
+    <string name="ready_needs_attention">Требует внимания</string>
+    <string name="ready_all_on">Всё, что нужно Sakina, включено. Достаточно оставить его работать.</string>
+    <string name="ready_count">%1$s из %2$s готово. Под каждым пунктом есть картинка, где нажимать.</string>
+    <string name="ready_start">Готово, начать</string>
 </resources>

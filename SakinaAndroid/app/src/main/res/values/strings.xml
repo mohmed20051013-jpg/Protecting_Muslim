@@ -522,4 +522,13 @@
     <string name="ready_pinning_rejected">رفض النظام التثبيت في القفل الماضي، فشغّله من الأسفل.</string>
     <string name="ready_pinning_by_word">قلت إنك شغّلته. لا نستطيع التأكد من هنا، ونأخذ بكلمتك.</string>
     <string name="ready_pinning_unknown">لا نستطيع التأكد من هذه الخطوة من هنا. إن كنت متأكداً أنها مفعّلة، فتابع عادي.</string>
+    <string name="ready_not_found">لم تجدها؟</string>
+    <string name="ready_i_turned_it_on">أنا مفعّلها، تابع</string>
+    <string name="ready_title">جهّز هاتفك</string>
+    <string name="ready_subtitle">كل بند مرة واحدة، ثم اتركه يعمل</string>
+    <string name="ready_done">جاهز</string>
+    <string name="ready_needs_attention">يحتاج انتباهاً</string>
+    <string name="ready_all_on">كل ما تحتاجه سكينة مفعّل. يكفي أن تتركه يعمل.</string>
+    <string name="ready_count">%1$s من %2$s جاهزة. تحت كل بند صورة تقول لك أين تضغط.</string>
+    <string name="ready_start">تم، ابدأ</string>
 </resources>

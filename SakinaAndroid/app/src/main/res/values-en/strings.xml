@@ -507,4 +507,13 @@
     <string name="ready_pinning_rejected">The system refused pinning in the last lock, so turn it on below.</string>
     <string name="ready_pinning_by_word">You said you turned it on. We cannot check it from here, and we take your word.</string>
     <string name="ready_pinning_unknown">We cannot check this step from here. If you are sure it is on, carry on.</string>
+    <string name="ready_not_found">Cannot find it?</string>
+    <string name="ready_i_turned_it_on">I turned it on, carry on</string>
+    <string name="ready_title">Get your phone ready</string>
+    <string name="ready_subtitle">Each row once, then leave it to work</string>
+    <string name="ready_done">Ready</string>
+    <string name="ready_needs_attention">Needs attention</string>
+    <string name="ready_all_on">Everything Sakina needs is on. All you have to do is leave it working.</string>
+    <string name="ready_count">%1$s of %2$s ready. Under each row there is a picture showing where to tap.</string>
+    <string name="ready_start">Done, start</string>
 </resources>
