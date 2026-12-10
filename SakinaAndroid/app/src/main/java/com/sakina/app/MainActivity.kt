@@ -1837,19 +1837,69 @@ private fun DuasScreen() {
     }
 }
 
+/**
+ * Everything the commitment screen needs to know, and the few things it can ask for.
+ * The screen itself is [CommitContent], which takes this instead of an Activity, so a
+ * render can draw the real screen with the real strings instead of a copy of it.
+ */
+internal interface CommitHost {
+    fun streak(): Int
+    fun total(): Int
+    fun best(): Int
+    fun recorded(): Set<String>
+    fun markedToday(today: LocalDate): Set<Int>
+    fun togglePrayer(today: LocalDate, index: Int)
+    fun hasLog(): Boolean
+    fun weekCount(today: LocalDate): Int
+    fun clear(): String?
+    fun restore(snapshot: String)
+    fun nightStart(): Int
+    fun nightEnd(): Int
+    fun writeNight(start: Int, end: Int)
+    fun separator(): String
+    fun text(id: Int, vararg args: Any): String
+}
+
 @Composable
 private fun CommitScreen(activity: MainActivity) {
+    val host = remember(activity) {
+        object : CommitHost {
+            override fun streak() = Commitment.streak(activity)
+            override fun total() = Commitment.total(activity)
+            override fun best() = Commitment.best(activity)
+            override fun recorded() = Commitment.recorded(activity).map { it.toString() }.toSet()
+            override fun markedToday(today: LocalDate) = PrayerLog.of(activity, today)
+            override fun togglePrayer(today: LocalDate, index: Int) = PrayerLog.toggle(activity, today, index)
+            override fun hasLog() = !PrayerLog.isEmpty(activity)
+            override fun weekCount(today: LocalDate) = PrayerLog.recentCount(activity, 7, today)
+            override fun clear(): String? = PrayerLog.snapshot(activity).also { PrayerLog.clear(activity) }
+            override fun restore(snapshot: String) = PrayerLog.restore(activity, snapshot)
+            override fun nightStart() = Night.start(activity)
+            override fun nightEnd() = Night.end(activity)
+            override fun writeNight(start: Int, end: Int) {
+                Night.write(activity, start, end)
+                Scheduler.scheduleAll(activity)
+            }
+            override fun separator() = activity.getString(R.string.list_separator)
+            override fun text(id: Int, vararg args: Any) = activity.getString(id, *args)
+        }
+    }
+    CommitContent(host)
+}
+
+@Composable
+internal fun CommitContent(host: CommitHost) {
     val now = rememberNow()
     val tick = now / 60_000L
-    val streak = remember(tick) { Commitment.streak(activity) }
-    val total = remember(tick) { Commitment.total(activity) }
-    val best = remember(tick) { Commitment.best(activity) }
-    val recorded = remember(tick) { Commitment.recorded(activity).map { it.toString() }.toSet() }
+    val streak = remember(tick) { host.streak() }
+    val total = remember(tick) { host.total() }
+    val best = remember(tick) { host.best() }
+    val recorded = remember(tick) { host.recorded() }
     val today = LocalDate.now(PrayerCalculator.zone)
     // The night vigil is part of the commitment, so its two ends are editable
     // here as well as in settings, and both read the same stored pair.
-    var nightStart by remember { mutableIntStateOf(Night.start(activity)) }
-    var nightEnd by remember { mutableIntStateOf(Night.end(activity)) }
+    var nightStart by remember { mutableIntStateOf(host.nightStart()) }
+    var nightEnd by remember { mutableIntStateOf(host.nightEnd()) }
     var nightStatus by remember { mutableStateOf("") }
     // His own record of the five prayers, kept on this phone only.
     var logRefresh by remember { mutableIntStateOf(0) }
@@ -1929,12 +1979,12 @@ private fun CommitScreen(activity: MainActivity) {
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
             )
-            val marked = remember(logRefresh, tick) { PrayerLog.of(activity, today) }
+            val marked = remember(logRefresh, tick) { host.markedToday(today) }
             Text(
                 if (marked.isEmpty()) stringResource(R.string.commit_prayers_empty)
                 else stringResource(
                     R.string.commit_prayers_today,
-                    marked.sorted().joinToString(activity.getString(R.string.list_separator)) { PrayerLog.PRAYERS[it] }
+                    marked.sorted().joinToString(host.separator()) { PrayerLog.PRAYERS[it] }
                 ),
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1955,7 +2005,7 @@ private fun CommitScreen(activity: MainActivity) {
                                 else MaterialTheme.colorScheme.surfaceVariant
                             )
                             .clickable {
-                                PrayerLog.toggle(activity, today, index)
+                                host.togglePrayer(today, index)
                                 logRefresh++
                             }
                             .padding(vertical = 9.dp),
@@ -1966,8 +2016,8 @@ private fun CommitScreen(activity: MainActivity) {
             // A count of what he did, with no total to measure himself against:
             // nothing here should read as a score. An empty record shows no
             // count at all rather than a zero.
-            val week = remember(logRefresh, tick) { PrayerLog.recentCount(activity, 7, today) }
-            if (!PrayerLog.isEmpty(activity)) {
+            val week = remember(logRefresh, tick) { host.weekCount(today) }
+            if (host.hasLog()) {
                 Text(
                     stringResource(R.string.commit_week_count, plainDigits(week)),
                     fontSize = 11.sp,
@@ -1991,8 +2041,7 @@ private fun CommitScreen(activity: MainActivity) {
                     modifier = Modifier
                         .clip(RoundedCornerShape(10.dp))
                         .clickable {
-                            clearedTo = PrayerLog.snapshot(activity)
-                            PrayerLog.clear(activity)
+                            clearedTo = host.clear()
                             logRefresh++
                         }
                         .padding(horizontal = 6.dp, vertical = 4.dp)
@@ -2007,7 +2056,7 @@ private fun CommitScreen(activity: MainActivity) {
                         modifier = Modifier
                             .clip(RoundedCornerShape(10.dp))
                             .clickable {
-                                PrayerLog.restore(activity, back)
+                                host.restore(back)
                                 clearedTo = null
                                 logRefresh++
                             }
@@ -2039,22 +2088,20 @@ private fun CommitScreen(activity: MainActivity) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 NightTimeButton(stringResource(R.string.settings_night_starts), nightStart) { picked ->
                     if (!Night.valid(picked, nightEnd)) {
-                        nightStatus = activity.getString(R.string.settings_night_same)
+                        nightStatus = host.text(R.string.settings_night_same)
                     } else {
                         nightStart = picked
-                        Night.write(activity, nightStart, nightEnd)
-                        Scheduler.scheduleAll(activity)
-                        nightStatus = activity.getString(R.string.settings_night_set, Night.line(nightStart, nightEnd))
+                        host.writeNight(nightStart, nightEnd)
+                        nightStatus = host.text(R.string.settings_night_set, Night.line(nightStart, nightEnd))
                     }
                 }
                 NightTimeButton(stringResource(R.string.settings_night_ends), nightEnd) { picked ->
                     if (!Night.valid(nightStart, picked)) {
-                        nightStatus = activity.getString(R.string.settings_night_same)
+                        nightStatus = host.text(R.string.settings_night_same)
                     } else {
                         nightEnd = picked
-                        Night.write(activity, nightStart, nightEnd)
-                        Scheduler.scheduleAll(activity)
-                        nightStatus = activity.getString(R.string.settings_night_set, Night.line(nightStart, nightEnd))
+                        host.writeNight(nightStart, nightEnd)
+                        nightStatus = host.text(R.string.settings_night_set, Night.line(nightStart, nightEnd))
                     }
                 }
             }
