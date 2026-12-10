@@ -2,5 +2,5 @@
     <string name="app_name">سكينة</string>
     <string name="admin_desc">يسمح لسكينة بتجهيز وضع التركيز المقيد على الجهاز عند تفعيل إدارة الجهاز بواسطة صاحبه.</string>
     <string name="lang_title">اختَر لغة التطبيق</string>
-    <string name="lang_subtitle">تتغيّر بها كل الشاشات والشرح. النص القرآني والأذكار تبقى عربية.</string>
+    <string name="lang_subtitle">الشاشات والشرح تتبع لغتك</string>
 </resources>

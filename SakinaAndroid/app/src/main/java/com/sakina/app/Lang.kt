@@ -26,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -108,9 +109,9 @@ internal fun LanguageScreen(onPick: (Lang) -> Unit) {
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             androidx.compose.foundation.Image(
-                painter = androidx.compose.ui.res.painterResource(R.drawable.sakina_emblem),
+                painter = androidx.compose.ui.res.painterResource(R.drawable.sakina_badge),
                 contentDescription = null,
-                modifier = Modifier.size(64.dp)
+                modifier = Modifier.size(84.dp).shadow(10.dp, RoundedCornerShape(19.dp))
             )
             Spacer(Modifier.height(6.dp))
             Text(
@@ -122,7 +123,8 @@ internal fun LanguageScreen(onPick: (Lang) -> Unit) {
             Text(
                 stringResource(R.string.lang_subtitle),
                 color = GoldBright,
-                fontSize = 13.sp
+                fontSize = 13.sp,
+                lineHeight = 19.sp
             )
             Spacer(Modifier.height(10.dp))
             Lang.entries.forEach { lang ->
