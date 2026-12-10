@@ -25,7 +25,7 @@ S = {
     "v_title_notifications": "الإشعارات",
     "v_title_exact": "التنبيهات والتذكيرات",
     "v_title_battery": "موفر البطارية",
-    "v_title_pinning": "قفل المهام",
+    "v_title_pinning": "قفل المهام (تثبيت الشاشة)",
     "v_title_settings": "الإعدادات",
     "v_row_notifications": "الإشعارات",
     "v_row_exact": "السماح بالتنبيهات الدقيقة",
@@ -59,6 +59,9 @@ S = {
     "u_sec_popup": "الإشعارات المنبثقة",
     "u_row_dnd": "السماح بتجاوز وضع عدم الإزعاج",
     "u_value_priority": "عالية",
+
+    # ours: the instruction that tells him to turn the second row on too
+    "i_also": "شغّلها كمان عشان شاشة سكينة تظهر فوق أي تطبيق",
 }
 
 CSS = """
@@ -89,6 +92,8 @@ body{font-family:'Noto Sans Arabic UI','Noto Sans Arabic',sans-serif;background:
 .switch.on .knob{left:5px}
 .ring{position:absolute;inset:-12px;border:5px solid #3482FF;border-radius:999px;
  box-shadow:0 0 0 10px rgba(52,130,255,.16)}
+.ring2{position:absolute;inset:-12px;border:5px dashed #E8971B;border-radius:999px}
+.desc2{font-size:24px;color:#B4740E;font-weight:700;margin-top:6px;line-height:1.45}
 .radio{width:46px;height:46px;border-radius:50%;border:4px solid #C3C6CC;position:relative}
 .radio.sel{border-color:#3482FF}
 .radio.sel:after{content:'';position:absolute;inset:9px;border-radius:50%;background:#3482FF}
@@ -156,13 +161,16 @@ def back(color):
             f'<path d="M12 17 H26" stroke="{color}" stroke-width="3.8" stroke-linecap="round"/></svg>')
 
 
-def row(label, control='chev', desc=None, ring=False, point=False):
+def row(label, control='chev', desc=None, ring=False, point=False, mark=False):
     d = f'<div class="desc">{desc}</div>' if desc else ''
     c = {'switch-on': '<div class="switch on"><div class="knob"></div></div>',
          'switch-off': '<div class="switch off"><div class="knob"></div></div>',
          'radio-sel': '<div class="radio sel"></div>',
          'radio': '<div class="radio"></div>'}.get(control, '<div class="chev"></div>')
     extra = '<div class="ring"></div>' if ring else ''
+    if mark:
+        extra += '<div class="ring2"></div>'
+        d = f'<div class="desc2">{desc}</div>' if desc else ''
     if point:
         extra += f'<div class="hand" style="left:-22px;top:42px;">{hand(68, 80)}</div>'
     return (f'<div class="row"><div class="text"><div class="label">{label}</div>{d}</div>'
@@ -180,11 +188,15 @@ def page(title, body, dark=False):
 
 def screens():
     out = {}
+    # One screen, both switches he needs on it: the master toggle he taps first,
+    # ringed and pointed at, and the pop-up toggle he must also turn on, marked
+    # differently so the two markers are never confused.
     out['guide_notifications'] = page(S['v_title_notifications'], f"""<div class="wrap">
 <div class="section">{S['u_sec_general']}</div>
 <div class="card">
 {row(S['v_row_notifications'], 'switch-on', desc=S['u_sub_notifications'], ring=True, point=True)}
 {row(S['v_row_lockscreen'], 'switch-on')}
+{row(S['v_row_popup'], 'switch-on', desc=S['i_also'], mark=True)}
 </div></div>""")
 
     out['guide_exact'] = page(S['v_title_exact'], f"""<div class="wrap">
@@ -193,14 +205,6 @@ def screens():
 {row(S['v_row_exact'], 'switch-on', desc=S['u_sub_exact'], ring=True, point=True)}
 {row(S['v_row_reminders'], 'switch-on')}
 {row(S['u_row_dnd'], 'switch-off')}
-</div></div>""")
-
-    out['guide_fullscreen'] = page(S['v_title_notifications'], f"""<div class="wrap">
-<div class="section">{S['u_sec_popup']}</div>
-<div class="card">
-{row(S['v_row_popup'], 'switch-on', desc=S['u_sub_popup'], ring=True, point=True)}
-{row(S['v_row_lockscreen'], 'switch-on')}
-{row(S['v_row_priority'], 'chev', desc=S['u_value_priority'])}
 </div></div>""")
 
     out['guide_battery'] = page(S['v_title_battery'], f"""<div class="wrap">

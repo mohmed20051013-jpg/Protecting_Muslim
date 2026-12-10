@@ -125,7 +125,7 @@ object Readiness {
                 battery, true
             ),
             Item(
-                "pinning", "تثبيت الشاشة",
+                "pinning", "قفل المهام (تثبيت الشاشة)",
                 when (pinning) {
                     true -> "التثبيت اشتغل في القفل اللي فات، وزر الرئيسية مقفول."
                     false -> "النظام رفض التثبيت في القفل اللي فات، فشغّله من تحت."
@@ -277,7 +277,10 @@ internal object Guides {
             )
         ),
         "fullscreen" to Guide(
-            R.drawable.guide_fullscreen,
+            // The same settings screen carries both switches, so both cards show
+            // the one picture: the ring is on الإشعارات, the dashed mark is on
+            // الإشعارات المنبثقة.
+            R.drawable.guide_notifications,
             listOf(
                 "هتفتح صفحة سكينة في إعدادات الموبايل.",
                 "دوس على «إشعارات ملء الشاشة» (في بعض الهواتف تحت «التطبيقات الخاصة»).",
