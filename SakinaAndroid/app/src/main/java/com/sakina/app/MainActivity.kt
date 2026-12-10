@@ -985,12 +985,16 @@ private fun PrayerLandscapeCard(
                 ) {
                     Text(name, color = CreamSoft, fontSize = 25.sp, fontWeight = FontWeight.Bold)
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(timeLabel, color = accent, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        // On the dark plate the accent must be the bright gold in
+                        // both themes: the light theme's deeper gold measured
+                        // 3.6:1 there, under the 4.5:1 a small line needs.
+                        Text(timeLabel, color = GoldBright, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                         Text("  ·  " + note, color = CreamSoft, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
                 if (remaining != null) {
-                    WaitingClock(remaining, fraction, accent)
+                    // Same reason: bright gold on the clock's own dark plate.
+                    WaitingClock(remaining, fraction, GoldBright)
                 }
             }
         }
