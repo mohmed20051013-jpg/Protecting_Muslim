@@ -245,26 +245,36 @@ internal fun QiblaScreen(activity: MainActivity) {
                         )
                     }
                 } else {
+                    // Without a compass the number is the whole answer, so it is
+                    // the loud one on that screen.
                     Text(
-                        Qibla.degreesText(shownBearing) + "°",
-                        fontSize = 52.sp,
+                        Qibla.degreesText(shownBearing) + " درجة",
+                        fontSize = 40.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
                     )
                 }
 
+                // With a dial the number is a reference, not the instruction: he
+                // reads the guidance line, so the number stays small.
                 Text(
-                    Qibla.degreesText(shownBearing) + "°",
-                    fontSize = if (hasCompass) 30.sp else 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
+                    Qibla.degreesText(shownBearing) + " درجة",
+                    fontSize = if (hasCompass) 14.sp else 18.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
                     if (showTrueNorth) "من الشمال" else "من الشمال المغناطيسي",
-                    fontSize = 13.sp,
+                    fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
+                // Three sizes, and the one that matters is the loudest: the
+                // number is small, the turn is large, and "تم" is the biggest
+                // thing on the screen, in green.
+                val aligned = onTarget && trustworthy
+                val warning = !hasCompass || accuracy == CompassAccuracy.UNRELIABLE ||
+                    accuracy == CompassAccuracy.LOW
                 Text(
                     when {
                         !hasCompass -> "هاتفك لا يستطيع قياس الاتجاه، فاستخدم الرقم من الشمال بالبوصلة أو بأقرب تطبيق خرائط."
@@ -272,18 +282,27 @@ internal fun QiblaScreen(activity: MainActivity) {
                             "قراءة البوصلة غير موثوقة الآن، فمش هنرسم إبرة. حرّك الهاتف على شكل رقم ٨ في الهوا شوية، واستنى ثانية، وابعد عن أي معدن أو مغناطيس."
                         accuracy == CompassAccuracy.LOW ->
                             "دقة البوصلة ضعيفة. حرّك الهاتف على شكل رقم ٨ في الهوا، وابعد عن المعادن والأجهزة، ثم استنى الدقة تتحسن."
-                        onTarget -> "تم"
+                        aligned -> "تم"
                         // The real difference between where the phone points and
                         // the bearing, not a fixed sentence.
-                        turn > 0f -> "وجّه هاتفك لليمين"
-                        else -> "وجّه هاتفك لليسار"
+                        turn > 0f -> "وجّه هاتفك نحو اليمين"
+                        else -> "وجّه هاتفك نحو اليسار"
                     },
-                    fontSize = 13.sp,
+                    fontSize = when {
+                        aligned -> 42.sp
+                        warning -> 13.sp
+                        else -> 26.sp
+                    },
+                    fontWeight = if (warning) FontWeight.Normal else FontWeight.Bold,
+                    lineHeight = when {
+                        aligned -> 50.sp
+                        warning -> 20.sp
+                        else -> 34.sp
+                    },
                     color = when {
-                        !hasCompass -> MaterialTheme.colorScheme.onSurfaceVariant
-                        onTarget && trustworthy -> Leaf
-                        trustworthy -> MaterialTheme.colorScheme.onSurfaceVariant
-                        else -> MaterialTheme.colorScheme.secondary
+                        aligned -> Accent.ok
+                        warning -> MaterialTheme.colorScheme.onSurfaceVariant
+                        else -> MaterialTheme.colorScheme.onSurface
                     },
                     textAlign = TextAlign.Center
                 )
@@ -459,6 +478,7 @@ private fun QiblaDial(
     val ink = MaterialTheme.colorScheme.onSurfaceVariant
     val faint = ink.copy(alpha = 0.18f)
     val north = brand.accentBright
+    val ok = Accent.ok
     val needleTop = if (trustworthy) brand.amber else ink.copy(alpha = 0.50f)
     val needleBottom = if (trustworthy) Accent.dua else ink.copy(alpha = 0.32f)
     val disc = MaterialTheme.colorScheme.background.copy(alpha = 0.50f)
@@ -578,17 +598,17 @@ private fun QiblaDial(
         drawKaaba(Offset(kx, ky), radius * 0.045f, needleTop, surface)
 
         if (onTarget && needleVisible) {
-            // Aligned: a check in the middle of the dial. Nothing turns red when
-            // he is off it; the check simply appears when he is on it.
-            val mark = radius * 0.13f
+            // Aligned: a big green check in the middle of the dial. Nothing turns
+            // red when he is off it; the check simply appears when he is on it.
+            val mark = radius * 0.19f
             drawCircle(color = surface, radius = mark, center = centre)
-            drawCircle(color = north.copy(alpha = 0.55f), radius = mark, center = centre, style = Stroke(width = 2f))
-            val w = mark * 0.62f
+            drawCircle(color = ok.copy(alpha = 0.55f), radius = mark, center = centre, style = Stroke(width = 3f))
+            val w = mark * 0.66f
             val a = Offset(centre.x - w * 0.60f, centre.y + w * 0.06f)
             val b = Offset(centre.x - w * 0.12f, centre.y + w * 0.50f)
             val c = Offset(centre.x + w * 0.62f, centre.y - w * 0.48f)
-            drawLine(color = north, start = a, end = b, strokeWidth = mark * 0.19f, cap = StrokeCap.Round)
-            drawLine(color = north, start = b, end = c, strokeWidth = mark * 0.19f, cap = StrokeCap.Round)
+            drawLine(color = ok, start = a, end = b, strokeWidth = mark * 0.26f, cap = StrokeCap.Round)
+            drawLine(color = ok, start = b, end = c, strokeWidth = mark * 0.26f, cap = StrokeCap.Round)
         } else {
             drawCircle(color = surface, radius = radius * 0.045f, center = centre)
             drawCircle(color = needleTop, radius = radius * 0.045f, center = centre, style = Stroke(width = 1.8f))

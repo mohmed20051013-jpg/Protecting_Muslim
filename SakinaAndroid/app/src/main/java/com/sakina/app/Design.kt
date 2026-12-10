@@ -124,6 +124,13 @@ object Accent {
         get() = if (LocalDark.current) Color(0xFF9B7BF0) else Color(0xFF6544C2)
     val settingsDeep = Color(0xFF241A4A)
 
+    /**
+     * The colour of a thing that is done: the check on the dial, the end of a
+     * count. Green, and darker on paper so it still reads as green there.
+     */
+    val ok: Color @Composable @ReadOnlyComposable
+        get() = if (LocalDark.current) Color(0xFF34D399) else Color(0xFF0F7A4B)
+
     /** One colour per adhkar category, so no two sections look alike. */
     val categories: List<Color> @Composable @ReadOnlyComposable
         get() = if (LocalDark.current) listOf(

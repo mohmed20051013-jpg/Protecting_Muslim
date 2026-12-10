@@ -1756,6 +1756,7 @@ private fun SettingsScreen(activity: MainActivity) {
     val exactAllowed = remember(refresh) { Build.VERSION.SDK_INT < 31 || alarmManager.canScheduleExactAlarms() }
     val powerManager = activity.getSystemService(Context.POWER_SERVICE) as PowerManager
     val batteryExempt = remember(refresh) { powerManager.isIgnoringBatteryOptimizations(activity.packageName) }
+    val overlayAllowed = remember(refresh) { Settings.canDrawOverlays(activity) }
     val fullScreenAllowed = remember(refresh) {
         Build.VERSION.SDK_INT < 34 ||
             activity.getSystemService(android.app.AppOpsManager::class.java)
@@ -1988,9 +1989,10 @@ private fun SettingsScreen(activity: MainActivity) {
             StatusLine("مسؤول الجهاز", if (isOwner) "مالك الجهاز مفعّل" else if (isAdmin) "مسؤول جهاز عادي فقط" else "غير مفعّل", isOwner)
             StatusLine("التنبيهات الدقيقة", if (exactAllowed) "مسموح" else "يحتاج إذناً", exactAllowed)
             StatusLine("شاشة التنبيه الكاملة", if (fullScreenAllowed) "مسموح" else "تحتاج إذناً", fullScreenAllowed)
+            StatusLine("الظهور فوق التطبيقات", if (overlayAllowed) "مسموح" else "محتاج إذن", overlayAllowed)
             StatusLine("استثناء البطارية", if (batteryExempt) "مسموح" else "غير مفعّل", batteryExempt)
             Text(
-                "بدون صلاحية مالك الجهاز لا يستطيع أي تطبيق منع زر الهوم. سكينة تعيد نفسها للمقدمة خلال ثانية، والمكالمات تبقى متاحة، والوقت ينتهي وحده.",
+                "عشان شاشة الحماية تطلع لوحدها أول ما يبدأ الوقت، لازم تسمح لسكينة بالظهور فوق التطبيقات مرة واحدة. من غير الإذن ده الشاشة مش هتطلع غير لما تدوس على التنبيه. صلاحية مالك الجهاز بتقفل زر الهوم كمان، والمكالمات تبقى متاحة، والوقت ينتهي وحده.",
                 fontSize = 11.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -2042,6 +2044,19 @@ private fun SettingsScreen(activity: MainActivity) {
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) { Text("السماح بالتنبيهات الدقيقة") }
+            }
+            if (!overlayAllowed) {
+                OutlinedButton(
+                    onClick = {
+                        runCatching {
+                            activity.startActivity(
+                                Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
+                                    .setData(Uri.parse("package:" + activity.packageName))
+                            )
+                        }.onFailure { status = "افتح إعدادات التطبيقات واسمح لسكينة بالظهور فوق التطبيقات." }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("السماح بالظهور فوق التطبيقات") }
             }
             if (Build.VERSION.SDK_INT >= 34 && !fullScreenAllowed) {
                 OutlinedButton(
@@ -2149,9 +2164,11 @@ private fun StatusLine(label: String, value: String, ok: Boolean) {
 
 @Composable
 private fun DhikrCard(dhikr: Adhkar.Dhikr, accent: Color = Accent.adhkar) {
-    var count by rememberSaveable(dhikr.text) { mutableIntStateOf(0) }
     val target = dhikr.repeat.coerceAtLeast(1)
-    val done = count >= target
+    // The count runs down to zero the way a tally is kept by hand: ٣٣، ٣٢، ٣١،
+    // and when it reaches zero it says so instead of running into negatives.
+    var left by rememberSaveable(dhikr.text) { mutableIntStateOf(target) }
+    val done = left <= 0
     val view = LocalView.current
     GlassCard(Modifier.fillMaxWidth(), accent = accent) {
         Text(
@@ -2170,32 +2187,33 @@ private fun DhikrCard(dhikr: Adhkar.Dhikr, accent: Color = Accent.adhkar) {
                 Box(
                     Modifier.clickable {
                         if (done) {
-                            count = 0
+                            left = target
                             Haptics.tap(view)
                         } else {
-                            count += 1
-                            if (count >= target) Haptics.done(view) else Haptics.tap(view)
+                            left -= 1
+                            if (left == 0) Haptics.done(view) else Haptics.tap(view)
                         }
                     }
                 ) {
                     HeroRing(
-                        progress = count.toFloat() / target.toFloat(),
-                        accent = if (done) GoldBright else accent,
+                        progress = (target - left).toFloat() / target.toFloat(),
+                        accent = if (done) Accent.ok else accent,
                         diameter = 68.dp,
                         stroke = 6f
                     ) {
                         Text(
-                            if (done) "✓" else "$count",
+                            if (done) "تم" else arabicDigits(left),
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
-                            color = if (done) GoldBright else MaterialTheme.colorScheme.onSurface
+                            color = if (done) Accent.ok else MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
                 Text(
-                    if (done) "أتممت الذكر، اضغط للتصفير" else "اضغط للعد، تُكرَّر $target مرة",
+                    if (done) "خلصت العدد " + arabicDigits(target) + " مرة. اضغط لو عايز تعيده."
+                    else "فاضل " + arabicDigits(left) + " من " + arabicDigits(target) + ". اضغط على العدد مع كل مرة.",
                     fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = if (done) Accent.ok else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }

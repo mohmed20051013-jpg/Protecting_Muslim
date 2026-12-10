@@ -144,6 +144,19 @@ class AlarmReceiver : BroadcastReceiver() {
         Scheduler.scheduleUnlock(context, until)
         Scheduler.scheduleRecheck(context)
         val night = intent.action == Scheduler.ACTION_NIGHT_LOCK
+        // Bring the lock up directly instead of waiting for a tap. With "display
+        // over other apps" granted (or device owner) Android lets a background
+        // start through, and the screen is turned on over the keyguard by the
+        // activity itself. The notification below stays as the path that works
+        // when that is refused, and its full-screen intent is the other way in.
+        runCatching {
+            context.startActivity(
+                Intent(context, LockActivity::class.java)
+                    .putExtra("night", night)
+                    .putExtra("lock_until", until)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            )
+        }.onFailure { android.util.Log.i("SakinaLock", "direct lock start refused", it) }
         postNotification(
             context,
             if (night) "الهاتف مغلق للتقوي على الطاعات" else "الهاتف مغلق للصلاة",
