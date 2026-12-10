@@ -24,13 +24,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowForward
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,6 +78,18 @@ private fun SurahList(onOpen: (Int) -> Unit) {
     val surahs by produceState(initialValue = emptyList<SurahInfo>()) {
         value = withContext(Dispatchers.IO) { QuranData.index(context) }
     }
+    // Scrolling a hundred and fourteen names to find one is work; a name or a
+    // number is enough to narrow it.
+    var query by rememberSaveable { mutableStateOf("") }
+    val shown = remember(surahs, query) {
+        val q = query.trim()
+        if (q.isEmpty()) surahs
+        else surahs.filter { surah ->
+            surah.nameAr.contains(q) ||
+                surah.number.toString() == q ||
+                arabicDigits(surah.number) == q
+        }
+    }
     Column(
         Modifier
             .fillMaxSize()
@@ -83,11 +98,51 @@ private fun SurahList(onOpen: (Int) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         ScreenTitle("القرآن الكريم", "١١٤ سورة · النص كاملاً، والتفسير عند الطلب")
+        val lastNumber = remember(surahs) {
+            context.getSharedPreferences("sakina", android.content.Context.MODE_PRIVATE)
+                .getInt("quran_last_surah", 0)
+        }
+        val lastSurah = surahs.firstOrNull { it.number == lastNumber }
+        if (lastSurah != null) {
+            PressableCard(
+                accent = Accent.adhkar,
+                onClick = { onOpen(lastSurah.number) },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                padding = 14.dp
+            ) {
+                Text(
+                    "كمّل من حيث وقفت",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    "سورة " + lastSurah.nameAr,
+                    fontSize = 11.sp,
+                    color = Accent.adhkar
+                )
+            }
+        }
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it.take(30) },
+            label = { Text("ابحث باسم السورة أو رقمها") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        if (shown.isEmpty()) {
+            Text(
+                "مفيش سورة بالاسم أو الرقم ده. جرّب جزء من الاسم أو رقم من ١ إلى ١١٤.",
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
         LazyColumn(
             Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            items(surahs, key = { it.number }) { surah ->
+            items(shown, key = { it.number }) { surah ->
                 SurahRow(surah) { onOpen(surah.number) }
             }
         }
@@ -135,6 +190,11 @@ private fun SurahReader(number: Int, onBack: () -> Unit) {
         value = withContext(Dispatchers.IO) { QuranData.surah(context, number) }
     }
     val accent = Accent.adhkar
+    // Remembered so the list can offer to carry on where he stopped.
+    LaunchedEffect(number) {
+        context.getSharedPreferences("sakina", android.content.Context.MODE_PRIVATE)
+            .edit().putInt("quran_last_surah", number).apply()
+    }
     var selected by remember(number) { mutableStateOf(1) }
     var tafsirOpen by remember(number) { mutableStateOf(false) }
     // Back closes the tafsir first, then the surah, then the list: it never

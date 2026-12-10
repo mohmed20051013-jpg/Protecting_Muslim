@@ -35,7 +35,10 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -1394,10 +1397,15 @@ private fun PrayerScreen(activity: MainActivity) {
 }
 
 @Composable
+@OptIn(ExperimentalFoundationApi::class)
 private fun AdhkarScreen() {
     var tab by remember { mutableIntStateOf(0) }
     val accents = Accent.categories
     val view = LocalView.current
+    // The categories fill the screen, so the adhkar they open used to appear far
+    // below the fold and the tap looked like it did nothing. The list is brought
+    // into view instead.
+    val bring = remember { BringIntoViewRequester() }
     Column(
         Modifier
             .fillMaxSize()
@@ -1461,7 +1469,11 @@ private fun AdhkarScreen() {
             label = "adhkar"
         ) { current ->
             val accent = accents[current % accents.size]
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            LaunchedEffect(current) { bring.bringIntoView() }
+            Column(
+                Modifier.bringIntoViewRequester(bring),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 Adhkar.categories[current].items.forEach { DhikrCard(it, accent) }
             }
         }
@@ -2275,6 +2287,23 @@ private fun DhikrCard(dhikr: Adhkar.Dhikr, accent: Color = Accent.adhkar) {
                 )
             }
         }
+        // The text is never retyped anywhere, so a copy carries the same words.
+        val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+        var copied by remember(dhikr.text) { mutableStateOf(false) }
+        Text(
+            if (copied) "تم النسخ" else "نسخ الذكر",
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = if (copied) Accent.ok else accent,
+            modifier = Modifier
+                .clip(RoundedCornerShape(10.dp))
+                .clickable {
+                    clipboard.setText(androidx.compose.ui.text.AnnotatedString(dhikr.text))
+                    copied = true
+                    Haptics.tap(view)
+                }
+                .padding(horizontal = 6.dp, vertical = 4.dp)
+        )
     }
 }
 
