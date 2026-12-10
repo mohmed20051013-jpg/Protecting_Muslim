@@ -111,4 +111,9 @@ class RenderTest {
     fun headerDark() {
         paparazzi.snapshot(name = "header-dark") { SnapshotHeader(dark = true) }
     }
+
+    @Test
+    fun languagePicker() {
+        paparazzi.snapshot(name = "language-picker") { SnapshotLanguage() }
+    }
 }

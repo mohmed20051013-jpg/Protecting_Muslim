@@ -108,9 +108,9 @@ internal fun LanguageScreen(onPick: (Lang) -> Unit) {
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             androidx.compose.foundation.Image(
-                painter = androidx.compose.ui.res.painterResource(R.drawable.sakina_mark),
+                painter = androidx.compose.ui.res.painterResource(R.drawable.sakina_emblem),
                 contentDescription = null,
-                modifier = Modifier.size(64.dp).clip(RoundedCornerShape(21.dp))
+                modifier = Modifier.size(64.dp)
             )
             Spacer(Modifier.height(6.dp))
             Text(
