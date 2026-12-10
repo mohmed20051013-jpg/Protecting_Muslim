@@ -1389,7 +1389,7 @@ private fun AdhkarScreen() {
     // The evening section is its own set now: the twenty-two entries of the page
     // he gave us, in that page's order, each carrying the count it prints.
     val eveningItems = AdhkarEvening.items.map { Adhkar.Dhikr(text = it.text, repeat = it.repeat) }
-    val sections = listOf("أذكار الصباح" to shared.items, "أذكار المساء" to eveningItems)
+    val sections = listOf(stringResource(R.string.adhkar_morning) to shared.items, stringResource(R.string.adhkar_evening) to eveningItems)
     val others = Adhkar.categories.filter { !it.title.contains("الصباح") }
     var section by rememberSaveable { mutableIntStateOf(if (hour in 4..14) 0 else 1) }
     var otherIndex by rememberSaveable { mutableIntStateOf(-1) }
@@ -1408,7 +1408,7 @@ private fun AdhkarScreen() {
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        ScreenTitle("الأذكار", "من حصن المسلم، كما وردت بلا تغيير")
+        ScreenTitle(stringResource(R.string.nav_adhkar), stringResource(R.string.adhkar_subtitle))
 
         // The two halves of the day, each with its own counts.
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -1436,14 +1436,14 @@ private fun AdhkarScreen() {
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        plainDigits(pair.second.size) + " ذكر",
+                        stringResource(R.string.adhkar_count, plainDigits(pair.second.size)),
                         color = accent,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold
                     )
                     Spacer(Modifier.weight(1f))
                     Text(
-                        if (index == (if (hour in 4..14) 0 else 1)) "دلوقتي" else "",
+                        if (index == (if (hour in 4..14) 0 else 1)) stringResource(R.string.adhkar_now) else "",
                         color = accent,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold
@@ -1463,15 +1463,15 @@ private fun AdhkarScreen() {
             )
             Text(
                 if (otherIndex < 0 && section == 1)
-                    "اثنان وعشرون ذكرًا من صفحة أذكار المساء، بنصها وعددها وترتيبها كما هي."
-                else "الصيغة الصباحية كما وردت في المصدر.",
+                    stringResource(R.string.adhkar_evening_note)
+                else stringResource(R.string.adhkar_morning_note),
                 fontSize = 11.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
         // Everything else stays one tap away, never mixed into the two sections.
-        Text("أذكار المناسبات", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+        Text(stringResource(R.string.adhkar_occasions), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             others.chunked(2).forEachIndexed { rowIndex, pair ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -2755,7 +2755,7 @@ internal fun SnapshotAdhkarHome(dark: Boolean) {
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                ScreenTitle("الأذكار", "من حصن المسلم، كما وردت بلا تغيير")
+                ScreenTitle(stringResource(R.string.nav_adhkar), stringResource(R.string.adhkar_subtitle))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     listOf(
                         "أذكار الصباح" to Adhkar.categories.first { it.title.contains("الصباح") }.items.size,
@@ -2784,7 +2784,7 @@ internal fun SnapshotAdhkarHome(dark: Boolean) {
                             )
                             Spacer(Modifier.weight(1f))
                             Text(
-                                if (index == (if (hour in 4..14) 0 else 1)) "دلوقتي" else "",
+                                if (index == (if (hour in 4..14) 0 else 1)) stringResource(R.string.adhkar_now) else "",
                                 color = Accent.adhkar,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold
@@ -2792,7 +2792,7 @@ internal fun SnapshotAdhkarHome(dark: Boolean) {
                         }
                     }
                 }
-                Text("أذكار المناسبات", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                Text(stringResource(R.string.adhkar_occasions), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Adhkar.categories.filter { !it.title.contains("الصباح") }.chunked(2).forEach { pair ->
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

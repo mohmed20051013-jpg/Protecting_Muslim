@@ -176,4 +176,12 @@
     <string name="prayer_dst_off_note">One hour back</string>
     <string name="prayer_dst_status">Daylight saving: %1$s (%2$s).</string>
     <string name="prayer_alert_note">The alert rings at the clock time shown in the table.</string>
+    <string name="adhkar_morning">Morning dhikr</string>
+    <string name="adhkar_evening">Evening dhikr</string>
+    <string name="adhkar_subtitle">From Hisn al-Muslim, exactly as they came</string>
+    <string name="adhkar_count">%1$s dhikr</string>
+    <string name="adhkar_now">Now</string>
+    <string name="adhkar_evening_note">Twenty-two dhikr from the evening adhkar page, with their text, count and order exactly as they are.</string>
+    <string name="adhkar_morning_note">The morning wording as it came in the source.</string>
+    <string name="adhkar_occasions">Occasion dhikr</string>
 </resources>

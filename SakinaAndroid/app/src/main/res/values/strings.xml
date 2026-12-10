@@ -176,4 +176,12 @@
     <string name="prayer_dst_off_note">أؤخّر ساعة</string>
     <string name="prayer_dst_status">التوقيت الصيفي: %1$s (%2$s).</string>
     <string name="prayer_alert_note">التنبيه يضرب على الساعة المعروضة في الجدول.</string>
+    <string name="adhkar_morning">أذكار الصباح</string>
+    <string name="adhkar_evening">أذكار المساء</string>
+    <string name="adhkar_subtitle">من حصن المسلم، كما وردت بلا تغيير</string>
+    <string name="adhkar_count">%1$s ذكر</string>
+    <string name="adhkar_now">الآن</string>
+    <string name="adhkar_evening_note">اثنان وعشرون ذكرًا من صفحة أذكار المساء، بنصها وعددها وترتيبها كما هي.</string>
+    <string name="adhkar_morning_note">الصيغة الصباحية كما وردت في المصدر.</string>
+    <string name="adhkar_occasions">أذكار المناسبات</string>
 </resources>

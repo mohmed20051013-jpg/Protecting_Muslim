@@ -176,4 +176,12 @@
     <string name="prayer_dst_off_note">На час назад</string>
     <string name="prayer_dst_status">Летнее время: %1$s (%2$s).</string>
     <string name="prayer_alert_note">Сигнал срабатывает по времени, показанному в таблице.</string>
+    <string name="adhkar_morning">Утренние зикры</string>
+    <string name="adhkar_evening">Вечерние зикры</string>
+    <string name="adhkar_subtitle">Из Хисн аль-Муслим, без изменений</string>
+    <string name="adhkar_count">Зикров: %1$s</string>
+    <string name="adhkar_now">Сейчас</string>
+    <string name="adhkar_evening_note">Двадцать два зикра со страницы вечерних зикров, с их текстом, числом и порядком без изменений.</string>
+    <string name="adhkar_morning_note">Утренняя редакция, как в источнике.</string>
+    <string name="adhkar_occasions">Зикры по случаю</string>
 </resources>
