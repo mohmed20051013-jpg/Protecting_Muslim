@@ -250,7 +250,7 @@ object Readiness {
 }
 
 /** One row of the "مش لاقيها؟" screen: the phone brand, its name for the setting, and where it hides. */
-internal data class AltName(val vendor: String, val name: String, val where: String)
+internal data class AltName(val vendor: Int, val name: Int, val where: Int)
 
 /**
  * The picture, the steps and the vendor names for one readiness card.
@@ -280,11 +280,11 @@ internal object Guides {
             listOf(R.string.guide_notif_s1, R.string.guide_notif_s2, R.string.guide_notif_s3),
             null,
             listOf(
-                AltName("أندرويد الأصلي", "الإشعارات", "الإعدادات ثم التطبيقات ثم سكينة ثم الإشعارات"),
-                AltName("شاومي (MIUI وHyperOS)", "الإشعارات", "الإعدادات ثم التطبيقات ثم إدارة التطبيقات ثم سكينة ثم الإشعارات"),
-                AltName("سامسونج (One UI)", "الإشعارات", "الإعدادات ثم التطبيقات ثم سكينة ثم الإشعارات"),
-                AltName("أوبو (ColorOS)", "الإشعارات", "الإعدادات ثم إدارة التطبيقات ثم سكينة ثم الإشعارات"),
-                AltName("إنفينكس (XOS)", "الإشعارات", "الإعدادات ثم التطبيقات ثم سكينة ثم الإشعارات")
+                AltName(R.string.vendor_stock, R.string.notifications_stock_name, R.string.notifications_stock_where),
+                AltName(R.string.vendor_xiaomi, R.string.notifications_xiaomi_name, R.string.notifications_xiaomi_where),
+                AltName(R.string.vendor_samsung, R.string.notifications_samsung_name, R.string.notifications_samsung_where),
+                AltName(R.string.vendor_oppo, R.string.notifications_oppo_name, R.string.notifications_oppo_where),
+                AltName(R.string.vendor_infinix, R.string.notifications_infinix_name, R.string.notifications_infinix_where)
             )
         ),
         "exact" to Guide(
@@ -292,11 +292,9 @@ internal object Guides {
             listOf(R.string.guide_exact_s1, R.string.guide_exact_s2, R.string.guide_exact_s3),
             R.string.guide_exact_hint,
             listOf(
-                AltName("أندرويد الأصلي", "التنبيهات والتذكيرات", "الإعدادات ثم التطبيقات ثم سكينة ثم التنبيهات والتذكيرات"),
-                AltName("شاومي (MIUI وHyperOS)", "التنبيهات والتذكيرات أو المنبهات والتذكيرات", "إدارة التطبيقات ثم سكينة ثم التنبيهات والتذكيرات"),
-                AltName("سامسونج (One UI)", "المنبهات والتذكيرات", "الإعدادات ثم التطبيقات ثم سكينة ثم المنبهات والتذكيرات"),
-                AltName("أوبو (ColorOS)", "المنبهات والتذكيرات", "الإعدادات ثم إدارة التطبيقات ثم سكينة"),
-                AltName("إنفينكس (XOS)", "المنبهات والتذكيرات", "الإعدادات ثم التطبيقات ثم سكينة")
+                AltName(R.string.vendor_stock, R.string.exact_stock_name, R.string.exact_stock_where),
+                AltName(R.string.vendor_xiaomi, R.string.exact_xiaomi_name, R.string.exact_xiaomi_where),
+                AltName(R.string.vendor_samsung, R.string.exact_samsung_name, R.string.exact_samsung_where)
             )
         ),
         "fullscreen" to Guide(
@@ -304,11 +302,8 @@ internal object Guides {
             listOf(R.string.guide_full_s1, R.string.guide_full_s2, R.string.guide_full_s3),
             R.string.guide_full_hint,
             listOf(
-                AltName("أندرويد 14 وما بعده", "إشعارات ملء الشاشة", "الإعدادات ثم التطبيقات ثم التطبيقات الخاصة ثم إشعارات ملء الشاشة"),
-                AltName("شاومي (MIUI وHyperOS)", "الإشعارات المنبثقة", "إدارة التطبيقات ثم سكينة ثم الإشعارات"),
-                AltName("سامسونج (One UI)", "إشعارات ملء الشاشة", "الإعدادات ثم التطبيقات ثم سكينة ثم الإشعارات"),
-                AltName("أوبو (ColorOS)", "الإشعارات المنبثقة", "الإعدادات ثم إدارة التطبيقات ثم سكينة ثم الإشعارات"),
-                AltName("إنفينكس (XOS)", "الإشعارات المنبثقة", "الإعدادات ثم التطبيقات ثم سكينة ثم الإشعارات")
+                AltName(R.string.vendor_stock, R.string.fullscreen_stock_name, R.string.fullscreen_stock_where),
+                AltName(R.string.vendor_samsung, R.string.fullscreen_samsung_name, R.string.fullscreen_samsung_where)
             )
         ),
         "battery" to Guide(
@@ -316,11 +311,10 @@ internal object Guides {
             listOf(R.string.guide_battery_s1, R.string.guide_battery_s2, R.string.guide_battery_s3),
             R.string.guide_battery_hint,
             listOf(
-                AltName("أندرويد الأصلي", "بدون قيود", "الإعدادات ثم التطبيقات ثم سكينة ثم البطارية"),
-                AltName("شاومي (MIUI وHyperOS)", "بدون قيود", "إدارة التطبيقات ثم سكينة ثم موفر البطارية (أو «البطارية» في HyperOS)"),
-                AltName("سامسونج (One UI)", "غير مقيد", "الإعدادات ثم التطبيقات ثم سكينة ثم البطارية"),
-                AltName("أوبو (ColorOS)", "السماح بالتشغيل في الخلفية", "إدارة التطبيقات ثم سكينة ثم إدارة البطارية"),
-                AltName("إنفينكس (XOS)", "بدون قيود", "التطبيقات ثم سكينة ثم البطارية")
+                AltName(R.string.vendor_stock, R.string.battery_stock_name, R.string.battery_stock_where),
+                AltName(R.string.vendor_xiaomi, R.string.battery_xiaomi_name, R.string.battery_xiaomi_where),
+                AltName(R.string.vendor_samsung, R.string.battery_samsung_name, R.string.battery_samsung_where),
+                AltName(R.string.vendor_oppo, R.string.battery_oppo_name, R.string.battery_oppo_where)
             )
         ),
         "pinning" to Guide(
@@ -328,11 +322,10 @@ internal object Guides {
             listOf(R.string.guide_pin_s1, R.string.guide_pin_s2, R.string.guide_pin_s3),
             R.string.guide_pin_hint,
             listOf(
-                AltName("أندرويد الأصلي", "تثبيت الشاشة", "الإعدادات ثم الأمان ثم تثبيت الشاشة"),
-                AltName("شاومي (MIUI وHyperOS)", "قفل المهام", "الإعدادات ثم كلمات المرور والأمان ثم قفل المهام"),
-                AltName("سامسونج (One UI)", "تثبيت التطبيق", "الإعدادات ثم الأمان والخصوصية ثم أخرى ثم تثبيت التطبيق"),
-                AltName("أوبو (ColorOS)", "تثبيت التطبيق", "الإعدادات ثم الأمان ثم تثبيت التطبيق"),
-                AltName("إنفينكس (XOS)", "تثبيت الشاشة", "الإعدادات ثم الأمان ثم تثبيت الشاشة")
+                AltName(R.string.vendor_stock, R.string.pinning_stock_name, R.string.pinning_stock_where),
+                AltName(R.string.vendor_xiaomi, R.string.pinning_xiaomi_name, R.string.pinning_xiaomi_where),
+                AltName(R.string.vendor_samsung, R.string.pinning_samsung_name, R.string.pinning_samsung_where),
+                AltName(R.string.vendor_oppo, R.string.pinning_oppo_name, R.string.pinning_oppo_where)
             )
         )
     )
@@ -736,9 +729,9 @@ private fun AltNamesScreen(title: String, accent: Color, alternatives: List<AltN
         alternatives.forEach { alt ->
             GlassCard(Modifier.fillMaxWidth(), accent = accent, shape = RoundedCornerShape(20.dp)) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(alt.vendor, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = accent)
-                    Text(alt.name, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                    Text(alt.where, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(alt.vendor), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = accent)
+                    Text(stringResource(alt.name), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                    Text(stringResource(alt.where), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
