@@ -228,4 +228,8 @@
     <string name="settings_durations_zero">مش هينفع: كل المدد صفر، فوقت الحماية هيبقى صفر دقيقة ومش هتقفل حاجة.</string>
     <string name="settings_durations_saved">المدد اتحفظت والمواعيد اتظبطت من جديد.</string>
     <string name="settings_durations_save">حفظ مدد الصلاة</string>
+    <string name="settings_sources">مصادر النصوص</string>
+    <string name="sources_opendua_title">الأذكار بالإنجليزية: OpenDua</string>
+    <string name="sources_licence_link">صفحة رخصة البيانات (CC BY 4.0)</string>
+    <string name="sources_opendua_body">OpenDua dataset v0.0.5 (https://opendua.org), by Ihsan Labs at the Human Development Fund. Based on Hisn al-Muslim by Sa\'id ibn Ali ibn Wahf al-Qahtani. OpenDua editorial text, dataset structure and the recitation by Muhammad Jumah are licensed CC BY 4.0. OpenDua makes no ownership claim over the underlying religious texts.</string>
 </resources>

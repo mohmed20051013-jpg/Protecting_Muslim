@@ -128,6 +128,14 @@ class RenderTest {
      * locale would show the Arabic base strings and prove nothing about that.
      */
     @Test
+    fun dhikrRealEnglish() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "en"))
+        paparazzi.snapshot(name = "dhikr-real-en") {
+            SnapshotDhikrReal("\u0028\u0028\u0628\u0650\u0627\u0633\u0652\u0645\u0650\u0643\u064e \u0627\u0644\u0644\u0651\u064e\u0647\u064f\u0645\u0651\u064e \u0623\u064e\u0645\u064f\u0648\u062a\u064f \u0648\u064e\u0623\u064e\u062d\u0652\u064a\u064e\u0627\u0029\u0029.")
+        }
+    }
+
+    @Test
     fun dhikrLayersEnglish() {
         paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "en"))
         paparazzi.snapshot(name = "dhikr-layers-en") { SnapshotDhikrLayers() }

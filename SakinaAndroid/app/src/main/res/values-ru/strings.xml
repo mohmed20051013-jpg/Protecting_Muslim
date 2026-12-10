@@ -226,4 +226,8 @@
     <string name="settings_durations_zero">Так нельзя: все длительности равны нулю, и защита не закроет ничего.</string>
     <string name="settings_durations_saved">Длительности сохранены, расписание обновлено.</string>
     <string name="settings_durations_save">Сохранить длительности</string>
+    <string name="settings_sources">Источники</string>
+    <string name="sources_opendua_title">Азкары на английском: OpenDua</string>
+    <string name="sources_licence_link">Страница лицензии данных (CC BY 4.0)</string>
+    <string name="sources_opendua_body">OpenDua dataset v0.0.5 (https://opendua.org), by Ihsan Labs at the Human Development Fund. Based on Hisn al-Muslim by Sa\'id ibn Ali ibn Wahf al-Qahtani. OpenDua editorial text, dataset structure and the recitation by Muhammad Jumah are licensed CC BY 4.0. OpenDua makes no ownership claim over the underlying religious texts.</string>
 </resources>

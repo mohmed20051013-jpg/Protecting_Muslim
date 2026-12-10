@@ -317,3 +317,77 @@ internal fun SnapshotDhikrLayers() {
         }
     }
 }
+
+/**
+ * The credit the OpenDua licence requires, on the settings screen beside the other
+ * sources: the block exactly as their licence page gives it, the link to the licence,
+ * and nothing that suggests they endorse the app. It is shown in every locale in the
+ * same words, because a licence condition is not a sentence to be translated.
+ */
+@Composable
+fun SourcesBlock(accent: Color) {
+    val context = LocalContext.current
+    Block(accent) {
+        Text(
+            stringResource(R.string.settings_sources),
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary
+        )
+        Text(
+            stringResource(R.string.sources_opendua_title),
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            stringResource(R.string.sources_opendua_body),
+            fontSize = 11.sp,
+            lineHeight = 17.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            stringResource(R.string.sources_licence_link),
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = accent,
+            modifier = Modifier
+                .clip(RoundedCornerShape(10.dp))
+                .clickable {
+                    runCatching {
+                        context.startActivity(
+                            android.content.Intent(
+                                android.content.Intent.ACTION_VIEW,
+                                android.net.Uri.parse("https://opendua.org/licence/data")
+                            )
+                        )
+                    }
+                }
+                .padding(horizontal = 6.dp, vertical = 4.dp)
+        )
+    }
+}
+
+/**
+ * One real dhikr in the layout a non-Arabic reader gets, drawn by the same DhikrBody
+ * the app draws, with the layers coming from the shipped assets/dhikr/<language>.json
+ * and the labels from the locale resources. Nothing here is typed by hand except the
+ * Arabic of the dhikr itself, which is the app's own source text.
+ */
+@androidx.compose.runtime.Composable
+internal fun SnapshotDhikrReal(arabic: String) {
+    androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Ltr
+    ) {
+        MaterialTheme {
+            androidx.compose.foundation.layout.Column(
+                Modifier
+                    .fillMaxWidth()
+                    .background(androidx.compose.ui.graphics.Color(0xFFFBF7EE))
+                    .padding(20.dp)
+            ) {
+                DhikrBody(arabic, Accent.adhkar)
+            }
+        }
+    }
+}

@@ -2579,6 +2579,7 @@ private fun SettingsScreen(activity: MainActivity) {
                 activity.packageManager.getPackageInfo(activity.packageName, 0).versionName
             }.getOrNull().orEmpty()
         }
+        SourcesBlock(Accent.settings)
         Text(
             "سكينة " + versionName + " · Android 8 وما بعده",
             fontSize = 11.sp,
@@ -3080,7 +3081,7 @@ internal fun ScreenTitle(title: String, subtitle: String) {
 }
 
 @Composable
-private fun Block(accent: Color? = null, art: Int? = null, content: @Composable ColumnScope.() -> Unit) {
+internal fun Block(accent: Color? = null, art: Int? = null, content: @Composable ColumnScope.() -> Unit) {
     if (art != null) {
         // A card with its own picture: the artwork rides the top of the card and
         // fades into its surface, so the words below keep the theme's own colours
