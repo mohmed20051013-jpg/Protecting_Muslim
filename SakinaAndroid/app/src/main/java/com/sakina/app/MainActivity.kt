@@ -1539,17 +1539,20 @@ private fun AdhkarScreen() {
  * one, finishing it ends the section with «بارك الله فيك» and a way back.
  */
 @Composable
-private fun DhikrPage(
+internal fun DhikrPage(
     items: List<Adhkar.Dhikr>,
     index: Int,
     title: String,
     accent: Color,
     onBack: () -> Unit,
-    onNext: () -> Unit
+    onNext: () -> Unit,
+    startAt: Int? = null
 ) {
     val dhikr = items[index]
     val target = dhikr.repeat.coerceAtLeast(1)
-    var left by rememberSaveable(index) { mutableIntStateOf(target) }
+    // startAt exists for the render harness, which cannot tap the counter; the app
+    // always starts a dhikr at its full count.
+    var left by rememberSaveable(index) { mutableIntStateOf(startAt ?: target) }
     val done = left <= 0
     val last = index == items.lastIndex
     val view = LocalView.current
@@ -3441,6 +3444,36 @@ internal fun SnapshotHomeTop(dark: Boolean) {
             ) {
                 HomeHeader(today)
                 PrayerStrip(times, nowMinute) {}
+            }
+        }
+    }
+}
+
+/** The dhikr page mid-count, as the harness photographs it. */
+@Composable
+internal fun SnapshotDhikrPage(dark: Boolean) {
+    val brand = brandFor(AppTheme.SAKINA, dark)
+    val colors = schemeFor(AppTheme.SAKINA, dark)
+    val category = Adhkar.categories.first()
+    val items = category.items
+    // A dhikr that is actually counted, so the picture shows a count in progress.
+    val index = items.indexOfFirst { it.repeat >= 3 }.coerceAtLeast(0)
+    CompositionLocalProvider(
+        LocalLayoutDirection provides LayoutDirection.Rtl,
+        LocalBrand provides brand,
+        LocalDark provides dark
+    ) {
+        MaterialTheme(colorScheme = colors) {
+            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                DhikrPage(
+                    items = items,
+                    index = index,
+                    title = category.title,
+                    accent = Accent.adhkar,
+                    onBack = {},
+                    onNext = {},
+                    startAt = (items[index].repeat.coerceAtLeast(1) * 2 / 3).coerceAtLeast(1)
+                )
             }
         }
     }

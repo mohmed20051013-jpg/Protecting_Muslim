@@ -146,6 +146,12 @@ class RenderTest {
     }
 
     @Test
+    fun adDhikrCounter() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "ar"))
+        paparazzi.snapshot(name = "ad-dhikr-counter") { SnapshotDhikrPage(false) }
+    }
+
+    @Test
     fun adAdhkar() {
         paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "ar"))
         paparazzi.snapshot(name = "ad-adhkar") { SnapshotAdhkarHome(false) }
