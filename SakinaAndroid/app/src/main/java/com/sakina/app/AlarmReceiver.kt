@@ -51,7 +51,7 @@ class AlarmReceiver : BroadcastReceiver() {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         ensureChannel(manager)
         val builder = NotificationCompat.Builder(context, "sakina_lock")
-            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("$title بعد $minutes دقيقة")
             .setContentText("اقفل ما في يدك واستعد للصلاة.")
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
@@ -97,7 +97,7 @@ class AlarmReceiver : BroadcastReceiver() {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         ensureChannel(manager)
         val builder = NotificationCompat.Builder(context, "sakina_lock")
-            .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("$title بعد دقيقتين")
             .setContentText("ستظهر شاشة الحماية تلقائياً. عندك تأجيل واحد 5 دقائق لو محتاج.")
             .setStyle(NotificationCompat.BigTextStyle().bigText("ستظهر شاشة الحماية تلقائياً. عندك تأجيل واحد 5 دقائق لو محتاج."))
@@ -321,7 +321,7 @@ class AlarmReceiver : BroadcastReceiver() {
         target.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val pending = PendingIntent.getActivity(context, id, target, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val builder = NotificationCompat.Builder(context, "sakina_lock")
-            .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))

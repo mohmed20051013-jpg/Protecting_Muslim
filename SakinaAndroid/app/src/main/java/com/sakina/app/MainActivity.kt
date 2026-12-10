@@ -552,31 +552,7 @@ private fun HomeScreen(
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(
-                    "السلام عليكم",
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    arabicDate(today) + " · " + Hijri.of(today).text,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 11.sp
-                )
-            }
-            // Small badge: the calligraphy has no room at 46dp, so the seal
-            // carries the identity here (shield and crescent, no letters).
-            // He asked for the full gold mark everywhere, letters included, scaled
-            // down to the size the header needs instead of swapped for the seal.
-            Image(
-                painter = painterResource(R.drawable.sakina_mark),
-                contentDescription = null,
-                modifier = Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)),
-                contentScale = ContentScale.Crop
-            )
-        }
+        HomeHeader(today)
 
         // The hero: the window that matters now, as a ring that fills.
         GlassCard(Modifier.fillMaxWidth(), accent = emerald) {
@@ -2557,6 +2533,57 @@ private fun SettingsScreen(activity: MainActivity) {
             textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(4.dp))
+    }
+}
+
+/**
+ * The home header: the greeting, today's two dates, and the mark. Extracted so the
+ * snapshot tests can render the real header instead of a copy of it.
+ */
+@Composable
+internal fun HomeHeader(today: LocalDate) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(
+                "السلام عليكم",
+                color = MaterialTheme.colorScheme.onSurface,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                arabicDate(today) + " · " + Hijri.of(today).text,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 11.sp
+            )
+        }
+        // The full mark, plate and lettering included, as he drew it.
+        Image(
+            painter = painterResource(R.drawable.sakina_mark),
+            contentDescription = null,
+            modifier = Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)),
+            contentScale = ContentScale.Crop
+        )
+    }
+}
+
+/** Renders the real header for the snapshot tests. */
+@Composable
+internal fun SnapshotHeader(dark: Boolean) {
+    val brand = brandFor(AppTheme.SAKINA, dark)
+    val colors = schemeFor(AppTheme.SAKINA, dark)
+    CompositionLocalProvider(
+        LocalLayoutDirection provides LayoutDirection.Rtl,
+        LocalBrand provides brand,
+        LocalDark provides dark
+    ) {
+        MaterialTheme(colorScheme = colors) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background)
+                    .padding(16.dp)
+            ) { HomeHeader(LocalDate.now(PrayerCalculator.zone)) }
+        }
     }
 }
 

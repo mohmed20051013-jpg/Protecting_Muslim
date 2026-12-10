@@ -43,7 +43,7 @@ class WatchService : Service() {
         startForeground(
             NOTIFICATION_ID,
             NotificationCompat.Builder(this, CHANNEL)
-                .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
+                .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle("سكينة تحرس المواعيد")
                 .setContentText("الحماية تبدأ في وقتها حتى لو رفض الهاتف المنبهات الدقيقة")
                 .setOngoing(true)

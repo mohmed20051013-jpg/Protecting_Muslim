@@ -101,4 +101,14 @@ class RenderTest {
     fun compassOnTarget() {
         paparazzi.snapshot(name = "compass-on") { SnapshotCompass(dark = true, onTarget = true) }
     }
+
+    @Test
+    fun headerLight() {
+        paparazzi.snapshot(name = "header-light") { SnapshotHeader(dark = false) }
+    }
+
+    @Test
+    fun headerDark() {
+        paparazzi.snapshot(name = "header-dark") { SnapshotHeader(dark = true) }
+    }
 }

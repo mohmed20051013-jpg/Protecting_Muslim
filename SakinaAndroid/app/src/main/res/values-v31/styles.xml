@@ -9,7 +9,7 @@
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowBackground">#0F2A22</item>
         <item name="android:windowActionModeOverlay">true</item>
-        <item name="android:windowSplashScreenBackground">#1C2F4F</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="android:windowSplashScreenBackground">#15345A</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/sakina_logo_full</item>
     </style>
 </resources>

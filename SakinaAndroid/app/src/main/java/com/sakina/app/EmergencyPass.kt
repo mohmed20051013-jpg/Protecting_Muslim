@@ -72,7 +72,7 @@ object EmergencyPass {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val builder = NotificationCompat.Builder(context, CHANNEL)
-            .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(
                 if (waiting) "المكالمة لسه شغالة" else "مكالمة طوارئ: خمس دقايق"
             )
