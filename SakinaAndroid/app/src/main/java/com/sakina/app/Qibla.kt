@@ -443,7 +443,7 @@ internal fun QiblaScreen(activity: MainActivity) {
         ) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    "الرقم محسوب من إحداثيات مكانك المحفوظ إلى الكعبة على شكل الأرض، داخل الهاتف دون إنترنت. البوصلة تتأثر بالمعادن والمغناطيس، فابتعد عن الأجهزة المعدنية عند القياس.",
+                    stringResource(R.string.qibla_number_note),
                     fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -502,9 +502,11 @@ private fun CompassOptions(showTrueNorth: Boolean, declination: Float, onSwitch:
             NorthOption(stringResource(R.string.qibla_north_magnetic), !showTrueNorth, Modifier.weight(1f)) { onSwitch(false) }
         }
         Text(
-            "الفرق بين الشمالين عند مكانك " + Qibla.degreesText(abs(declination).toDouble()) +
-                "° " + (if (declination >= 0) "شرقاً" else "غرباً") +
-                ". الشمال الحقيقي هو اللي بنحسب منه اتجاه الكعبة.",
+            stringResource(
+                R.string.qibla_north_diff,
+                Qibla.degreesText(abs(declination).toDouble()),
+                stringResource(if (declination >= 0) R.string.qibla_east else R.string.qibla_west)
+            ),
             fontSize = 11.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -539,10 +541,10 @@ private fun HelpCard(onClose: () -> Unit) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Text(stringResource(R.string.qibla_how_title), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
             listOf(
-                "حط الهاتف أفقي على إيدك، بعيد عن أي حديد أو مغناطيس.",
-                "لف بجسمك لحد ما إبرة الكعبة تبقى في أعلى الدائرة جوه العلامة، وساعتها بتظهر علامة صح في النص. الخط تحت الدائرة بيقولك تلف يمين ولا شمال.",
-                "لو الدقة ضعيفة، حرّك الهاتف على شكل رقم 8 في الهوا دقيقتين.",
-                "الشمال الحقيقي والمغناطيسي بيفرقوا درجات، والفرق مكتوب في إعدادات البوصلة."
+                stringResource(R.string.qibla_how_1),
+                stringResource(R.string.qibla_how_2),
+                stringResource(R.string.qibla_how_3),
+                stringResource(R.string.qibla_how_4)
             ).forEach { line ->
                 Text("• " + line, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface)
             }

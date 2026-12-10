@@ -376,4 +376,12 @@
     <string name="qibla_how_title">إزاي تستخدم البوصلة</string>
     <string name="qibla_legend_kaaba">الذهبي: إبرة الكعبة</string>
     <string name="qibla_dial_fixed">القرص ثابت، والإبرة هي اللي بتتحرك</string>
+    <string name="qibla_how_1">حط الهاتف أفقي على إيدك، بعيد عن أي حديد أو مغناطيس.</string>
+    <string name="qibla_how_2">لف بجسمك لحد ما إبرة الكعبة تبقى في أعلى الدائرة جوه العلامة، وساعتها بتظهر علامة صح في النص. الخط تحت الدائرة بيقولك تلف يمين ولا شمال.</string>
+    <string name="qibla_how_3">لو الدقة ضعيفة، حرّك الهاتف على شكل رقم 8 في الهوا دقيقتين.</string>
+    <string name="qibla_how_4">الشمال الحقيقي والمغناطيسي بيفرقوا درجات، والفرق مكتوب في إعدادات البوصلة.</string>
+    <string name="qibla_number_note">الرقم محسوب من إحداثيات مكانك المحفوظ إلى الكعبة على شكل الأرض، داخل الهاتف دون إنترنت. البوصلة تتأثر بالمعادن والمغناطيس، فابتعد عن الأجهزة المعدنية عند القياس.</string>
+    <string name="qibla_north_diff">الفرق بين الشمالين عند مكانك %1$s° %2$s. الشمال الحقيقي هو اللي بنحسب منه اتجاه الكعبة.</string>
+    <string name="qibla_east">شرقاً</string>
+    <string name="qibla_west">غرباً</string>
 </resources>

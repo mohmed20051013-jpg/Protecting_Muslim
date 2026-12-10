@@ -365,4 +365,12 @@
     <string name="qibla_how_title">How to use the compass</string>
     <string name="qibla_legend_kaaba">Gold: the Kaaba needle</string>
     <string name="qibla_dial_fixed">The dial stays still; only the needle moves</string>
+    <string name="qibla_how_1">Hold the phone flat in your hand, away from any iron or magnet.</string>
+    <string name="qibla_how_2">Turn your body until the Kaaba needle sits at the top of the circle inside the mark; a tick then appears in the middle. The line under the circle tells you which way to turn.</string>
+    <string name="qibla_how_3">If the accuracy is low, move the phone in a figure of eight in the air for two minutes.</string>
+    <string name="qibla_how_4">True north and magnetic north differ by some degrees; the difference is written in the compass settings.</string>
+    <string name="qibla_number_note">The number is worked out from your saved location to the Kaaba on the shape of the earth, inside the phone and without the internet. A compass is affected by metal and magnets, so keep clear of metal objects while measuring.</string>
+    <string name="qibla_north_diff">The two norths differ by %1$s° %2$s where you are. True north is the one the Kaaba direction is measured from.</string>
+    <string name="qibla_east">east</string>
+    <string name="qibla_west">west</string>
 </resources>
