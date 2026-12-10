@@ -147,7 +147,20 @@ internal fun QiblaScreen(activity: MainActivity) {
         val rotation = sensors.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
         val magnetic = sensors.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD)
         val gravity = sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
-        val listeners = mutableListOf<SensorEventListener>()
+        // Every listener with the sensor it belongs to, so the compass can be
+        // switched off the moment the glass goes dark. A compass left running
+        // behind a sleeping screen is the one real drain in this app.
+        val listeners = mutableListOf<Pair<SensorEventListener, Sensor>>()
+
+        fun startAll() {
+            listeners.forEach { (listener, sensor) ->
+                sensors.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)
+            }
+        }
+
+        fun stopAll() {
+            listeners.forEach { (listener, _) -> sensors.unregisterListener(listener) }
+        }
 
         fun accuracyOf(value: Int): CompassAccuracy = when (value) {
             SensorManager.SENSOR_STATUS_ACCURACY_HIGH -> CompassAccuracy.HIGH
@@ -172,8 +185,7 @@ internal fun QiblaScreen(activity: MainActivity) {
                     accuracy = accuracyOf(value)
                 }
             }
-            listeners += listener
-            sensors.registerListener(listener, rotation, SensorManager.SENSOR_DELAY_UI)
+            listeners += listener to rotation
         } else if (magnetic != null && gravity != null) {
             // Older phones without a fused rotation vector still have the two raw
             // sensors, and their azimuth is a real reading rather than a guess.
@@ -200,14 +212,30 @@ internal fun QiblaScreen(activity: MainActivity) {
 
                 override fun onAccuracyChanged(sensor: Sensor?, value: Int) = Unit
             }
-            listeners += listener
-            sensors.registerListener(listener, magnetic, SensorManager.SENSOR_DELAY_UI)
-            sensors.registerListener(listener, gravity, SensorManager.SENSOR_DELAY_UI)
+            listeners += listener to magnetic
+            listeners += listener to gravity
         } else {
             hasCompass = false
         }
 
-        onDispose { listeners.forEach { sensors.unregisterListener(it) } }
+        // Registered only while this screen is up and the glass is awake.
+        startAll()
+        val screen = object : android.content.BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: android.content.Intent) {
+                if (intent.action == android.content.Intent.ACTION_SCREEN_OFF) stopAll() else startAll()
+            }
+        }
+        activity.registerReceiver(
+            screen,
+            android.content.IntentFilter().apply {
+                addAction(android.content.Intent.ACTION_SCREEN_ON)
+                addAction(android.content.Intent.ACTION_SCREEN_OFF)
+            }
+        )
+        onDispose {
+            runCatching { activity.unregisterReceiver(screen) }
+            stopAll()
+        }
     }
 
     // The sensor reads magnetic north; the bearing is measured from true north.
