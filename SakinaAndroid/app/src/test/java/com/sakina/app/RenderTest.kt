@@ -133,6 +133,14 @@ class RenderTest {
     }
 
     @Test
+    fun commitArabicPinned() {
+        // Arabic plural rules only apply when the resource locale is Arabic, so the
+        // snapshot is taken with the config pinned to ar rather than the host default.
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "ar"))
+        paparazzi.snapshot(name = "commit-ar-pinned") { SnapshotCommit() }
+    }
+
+    @Test
     fun commitEnglish() {
         paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "en"))
         paparazzi.snapshot(name = "commit-en") { SnapshotCommit() }

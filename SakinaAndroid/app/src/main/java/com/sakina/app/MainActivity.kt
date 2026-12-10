@@ -114,6 +114,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -1949,7 +1950,7 @@ internal fun CommitContent(host: CommitHost) {
                 Text(stringResource(R.string.commit_streak_now), fontSize = 12.sp, color = CreamSoft)
                 Text(
                     if (streak == 0) stringResource(R.string.commit_no_streak)
-                    else stringResource(R.string.commit_streak_days, plainDigits(streak)),
+                    else pluralStringResource(R.plurals.commit_streak_days, streak, plainDigits(streak)),
                     fontSize = 26.sp,
                     fontWeight = FontWeight.Bold,
                     color = GoldBright
@@ -2019,7 +2020,7 @@ internal fun CommitContent(host: CommitHost) {
             val week = remember(logRefresh, tick) { host.weekCount(today) }
             if (host.hasLog()) {
                 Text(
-                    stringResource(R.string.commit_week_count, plainDigits(week)),
+                    pluralStringResource(R.plurals.commit_week_count, week, plainDigits(week)),
                     fontSize = 11.sp,
                     color = Mist
                 )

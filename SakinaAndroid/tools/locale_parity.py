@@ -15,11 +15,22 @@ import os
 import re
 import sys
 
-KEY = re.compile(r'<string name="([^"]+)"')
+# Plurals are keys too: a missing plural falls back to the base language just as
+# silently as a missing string, and a plural with no "other" cannot be shown at all.
+KEY = re.compile(r'<(?:string|plurals) name="([^"]+)"')
+PLURAL = re.compile(r'<plurals name="([^"]+)">(.*?)</plurals>', re.S)
 
 def keys_of(path):
     with open(path, encoding="utf-8") as handle:
         return set(KEY.findall(handle.read()))
+
+def plurals_without_other(path):
+    with open(path, encoding="utf-8") as handle:
+        text = handle.read()
+    return sorted(
+        name for name, body in PLURAL.findall(text)
+        if 'quantity="other"' not in body
+    )
 
 def main():
     parser = argparse.ArgumentParser()
@@ -45,6 +56,12 @@ def main():
             continue
         missing = sorted(base - keys_of(file))
         extra = sorted(keys_of(file) - base)
+        no_other = plurals_without_other(file)
+        if no_other:
+            print(f"{name}: plural with no \"other\" quantity")
+            for key in no_other:
+                print(f"  no other  {key}")
+            problems += 1
         if missing or extra:
             problems += 1
             print(f"{name}: {len(missing)} missing, {len(extra)} unknown")

@@ -271,14 +271,24 @@
     <string name="commit_hero_title">Обязательство</string>
     <string name="commit_hero_sub">Каждый день защиты идёт вам в счёт</string>
     <string name="commit_streak_now">Текущая серия</string>
+    <plurals name="commit_streak_days">
+        <item quantity="one">%1$s день подряд</item>
+        <item quantity="few">%1$s дня подряд</item>
+        <item quantity="many">%1$s дней подряд</item>
+        <item quantity="other">%1$s дня подряд</item>
+    </plurals>
+    <plurals name="commit_week_count">
+        <item quantity="one">Последние 7 дней: %1$s намаз отмечен</item>
+        <item quantity="few">Последние 7 дней: %1$s намаза отмечено</item>
+        <item quantity="many">Последние 7 дней: %1$s намазов отмечено</item>
+        <item quantity="other">Последние 7 дней: %1$s намаза отмечено</item>
+    </plurals>
     <string name="commit_no_streak">Серии пока нет</string>
-    <string name="commit_streak_days">%1$s дней подряд</string>
     <string name="commit_total_days">Всего дней</string>
     <string name="commit_longest">Самая длинная серия</string>
     <string name="commit_prayers_saved">Сохранённые намазы</string>
     <string name="commit_prayers_empty">Пока ничего не отмечено. Нажмите на намаз, который вы совершили.</string>
     <string name="commit_prayers_today">Отмечено сегодня: %1$s</string>
-    <string name="commit_week_count">Последние 7 дней: %1$s намазов отмечено</string>
     <string name="commit_privacy_note">Эта запись живёт только на телефоне: ни аккаунта, ни интернета, ни копии на каком-либо сервере. И ни один день не засчитывается вам ошибочно.</string>
     <string name="commit_clear">Очистить запись</string>
     <string name="commit_cleared_undo">Очищено · вернуть</string>
@@ -292,5 +302,5 @@
     <string name="commit_badge_best">Ваша самая длинная серия: %1$s дней.</string>
     <string name="commit_how_days">Как считаются дни</string>
     <string name="commit_how_days_note">Один день за каждый день, в который вы довели хотя бы одно окно защиты до конца. Перезагрузка телефона не отменяет защиту, а выход по секретному ключу не считается завершением.</string>
-    <string name="list_separator">, </string>
+    <string name="list_separator">", "</string>
 </resources>
