@@ -65,6 +65,40 @@ fun readerTag(): String {
  * shows its Arabic alone and no chevron, so an unsourced transliteration cannot reach
  * a reader and the screen never looks broken or half-translated.
  */
+/**
+ * The row that hides and shows the Arabic: the whole row is the target, the label
+ * says what it opens in the reader's own language, and the chevron only says which
+ * way it will go. Both the real screen and the render test draw this one composable,
+ * so a render can never show a row the app does not actually draw.
+ */
+@Composable
+internal fun ArabicDisclosureRow(open: Boolean, accent: Color, onToggle: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(accent.copy(alpha = 0.07f))
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onToggle() }
+            .padding(horizontal = 12.dp, vertical = 10.dp)
+    ) {
+        Text(
+            stringResource(R.string.dhikr_arabic_text),
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            color = accent,
+            modifier = Modifier.weight(1f)
+        )
+        Icon(
+            imageVector = if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+            contentDescription = null,
+            tint = accent,
+            modifier = Modifier.size(20.dp)
+        )
+    }
+}
+
 @Composable
 fun DhikrBody(
     arabic: String,
@@ -94,32 +128,9 @@ fun DhikrBody(
     Column(Modifier.fillMaxWidth()) {
         DhikrLayersBlock(layer, accent, big, align)
         Spacer(Modifier.height(if (big) 20.dp else 14.dp))
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .background(accent.copy(alpha = 0.07f))
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
-                    open = !open
-                    Haptics.tap(view)
-                }
-                .padding(horizontal = 12.dp, vertical = 10.dp)
-        ) {
-            Text(
-                stringResource(R.string.dhikr_arabic_text),
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = accent,
-                modifier = Modifier.weight(1f)
-            )
-            Icon(
-                imageVector = if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                contentDescription = null,
-                tint = accent,
-                modifier = Modifier.size(20.dp)
-            )
+        ArabicDisclosureRow(open = open, accent = accent) {
+            open = !open
+            Haptics.tap(view)
         }
         if (open) {
             Spacer(Modifier.height(if (big) 16.dp else 12.dp))
@@ -263,7 +274,8 @@ object TafsirLangStore {
  * Layout proof for the dhikr as a non-Arabic reader gets it: the two sourced layers
  * first, then the Arabic behind its own chevron. Drawn with obvious placeholders so a
  * render can never be mistaken for sourced text; the real strings arrive only through
- * assets/dhikr/<language>.json.
+ * assets/dhikr/<language>.json. The labels and the row are the app's own composables,
+ * not copies of them, so what the render shows is what the screen draws.
  */
 @androidx.compose.runtime.Composable
 internal fun SnapshotDhikrLayers() {
@@ -273,7 +285,7 @@ internal fun SnapshotDhikrLayers() {
         source = "PLACEHOLDER source line"
     )
     androidx.compose.runtime.CompositionLocalProvider(
-        androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr
+        androidx.compose.ui.platform.LocalLayoutDirection provides LayoutDirection.Ltr
     ) {
         MaterialTheme {
             androidx.compose.foundation.layout.Column(
@@ -284,62 +296,11 @@ internal fun SnapshotDhikrLayers() {
             ) {
                 DhikrLayersBlock(placeholder, accent = Accent.adhkar)
                 Spacer(Modifier.height(14.dp))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Accent.adhkar.copy(alpha = 0.07f))
-                        .padding(horizontal = 12.dp, vertical = 10.dp)
-                ) {
-                    Text(
-                        "Arabic text",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Accent.adhkar,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Icon(
-                        Icons.Rounded.ExpandMore,
-                        contentDescription = null,
-                        tint = Accent.adhkar,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
+                ArabicDisclosureRow(open = false, accent = Accent.adhkar) {}
                 Spacer(Modifier.height(24.dp))
-                Text(
-                    "OPEN STATE",
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = androidx.compose.ui.graphics.Color(0xFF20180A)
-                )
-                Spacer(Modifier.height(12.dp))
                 DhikrLayersBlock(placeholder, accent = Accent.adhkar)
                 Spacer(Modifier.height(14.dp))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Accent.adhkar.copy(alpha = 0.07f))
-                        .padding(horizontal = 12.dp, vertical = 10.dp)
-                ) {
-                    Text(
-                        "Arabic text",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Accent.adhkar,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Icon(
-                        Icons.Rounded.ExpandLess,
-                        contentDescription = null,
-                        tint = Accent.adhkar,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
+                ArabicDisclosureRow(open = true, accent = Accent.adhkar) {}
                 Spacer(Modifier.height(12.dp))
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                     Text(

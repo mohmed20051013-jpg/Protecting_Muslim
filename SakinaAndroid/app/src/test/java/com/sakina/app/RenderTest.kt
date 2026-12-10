@@ -122,6 +122,17 @@ class RenderTest {
         paparazzi.snapshot(name = "dhikr-layers") { SnapshotDhikrLayers() }
     }
 
+    /**
+     * The same block drawn in the English locale, because the whole point of the two
+     * labels is that an English reader reads them in English. A render in the base
+     * locale would show the Arabic base strings and prove nothing about that.
+     */
+    @Test
+    fun dhikrLayersEnglish() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "en"))
+        paparazzi.snapshot(name = "dhikr-layers-en") { SnapshotDhikrLayers() }
+    }
+
     @Test
     fun mockPhones() {
         paparazzi.snapshot(name = "mock-phones") { SnapshotMockPhones() }
