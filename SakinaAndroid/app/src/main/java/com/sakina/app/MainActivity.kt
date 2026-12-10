@@ -30,6 +30,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.pager.HorizontalPager
@@ -1376,6 +1377,7 @@ private fun AdhkarScreen() {
     val accent = Accent.adhkar
     val view = LocalView.current
 
+    Box(Modifier.fillMaxSize()) {
     Column(
         Modifier
             .fillMaxSize()
@@ -1479,41 +1481,6 @@ private fun AdhkarScreen() {
             }
         }
 
-        if (open >= 0 && open < list.size) {
-            // One dhikr on a page of its own, with the way through the section.
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    "رجوع للقائمة",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = accent,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .clickable { open = -1 }
-                        .padding(horizontal = 6.dp, vertical = 6.dp)
-                )
-                Spacer(Modifier.weight(1f))
-                Text(
-                    plainDigits(open + 1) + " من " + plainDigits(list.size),
-                    fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Text(title, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = accent)
-            DhikrCard(list[open], accent, big = true, slot = "adhkar/" + title + "/" + open)
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(
-                    onClick = { if (open > 0) open -= 1 },
-                    enabled = open > 0,
-                    modifier = Modifier.weight(1f)
-                ) { Text("اللي قبله") }
-                Button(
-                    onClick = { if (open < list.size - 1) open += 1 },
-                    enabled = open < list.size - 1,
-                    modifier = Modifier.weight(1f)
-                ) { Text("اللي بعده") }
-            }
-        } else {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 list.forEachIndexed { index, dhikr ->
                     Surface(
@@ -1555,13 +1522,162 @@ private fun AdhkarScreen() {
                     }
                 }
             }
-        }
         Text(
             "المصدر: حصن المسلم، سعيد بن علي بن وهف القحطاني، من الموقع الرسمي " + shared.source,
             fontSize = 11.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(Modifier.height(4.dp))
+    }
+
+        // The dhikr opens on a page of its own, over the whole screen, not as a
+        // card inside the list.
+        if (open >= 0 && open < list.size) {
+            DhikrPage(
+                items = list,
+                index = open,
+                title = title,
+                accent = accent,
+                onBack = { open = -1 },
+                onNext = { if (open < list.size - 1) open += 1 }
+            )
+        }
+    }
+}
+
+/**
+ * One dhikr on a full page: the words are the hero, the count sits under them,
+ * and a tap anywhere counts the dhikr he is on. It only moves on when the count
+ * is finished, so a stray tap can never skip a dhikr he has not done. On the last
+ * one, finishing it ends the section with «بارك الله فيك» and a way back.
+ */
+@Composable
+private fun DhikrPage(
+    items: List<Adhkar.Dhikr>,
+    index: Int,
+    title: String,
+    accent: Color,
+    onBack: () -> Unit,
+    onNext: () -> Unit
+) {
+    val dhikr = items[index]
+    val target = dhikr.repeat.coerceAtLeast(1)
+    var left by rememberSaveable(index) { mutableIntStateOf(target) }
+    val done = left <= 0
+    val last = index == items.lastIndex
+    val view = LocalView.current
+    val finished = done && last
+
+    fun advance() {
+        if (finished) return
+        if (done) {
+            Haptics.select(view)
+            onNext()
+        } else {
+            left -= 1
+            if (left == 0) Haptics.done(view) else Haptics.tap(view)
+        }
+    }
+
+    Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { advance() }
+        ) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .statusBarsPadding()
+                    .padding(horizontal = 18.dp, vertical = 14.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "رجوع",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = accent,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { onBack() }
+                            .padding(horizontal = 8.dp, vertical = 6.dp)
+                    )
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        plainDigits(index + 1) + " من " + plainDigits(items.size),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Text(title, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = accent)
+                Spacer(Modifier.weight(1f))
+                Text(
+                    dhikr.text,
+                    fontSize = 23.sp,
+                    lineHeight = 44.sp,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().weight(3f, fill = false).verticalScroll(rememberScrollState())
+                )
+                Spacer(Modifier.weight(1f))
+                Column(
+                    Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (finished) {
+                        Text(
+                            "بارك الله فيك",
+                            fontSize = 26.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Accent.ok,
+                            textAlign = TextAlign.Center
+                        )
+                        Text(
+                            "خلصت " + title + ". تقدر ترجع للأذكار.",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
+                        )
+                        Surface(
+                            color = PlateGold,
+                            shape = RoundedCornerShape(50),
+                            modifier = Modifier.fillMaxWidth().height(48.dp).clickable { onBack() }
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text("رجوع للأذكار", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color(0xFF20180A))
+                            }
+                        }
+                    } else {
+                        HeroRing(
+                            progress = (target - left).toFloat() / target.toFloat(),
+                            accent = if (done) Accent.ok else accent,
+                            diameter = 86.dp,
+                            stroke = 7f
+                        ) {
+                            Text(
+                                if (done) "تم" else plainDigits(left),
+                                fontSize = 22.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (done) Accent.ok else MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        Text(
+                            when {
+                                done -> "اضغط في أي مكان للذكر اللي بعده"
+                                target > 1 -> "فاضل " + plainDigits(left) + " من " + plainDigits(target) + ". اضغط في أي مكان مع كل مرة."
+                                else -> "اضغط في أي مكان لما تخلصه"
+                            },
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+            }
+        }
     }
 }
 
