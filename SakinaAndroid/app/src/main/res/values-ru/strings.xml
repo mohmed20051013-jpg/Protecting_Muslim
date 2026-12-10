@@ -494,4 +494,27 @@
     <string name="qibla_guide_travel">Направление киблы меняется с городом и страной: то, что было верно в вашей стране, станет неверным в поездке.</string>
     <string name="qibla_guide_gps">Держите GPS и разрешение на местоположение включёнными всегда.</string>
     <string name="qibla_guide_eight">Возьмите телефон и поверните его в руке восьмёркой два или три раза.</string>
+    <string name="ready_key">Секретный ключ</string>
+    <string name="ready_key_on">Задан и сохранён в зашифрованном виде; без него защита не начнётся.</string>
+    <string name="ready_key_off">Обязательно: без него защита не начнётся никогда.</string>
+    <string name="ready_notifications">Уведомления</string>
+    <string name="ready_notifications_on">Разрешены, и оповещение о намазе появится.</string>
+    <string name="ready_notifications_off">Нужны, чтобы появилось оповещение о намазе.</string>
+    <string name="ready_exact">Точные будильники</string>
+    <string name="ready_exact_on">Разрешены, и оповещение срабатывает в свою минуту.</string>
+    <string name="ready_exact_off">Нужны, чтобы оповещение срабатывало в свою минуту.</string>
+    <string name="ready_fullscreen">Полноэкранное оповещение</string>
+    <string name="ready_fullscreen_on">Разрешено, и экран Sakina показывается сам.</string>
+    <string name="ready_fullscreen_off">Нужно, чтобы экран показывался без открытия приложения.</string>
+    <string name="ready_battery">Исключение из экономии батареи</string>
+    <string name="ready_battery_on">Исключено, поэтому система не откладывает оповещение.</string>
+    <string name="ready_battery_off">Нужно, чтобы система не откладывала оповещение о намазе.</string>
+    <string name="ready_overlay">Поверх других приложений</string>
+    <string name="ready_overlay_on">Разрешено, поэтому экран защиты появляется сам в своё время.</string>
+    <string name="ready_overlay_off">Нужно, чтобы экран защиты появлялся сам. В настройках: Приложения, Sakina, Поверх других приложений.</string>
+    <string name="ready_pinning">Блокировка задач (закрепление экрана)</string>
+    <string name="ready_pinning_ok">Закрепление сработало в прошлой блокировке, кнопка Домой заблокирована.</string>
+    <string name="ready_pinning_rejected">Система отказала в закреплении в прошлой блокировке, включите его ниже.</string>
+    <string name="ready_pinning_by_word">Вы сказали, что включили. Проверить отсюда мы не можем и верим вам на слово.</string>
+    <string name="ready_pinning_unknown">Мы не можем проверить этот шаг отсюда. Если вы уверены, что он включён, продолжайте.</string>
 </resources>

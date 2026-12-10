@@ -501,4 +501,27 @@
     <string name="qibla_guide_travel">اتجاه القبلة بيتغيّر مع المدينة والبلد، فاللي كان صح في بلدك يبقى غلط لما تسافر.</string>
     <string name="qibla_guide_gps">خلّي الـGPS وإذن الموقع شغالين دايماً.</string>
     <string name="qibla_guide_eight">امسك الهاتف ولفّه في إيدك على شكل 8 مرتين أو تلاتة.</string>
+    <string name="ready_key">المفتاح السري</string>
+    <string name="ready_key_on">محدد ومحفوظ مشفّراً، ولا تبدأ الحماية قبله.</string>
+    <string name="ready_key_off">مطلوب: بدونه لا تبدأ الحماية إطلاقاً.</string>
+    <string name="ready_notifications">الإشعارات</string>
+    <string name="ready_notifications_on">مسموحة، وسيظهر تنبيه الصلاة.</string>
+    <string name="ready_notifications_off">مطلوبة ليظهر تنبيه الصلاة.</string>
+    <string name="ready_exact">التنبيهات الدقيقة</string>
+    <string name="ready_exact_on">مسموحة، والتنبيه يضرب في وقته.</string>
+    <string name="ready_exact_off">مطلوبة ليضرب التنبيه في دقيقته.</string>
+    <string name="ready_fullscreen">شاشة التنبيه الكاملة</string>
+    <string name="ready_fullscreen_on">مسموحة، وتظهر شاشة سكينة وحدها.</string>
+    <string name="ready_fullscreen_off">مطلوبة لتظهر الشاشة دون فتح التطبيق.</string>
+    <string name="ready_battery">استثناء البطارية</string>
+    <string name="ready_battery_on">مستثنى، فلا يؤجل النظام التنبيه.</string>
+    <string name="ready_battery_off">مطلوب كي لا يؤجل النظام تنبيه الصلاة.</string>
+    <string name="ready_overlay">الظهور فوق التطبيقات</string>
+    <string name="ready_overlay_on">مسموح، فشاشة الحماية تقدر تطلع لوحدها في وقتها.</string>
+    <string name="ready_overlay_off">مطلوب لتطلع شاشة الحماية لوحدها. من الإعدادات: التطبيقات، سكينة، «الظهور فوق التطبيقات».</string>
+    <string name="ready_pinning">قفل المهام (تثبيت الشاشة)</string>
+    <string name="ready_pinning_ok">التثبيت اشتغل في القفل اللي فات، وزر الرئيسية مقفول.</string>
+    <string name="ready_pinning_rejected">النظام رفض التثبيت في القفل اللي فات، فشغّله من تحت.</string>
+    <string name="ready_pinning_by_word">قلت إنك شغّلته. مش بنقدر نتأكد منه من هنا، وماشي بكلمتك.</string>
+    <string name="ready_pinning_unknown">مش بنقدر نتأكد من الخطوة دي من هنا. لو متأكد إنها مفعّلة، كمّل عادي.</string>
 </resources>

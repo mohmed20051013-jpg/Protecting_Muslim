@@ -120,46 +120,51 @@ object Readiness {
         val pinning = pinningState(activity)
         return listOf(
             Item(
-                "key", "المفتاح السري",
-                if (hasKey) "محدد ومحفوظ مشفّراً، ولا تبدأ الحماية قبله." else "مطلوب: بدونه لا تبدأ الحماية إطلاقاً.",
+                "key", activity.getString(R.string.ready_key),
+                activity.getString(if (hasKey) R.string.ready_key_on else R.string.ready_key_off),
                 hasKey, true
             ),
             Item(
-                "notifications", "الإشعارات",
-                if (notifications) "مسموحة، وسيظهر تنبيه الصلاة." else "مطلوبة ليظهر تنبيه الصلاة.",
+                "notifications", activity.getString(R.string.ready_notifications),
+                activity.getString(
+                    if (notifications) R.string.ready_notifications_on else R.string.ready_notifications_off
+                ),
                 notifications, true
             ),
             Item(
-                "exact", "التنبيهات الدقيقة",
-                if (exact) "مسموحة، والتنبيه يضرب في وقته." else "مطلوبة ليضرب التنبيه في دقيقته.",
+                "exact", activity.getString(R.string.ready_exact),
+                activity.getString(if (exact) R.string.ready_exact_on else R.string.ready_exact_off),
                 exact, true
             ),
             Item(
-                "fullscreen", "شاشة التنبيه الكاملة",
-                if (fullScreen) "مسموحة، وتظهر شاشة سكينة وحدها." else "مطلوبة لتظهر الشاشة دون فتح التطبيق.",
+                "fullscreen", activity.getString(R.string.ready_fullscreen),
+                activity.getString(
+                    if (fullScreen) R.string.ready_fullscreen_on else R.string.ready_fullscreen_off
+                ),
                 fullScreen, true
             ),
             Item(
-                "battery", "استثناء البطارية",
-                if (battery) "مستثنى، فلا يؤجل النظام التنبيه." else "مطلوب كي لا يؤجل النظام تنبيه الصلاة.",
+                "battery", activity.getString(R.string.ready_battery),
+                activity.getString(if (battery) R.string.ready_battery_on else R.string.ready_battery_off),
                 battery, true
             ),
             Item(
-                "overlay", "الظهور فوق التطبيقات",
-                if (overlayDone(activity))
-                    "مسموح، فشاشة الحماية تقدر تطلع لوحدها في وقتها."
-                else
-                    "مطلوب لتطلع شاشة الحماية لوحدها. من الإعدادات: التطبيقات، سكينة، «الظهور فوق التطبيقات».",
+                "overlay", activity.getString(R.string.ready_overlay),
+                activity.getString(
+                    if (overlayDone(activity)) R.string.ready_overlay_on else R.string.ready_overlay_off
+                ),
                 overlayDone(activity), true
             ),
             Item(
-                "pinning", "قفل المهام (تثبيت الشاشة)",
-                when {
-                    pinning == true -> "التثبيت اشتغل في القفل اللي فات، وزر الرئيسية مقفول."
-                    pinning == false -> "النظام رفض التثبيت في القفل اللي فات، فشغّله من تحت."
-                    acked(activity, "pinning") -> "قلت إنك شغّلته. مش بنقدر نتأكد منه من هنا، وماشي بكلمتك."
-                    else -> "مش بنقدر نتأكد من الخطوة دي من هنا. لو متأكد إنها مفعّلة، كمّل عادي."
-                },
+                "pinning", activity.getString(R.string.ready_pinning),
+                activity.getString(
+                    when {
+                        pinning == true -> R.string.ready_pinning_ok
+                        pinning == false -> R.string.ready_pinning_rejected
+                        acked(activity, "pinning") -> R.string.ready_pinning_by_word
+                        else -> R.string.ready_pinning_unknown
+                    }
+                ),
                 pinning == true || (pinning == null && acked(activity, "pinning")), true,
                 unverifiable = pinning == null,
                 rejected = pinning == false,

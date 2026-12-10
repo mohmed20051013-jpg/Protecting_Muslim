@@ -484,4 +484,27 @@
     <string name="qibla_guide_travel">The qibla direction changes with the city and the country, so what was right in your country is wrong when you travel.</string>
     <string name="qibla_guide_gps">Keep GPS and the location permission on at all times.</string>
     <string name="qibla_guide_eight">Hold the phone and turn it in your hand in a figure eight two or three times.</string>
+    <string name="ready_key">The secret key</string>
+    <string name="ready_key_on">Set and saved encrypted; protection does not start without it.</string>
+    <string name="ready_key_off">Required: without it protection never starts.</string>
+    <string name="ready_notifications">Notifications</string>
+    <string name="ready_notifications_on">Allowed, and the prayer alert will show.</string>
+    <string name="ready_notifications_off">Required for the prayer alert to show.</string>
+    <string name="ready_exact">Exact alarms</string>
+    <string name="ready_exact_on">Allowed, and the alert fires on its minute.</string>
+    <string name="ready_exact_off">Required for the alert to fire on its minute.</string>
+    <string name="ready_fullscreen">Full-screen alert</string>
+    <string name="ready_fullscreen_on">Allowed, and the Sakina screen shows on its own.</string>
+    <string name="ready_fullscreen_off">Required for the screen to show without opening the app.</string>
+    <string name="ready_battery">Battery exemption</string>
+    <string name="ready_battery_on">Exempt, so the system does not delay the alert.</string>
+    <string name="ready_battery_off">Required so the system does not delay the prayer alert.</string>
+    <string name="ready_overlay">Show over other apps</string>
+    <string name="ready_overlay_on">Allowed, so the protection screen can come up on its own at its time.</string>
+    <string name="ready_overlay_off">Required for the protection screen to come up on its own. In settings: Apps, Sakina, Show over other apps.</string>
+    <string name="ready_pinning">Task locking (screen pinning)</string>
+    <string name="ready_pinning_ok">Pinning worked in the last lock and Home is blocked.</string>
+    <string name="ready_pinning_rejected">The system refused pinning in the last lock, so turn it on below.</string>
+    <string name="ready_pinning_by_word">You said you turned it on. We cannot check it from here, and we take your word.</string>
+    <string name="ready_pinning_unknown">We cannot check this step from here. If you are sure it is on, carry on.</string>
 </resources>
