@@ -454,4 +454,37 @@
         <item quantity="many">%1$s آية</item>
         <item quantity="other">%1$s آية</item>
     </plurals>
+    <string name="date_line">%1$s %2$s %3$s</string>
+    <string name="hijri_date">%1$s %2$s %3$s هـ</string>
+    <string name="weekday_1">الأحد</string>
+    <string name="weekday_2">الاثنين</string>
+    <string name="weekday_3">الثلاثاء</string>
+    <string name="weekday_4">الأربعاء</string>
+    <string name="weekday_5">الخميس</string>
+    <string name="weekday_6">الجمعة</string>
+    <string name="weekday_7">السبت</string>
+    <string name="month_1">يناير</string>
+    <string name="month_2">فبراير</string>
+    <string name="month_3">مارس</string>
+    <string name="month_4">أبريل</string>
+    <string name="month_5">مايو</string>
+    <string name="month_6">يونيو</string>
+    <string name="month_7">يوليو</string>
+    <string name="month_8">أغسطس</string>
+    <string name="month_9">سبتمبر</string>
+    <string name="month_10">أكتوبر</string>
+    <string name="month_11">نوفمبر</string>
+    <string name="month_12">ديسمبر</string>
+    <string name="hijri_month_1">محرم</string>
+    <string name="hijri_month_2">صفر</string>
+    <string name="hijri_month_3">ربيع الأول</string>
+    <string name="hijri_month_4">ربيع الآخر</string>
+    <string name="hijri_month_5">جمادى الأولى</string>
+    <string name="hijri_month_6">جمادى الآخرة</string>
+    <string name="hijri_month_7">رجب</string>
+    <string name="hijri_month_8">شعبان</string>
+    <string name="hijri_month_9">رمضان</string>
+    <string name="hijri_month_10">شوال</string>
+    <string name="hijri_month_11">ذو القعدة</string>
+    <string name="hijri_month_12">ذو الحجة</string>
 </resources>

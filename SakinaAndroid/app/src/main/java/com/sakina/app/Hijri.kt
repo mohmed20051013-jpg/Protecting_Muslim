@@ -12,13 +12,19 @@ object Hijri {
     private const val PREFS = "sakina"
     private const val OFFSET = "hijri_offset"
 
-    val months = listOf(
-        "محرم", "صفر", "ربيع الأول", "ربيع الآخر", "جمادى الأولى", "جمادى الآخرة",
-        "رجب", "شعبان", "رمضان", "شوال", "ذو القعدة", "ذو الحجة"
+    private val MONTH_IDS = intArrayOf(
+        R.string.hijri_month_1, R.string.hijri_month_2, R.string.hijri_month_3, R.string.hijri_month_4,
+        R.string.hijri_month_5, R.string.hijri_month_6, R.string.hijri_month_7, R.string.hijri_month_8,
+        R.string.hijri_month_9, R.string.hijri_month_10, R.string.hijri_month_11, R.string.hijri_month_12
     )
 
     data class Date(val year: Int, val month: Int, val day: Int) {
-        val text: String get() = "$day ${months[month - 1]} $year هـ"
+        fun text(context: Context): String = context.getString(
+            R.string.hijri_date,
+            plainDigits(day),
+            context.getString(MONTH_IDS[month - 1]),
+            plainDigits(year)
+        )
     }
 
     fun offset(context: Context): Int =

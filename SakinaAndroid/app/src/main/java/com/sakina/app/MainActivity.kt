@@ -493,14 +493,24 @@ private fun rememberNow(): Long {
     return now
 }
 
-private val WEEKDAYS = listOf("الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت")
-private val MONTHS = listOf(
-    "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
-    "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"
+// Day and month names are the reader's, not the source text's, so they are
+// resources like every other word the app draws.
+private val WEEKDAY_IDS = intArrayOf(
+    R.string.weekday_1, R.string.weekday_2, R.string.weekday_3, R.string.weekday_4,
+    R.string.weekday_5, R.string.weekday_6, R.string.weekday_7
+)
+private val MONTH_IDS = intArrayOf(
+    R.string.month_1, R.string.month_2, R.string.month_3, R.string.month_4,
+    R.string.month_5, R.string.month_6, R.string.month_7, R.string.month_8,
+    R.string.month_9, R.string.month_10, R.string.month_11, R.string.month_12
 )
 
-private fun arabicDate(date: LocalDate): String =
-    WEEKDAYS[date.dayOfWeek.value % 7] + " " + date.dayOfMonth + " " + MONTHS[date.monthValue - 1]
+internal fun localDate(context: Context, date: LocalDate): String = context.getString(
+    R.string.date_line,
+    context.getString(WEEKDAY_IDS[date.dayOfWeek.value % 7]),
+    plainDigits(date.dayOfMonth),
+    context.getString(MONTH_IDS[date.monthValue - 1])
+)
 
 private data class PrayerEntry(val name: String, val minute: Int, val sunrise: Boolean = false)
 
@@ -1123,8 +1133,8 @@ private fun PrayerScreen(activity: MainActivity) {
         var hijriShift by remember { mutableIntStateOf(Hijri.offset(activity)) }
         ScreenTitle(
             stringResource(R.string.nav_prayer),
-            arabicDate(LocalDate.now(PrayerCalculator.zone)) + " · " +
-                Hijri.of(LocalDate.now(PrayerCalculator.zone), hijriShift).text
+            localDate(activity, LocalDate.now(PrayerCalculator.zone)) + " · " +
+                Hijri.of(LocalDate.now(PrayerCalculator.zone), hijriShift).text(activity)
         )
         PrayerNowCards(times, now)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -2774,7 +2784,7 @@ internal fun HomeHeader(today: LocalDate) {
                 fontWeight = FontWeight.Bold
             )
             Text(
-                arabicDate(today) + " · " + Hijri.of(today).text,
+                localDate(LocalContext.current, today) + " · " + Hijri.of(today).text(LocalContext.current),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 11.sp
             )
