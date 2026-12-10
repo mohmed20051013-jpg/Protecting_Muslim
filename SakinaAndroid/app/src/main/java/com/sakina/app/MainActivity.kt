@@ -2485,7 +2485,11 @@ private fun SettingsScreen(activity: MainActivity) {
                 color = MaterialTheme.colorScheme.primary
             )
             val allowed = stringResource(R.string.settings_state_allowed)
+            // «الشاشة» is feminine, so its row keeps its own wording; the other rows are
+            // about masculine subjects and share one. Arabic agrees the verb with the
+            // subject of each row, so a single string would put a wrong ending on one.
             val needsPermission = stringResource(R.string.settings_state_needs_permission)
+            val needsPermissionF = stringResource(R.string.settings_state_needs_permission_f)
             val off = stringResource(R.string.settings_state_off)
             StatusLine(
                 stringResource(R.string.settings_row_admin),
@@ -2494,7 +2498,7 @@ private fun SettingsScreen(activity: MainActivity) {
                 isOwner
             )
             StatusLine(stringResource(R.string.settings_row_exact), if (exactAllowed) allowed else needsPermission, exactAllowed)
-            StatusLine(stringResource(R.string.settings_row_fullscreen), if (fullScreenAllowed) allowed else needsPermission, fullScreenAllowed)
+            StatusLine(stringResource(R.string.settings_row_fullscreen), if (fullScreenAllowed) allowed else needsPermissionF, fullScreenAllowed)
             StatusLine(stringResource(R.string.settings_row_overlay), if (overlayAllowed) allowed else needsPermission, overlayAllowed)
             StatusLine(stringResource(R.string.settings_row_battery), if (batteryExempt) allowed else off, batteryExempt)
             Text(

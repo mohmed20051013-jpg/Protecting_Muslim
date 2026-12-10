@@ -267,4 +267,5 @@
     <string name="settings_battery_note">Open the battery settings yourself and allow Sakina to run in the background.</string>
     <string name="settings_allow_battery">Allow running without battery limits</string>
     <string name="settings_version_footer">Sakina %1$s · Android 8 and later</string>
+    <string name="settings_state_needs_permission_f">Needs permission</string>
 </resources>

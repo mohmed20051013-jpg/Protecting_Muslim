@@ -267,4 +267,5 @@
     <string name="settings_battery_note">Откройте настройки батареи вручную и разрешите Sakina работать в фоне.</string>
     <string name="settings_allow_battery">Разрешить работу без ограничений батареи</string>
     <string name="settings_version_footer">Sakina %1$s · Android 8 и новее</string>
+    <string name="settings_state_needs_permission_f">Нужно разрешение</string>
 </resources>

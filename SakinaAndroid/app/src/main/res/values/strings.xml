@@ -267,4 +267,5 @@
     <string name="settings_battery_note">افتح إعدادات البطارية يدوياً واسمح لسكينة بالعمل في الخلفية.</string>
     <string name="settings_allow_battery">السماح بالعمل دون قيود البطارية</string>
     <string name="settings_version_footer">سكينة %1$s · Android 8 وما بعده</string>
+    <string name="settings_state_needs_permission_f">تحتاج إذناً</string>
 </resources>
