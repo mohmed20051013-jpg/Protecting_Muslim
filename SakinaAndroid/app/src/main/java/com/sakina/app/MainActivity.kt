@@ -863,8 +863,14 @@ private fun PrayerStrip(times: PrayerCalculator.Times, nowMinute: Int, onOpen: (
 
 
 
+/**
+ * The gold used for text that sits on the cards' dark plates. The theme's own
+ * bright gold is deeper in the light theme, where it measured 3.5:1 on those
+ * plates, so this one is fixed and bright in both.
+ */
+private val PlateGold = Color(0xFFF0D79B)
+
 /** The prayer tab opens on the one prayer that matters now: its name and its ring. */
-@Composable
 /** The landscape picture that belongs to each prayer, cut from its own scene. */
 private fun sceneLandFor(name: String): Int = when (name) {
     "الفجر" -> R.drawable.scene_land_fajr
@@ -988,13 +994,13 @@ private fun PrayerLandscapeCard(
                         // On the dark plate the accent must be the bright gold in
                         // both themes: the light theme's deeper gold measured
                         // 3.6:1 there, under the 4.5:1 a small line needs.
-                        Text(timeLabel, color = GoldBright, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text(timeLabel, color = PlateGold, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                         Text("  ·  " + note, color = CreamSoft, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
                 if (remaining != null) {
                     // Same reason: bright gold on the clock's own dark plate.
-                    WaitingClock(remaining, fraction, GoldBright)
+                    WaitingClock(remaining, fraction, PlateGold)
                 }
             }
         }
