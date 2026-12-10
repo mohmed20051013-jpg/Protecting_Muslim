@@ -528,6 +528,12 @@ private fun HomeScreen(
         LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
                 RailCard(
+                    Icons.Rounded.AutoStories, "القرآن الكريم", "المصحف كاملاً",
+                    "مع التفسير الميسر", Accent.adhkar, onQuran
+                )
+            }
+            item {
+                RailCard(
                     Icons.Rounded.AccessTime, "الصلاة", next?.label ?: "غير مفعّل",
                     if (next != null) clockOf(next.startAt) else "من الإعدادات",
                     emerald, onPrayer
@@ -586,7 +592,7 @@ private fun HomeScreen(
         }
 
         Text(
-            "سكينة 1.3.0 · الحساب فلكي على الجهاز دون إنترنت",
+            "سكينة " + appVersion(activity) + " · الحساب فلكي على الجهاز دون إنترنت",
             fontSize = 10.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
@@ -594,6 +600,11 @@ private fun HomeScreen(
         )
     }
 }
+
+/** The version the phone actually has, so the footer cannot go stale again. */
+private fun appVersion(activity: MainActivity): String = runCatching {
+    activity.packageManager.getPackageInfo(activity.packageName, 0).versionName ?: ""
+}.getOrDefault("")
 
 @Composable
 private fun HeroCard(place: String) {
