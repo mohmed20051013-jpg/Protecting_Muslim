@@ -303,4 +303,17 @@
     <string name="commit_how_days">Как считаются дни</string>
     <string name="commit_how_days_note">Один день за каждый день, в который вы довели хотя бы одно окно защиты до конца. Перезагрузка телефона не отменяет защиту, а выход по секретному ключу не считается завершением.</string>
     <string name="list_separator">", "</string>
+    <string name="dl_ok">Время намазов на весь год скачано и сохранено на телефоне.</string>
+    <string name="dl_no_permission">Приложению не разрешён доступ в интернет, поэтому загрузка заблокирована. Это исправит установка новой версии.</string>
+    <string name="dl_offline">Сейчас нет подключения. Время рассчитывается на телефоне, всё продолжает работать. Попробуйте снова, когда появится связь.</string>
+    <string name="dl_server">Сервер ответил %1$s. Попробуйте снова чуть позже.</string>
+    <string name="dl_bad_data">Ответ сервера не удалось прочитать. Попробуйте снова.</string>
+    <string name="dl_failed">Не удалось связаться с сервером (%1$s). Попробуйте снова.</string>
+    <string name="next_protection">Следующая защита</string>
+    <string name="next_none">Окно не задано</string>
+    <string name="next_enable">Включите окна в настройках</string>
+    <string name="next_running">Идёт сейчас</string>
+    <string name="next_not_started">Ещё не началось</string>
+    <string name="next_left">осталось</string>
+    <string name="next_incoming">далее</string>
 </resources>

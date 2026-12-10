@@ -307,4 +307,17 @@
     <string name="commit_how_days">كيف تُحتسب الأيام</string>
     <string name="commit_how_days_note">يوم واحد لكل يوم تكمّل فيه فترة حماية واحدة على الأقل لآخرها. إعادة تشغيل الموبايل مش بتلغي الحماية، والخروج بالمفتاح السري مش بيتحسب إكمال.</string>
     <string name="list_separator">"، "</string>
+    <string name="dl_ok">تم تنزيل مواقيت السنة كلها وحفظها على الهاتف.</string>
+    <string name="dl_no_permission">التطبيق مش مسموح له يستخدم الإنترنت، فالتنزيل مقفول. ده بيتصلح بتثبيت النسخة الجديدة.</string>
+    <string name="dl_offline">مفيش نت دلوقتي. المواقيت محسوبة على الهاتف وكل حاجة شغالة. جرّب تاني لما النت يرجع.</string>
+    <string name="dl_server">السيرفر رد %1$s. جرّب تاني بعد شوية.</string>
+    <string name="dl_bad_data">الرد اللي وصل من السيرفر مش مفهوم. جرّب تاني.</string>
+    <string name="dl_failed">مش قادرين نوصل للسيرفر (%1$s). جرّب تاني.</string>
+    <string name="next_protection">الحماية القادمة</string>
+    <string name="next_none">لا فترة مجدولة</string>
+    <string name="next_enable">فعّل الفترات من الإعدادات</string>
+    <string name="next_running">جارية الآن</string>
+    <string name="next_not_started">لم تبدأ بعد</string>
+    <string name="next_left">متبقي</string>
+    <string name="next_incoming">قادم</string>
 </resources>

@@ -299,4 +299,17 @@
     <string name="commit_how_days">How the days are counted</string>
     <string name="commit_how_days_note">One day for every day you finish at least one protection window to its end. Restarting the phone does not cancel protection, and leaving with the secret key does not count as finishing.</string>
     <string name="list_separator">", "</string>
+    <string name="dl_ok">The whole year\'s prayer times were downloaded and saved on the phone.</string>
+    <string name="dl_no_permission">The app is not allowed to use the internet, so the download is blocked. Installing the new version fixes this.</string>
+    <string name="dl_offline">There is no connection right now. The times are worked out on the phone and everything keeps running. Try again when the connection comes back.</string>
+    <string name="dl_server">The server answered %1$s. Try again in a little while.</string>
+    <string name="dl_bad_data">The reply from the server could not be read. Try again.</string>
+    <string name="dl_failed">The server could not be reached (%1$s). Try again.</string>
+    <string name="next_protection">The next protection</string>
+    <string name="next_none">No window scheduled</string>
+    <string name="next_enable">Turn the windows on in settings</string>
+    <string name="next_running">Running now</string>
+    <string name="next_not_started">Not started yet</string>
+    <string name="next_left">left</string>
+    <string name="next_incoming">next</string>
 </resources>

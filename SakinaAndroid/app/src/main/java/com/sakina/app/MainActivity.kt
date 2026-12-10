@@ -232,17 +232,17 @@ class MainActivity : ComponentActivity() {
 }
 
 /** One short line the owner can act on, instead of only "the download failed". */
-private fun explainDownload(outcome: PrayerTimesApi.Outcome): String = when {
-    outcome.ok -> "تم تنزيل مواقيت السنة كلها وحفظها على الهاتف."
+private fun explainDownload(context: android.content.Context, outcome: PrayerTimesApi.Outcome): String = when {
+    outcome.ok -> context.getString(R.string.dl_ok)
     outcome.failure == PrayerTimesApi.Failure.NO_INTERNET_PERMISSION ->
-        "التطبيق مش مسموح له يستخدم الإنترنت، فالتنزيل مقفول. ده بيتصلح بتثبيت النسخة الجديدة."
+        context.getString(R.string.dl_no_permission)
     outcome.failure == PrayerTimesApi.Failure.OFFLINE ->
-        "مفيش نت دلوقتي. المواقيت محسوبة على الهاتف وكل حاجة شغالة. جرّب تاني لما النت يرجع."
+        context.getString(R.string.dl_offline)
     outcome.failure == PrayerTimesApi.Failure.SERVER ->
-        "السيرفر رد " + outcome.detail + ". جرّب تاني بعد شوية."
+        context.getString(R.string.dl_server, outcome.detail)
     outcome.failure == PrayerTimesApi.Failure.BAD_DATA ->
-        "الرد اللي وصل من السيرفر مش مفهوم. جرّب تاني."
-    else -> "مش قادرين نوصل للسيرفر (" + outcome.detail + "). جرّب تاني."
+        context.getString(R.string.dl_bad_data)
+    else -> context.getString(R.string.dl_failed, outcome.detail)
 }
 
 @Composable
@@ -766,13 +766,13 @@ private fun NextWindowCard(window: SchedulePlan.Window?, now: Long) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    "الحماية القادمة",
+                    stringResource(R.string.next_protection),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = GoldBright
                 )
                 Text(
-                    window?.label ?: "لا فترة مجدولة",
+                    window?.label ?: stringResource(R.string.next_none),
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -787,9 +787,9 @@ private fun NextWindowCard(window: SchedulePlan.Window?, now: Long) {
                 }
                 Text(
                     when {
-                        window == null -> "فعّل الفترات من الإعدادات"
-                        running -> "جارية الآن"
-                        else -> "لم تبدأ بعد"
+                        window == null -> stringResource(R.string.next_enable)
+                        running -> stringResource(R.string.next_running)
+                        else -> stringResource(R.string.next_not_started)
                     },
                     fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -806,7 +806,7 @@ private fun NextWindowCard(window: SchedulePlan.Window?, now: Long) {
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            if (running) "متبقي" else "قادم",
+                            if (running) stringResource(R.string.next_left) else stringResource(R.string.next_incoming),
                             fontSize = 9.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1273,7 +1273,7 @@ private fun PrayerScreen(activity: MainActivity) {
                                 PrayerCalendar.ensure(activity)
                                 Scheduler.scheduleAll(activity)
                                 refresh++
-                                status = explainDownload(outcome)
+                                status = explainDownload(activity, outcome)
                             }
                         }.start()
                     }
@@ -1318,7 +1318,7 @@ private fun PrayerScreen(activity: MainActivity) {
                             PrayerCalendar.ensure(activity)
                             Scheduler.scheduleAll(activity)
                             refresh++
-                            status = explainDownload(outcome)
+                            status = explainDownload(activity, outcome)
                         }
                     }.start()
                 },
