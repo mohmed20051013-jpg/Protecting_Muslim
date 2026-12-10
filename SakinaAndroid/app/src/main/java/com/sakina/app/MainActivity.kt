@@ -1058,19 +1058,19 @@ private fun PrayerNowCards(times: PrayerCalculator.Times, now: Long) {
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         PrayerLandscapeCard(
-            title = "الصلاة الحالية",
+            title = stringResource(R.string.prayer_current),
             name = currentEntry.name,
             timeLabel = PrayerCalculator.label(currentEntry.minute),
-            note = if (currentIsYesterday) "من ليلة أمس" else "وقتها الآن",
+            note = if (currentIsYesterday) stringResource(R.string.prayer_from_last_night) else stringResource(R.string.prayer_now_time),
             fraction = fraction,
             remaining = null,
             accent = Accent.prayer
         )
         PrayerLandscapeCard(
-            title = "الصلاة القادمة",
+            title = stringResource(R.string.prayer_next),
             name = nextEntry.name,
             timeLabel = PrayerCalculator.label(nextEntry.minute),
-            note = if (nextTomorrow) "بكرة" else "النهارده",
+            note = if (nextTomorrow) stringResource(R.string.prayer_tomorrow) else stringResource(R.string.prayer_today),
             fraction = fraction,
             remaining = untilNext,
             accent = GoldBright
@@ -1098,16 +1098,16 @@ private fun PrayerScreen(activity: MainActivity) {
         if (granted) {
             val fix = PrayerSettings.lastKnown(activity)
             if (fix == null) {
-                status = "لم يصل موقع بعد. افتح التطبيق في مكان مكشوف وأعد المحاولة."
+                status = activity.getString(R.string.prayer_no_location)
             } else {
-                PrayerSettings.saveLocation(activity, fix.first, fix.second, "موقعي الحالي")
+                PrayerSettings.saveLocation(activity, fix.first, fix.second, activity.getString(R.string.prayer_my_location))
                 PrayerCalendar.ensure(activity)
                 Scheduler.scheduleAll(activity)
                 refresh++
-                status = "تم تحديث الموقع وإعادة حساب المواقيت."
+                status = activity.getString(R.string.prayer_location_updated)
             }
         } else {
-            status = "بدون إذن الموقع يبقى الحساب على المنصورة."
+            status = activity.getString(R.string.prayer_no_permission)
         }
     }
 
@@ -1121,23 +1121,23 @@ private fun PrayerScreen(activity: MainActivity) {
     ) {
         var hijriShift by remember { mutableIntStateOf(Hijri.offset(activity)) }
         ScreenTitle(
-            "المواقيت",
+            stringResource(R.string.nav_prayer),
             arabicDate(LocalDate.now(PrayerCalculator.zone)) + " · " +
                 Hijri.of(LocalDate.now(PrayerCalculator.zone), hijriShift).text
         )
         PrayerNowCards(times, now)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("التاريخ الهجري", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.prayer_hijri_date), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             OutlinedButton(onClick = {
                 hijriShift -= 1
                 Hijri.setOffset(activity, hijriShift)
-            }) { Text("− يوم") }
+            }) { Text(stringResource(R.string.prayer_day_minus)) }
             OutlinedButton(onClick = {
                 hijriShift += 1
                 Hijri.setOffset(activity, hijriShift)
-            }) { Text("+ يوم") }
+            }) { Text(stringResource(R.string.prayer_day_plus)) }
             Text(
-                if (hijriShift == 0) "بحسب الحساب" else "معدّل $hijriShift",
+                if (hijriShift == 0) stringResource(R.string.prayer_hijri_by_calc) else stringResource(R.string.prayer_hijri_shift, hijriShift),
                 fontSize = 11.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -1186,7 +1186,7 @@ private fun PrayerScreen(activity: MainActivity) {
 
         Block(Accent.prayer) {
             Text(
-                "طريقة الحساب",
+                stringResource(R.string.prayer_method),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
@@ -1202,7 +1202,7 @@ private fun PrayerScreen(activity: MainActivity) {
                             PrayerCalendar.ensure(activity)
                             Scheduler.scheduleAll(activity)
                             refresh++
-                            status = "طريقة الحساب: " + method.arabic
+                            status = activity.getString(R.string.prayer_method_status, method.arabic)
                         }
                 ) {
                     RadioButton(
@@ -1212,7 +1212,7 @@ private fun PrayerScreen(activity: MainActivity) {
                             PrayerCalendar.ensure(activity)
                             Scheduler.scheduleAll(activity)
                             refresh++
-                            status = "طريقة الحساب: " + method.arabic
+                            status = activity.getString(R.string.prayer_method_status, method.arabic)
                         }
                     )
                     Text(method.arabic, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
@@ -1222,7 +1222,7 @@ private fun PrayerScreen(activity: MainActivity) {
 
         Block(Accent.prayer) {
             Text(
-                "الموقع",
+                stringResource(R.string.prayer_place),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
@@ -1236,7 +1236,7 @@ private fun PrayerScreen(activity: MainActivity) {
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it.take(40) },
-                label = { Text("ابحث عن مدينتك أو قريتك") },
+                label = { Text(stringResource(R.string.prayer_search_hint)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -1249,13 +1249,13 @@ private fun PrayerScreen(activity: MainActivity) {
                         activity.runOnUiThread {
                             hits = found
                             busy = false
-                            if (found.isEmpty()) status = "لم أجد مكاناً بهذا الاسم. جرّب اسم المحافظة أيضاً."
+                            if (found.isEmpty()) status = activity.getString(R.string.prayer_search_not_found)
                         }
                     }.start()
                 },
                 enabled = query.trim().length >= 2 && !busy,
                 modifier = Modifier.fillMaxWidth()
-            ) { Text(if (busy) "جارٍ البحث..." else "ابحث") }
+            ) { Text(if (busy) activity.getString(R.string.prayer_searching) else activity.getString(R.string.prayer_search)) }
             hits.forEach { hit ->
                 Surface(
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
@@ -1265,7 +1265,7 @@ private fun PrayerScreen(activity: MainActivity) {
                         query = ""
                         PrayerSettings.saveLocation(activity, hit.latitude, hit.longitude, hit.label)
                         PrayerCalendar.ensure(activity)
-                        status = "حُفظ المكان: " + hit.label + ". جارٍ تنزيل مواقيت السنة."
+                        status = activity.getString(R.string.prayer_place_saved, hit.label)
                         Thread {
                             val outcome = PrayerTimesApi.refresh(activity)
                             activity.runOnUiThread {
@@ -1288,7 +1288,7 @@ private fun PrayerScreen(activity: MainActivity) {
             Button(
                 onClick = { locationLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION) },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("استخدم موقعي الحالي") }
+            ) { Text(stringResource(R.string.prayer_use_my_location)) }
             OutlinedButton(
                 onClick = {
                     PrayerSettings.saveLocation(
@@ -1297,20 +1297,20 @@ private fun PrayerScreen(activity: MainActivity) {
                     PrayerCalendar.ensure(activity)
                     Scheduler.scheduleAll(activity)
                     refresh++
-                    status = "رجعنا إلى حساب المنصورة."
+                    status = activity.getString(R.string.prayer_back_status)
                 },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("رجوع إلى المنصورة") }
+            ) { Text(stringResource(R.string.prayer_back)) }
             val online = PrayerTimesApi.cached(activity, LocalDate.now(PrayerCalculator.zone)) != null
             Text(
-                if (online) "المواقيت منزّلة لسنة كاملة ومحفوظة على الهاتف، فتعمل بدون شبكة."
-                else "المواقيت محسوبة على الهاتف الآن، وتُستبدل بالمواقيت المنزّلة عند أول اتصال.",
+                if (online) stringResource(R.string.prayer_offline_ready)
+                else stringResource(R.string.prayer_local_calc),
                 fontSize = 11.sp,
                 color = if (online) Leaf else MaterialTheme.colorScheme.onSurfaceVariant
             )
             OutlinedButton(
                 onClick = {
-                    status = "جارٍ تنزيل مواقيت السنة..."
+                    status = activity.getString(R.string.prayer_downloading)
                     Thread {
                         val outcome = PrayerTimesApi.refresh(activity)
                         activity.runOnUiThread {
@@ -1322,14 +1322,14 @@ private fun PrayerScreen(activity: MainActivity) {
                     }.start()
                 },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("تنزيل مواقيت السنة الآن") }
+            ) { Text(stringResource(R.string.prayer_download_now)) }
             Text(
                 PrayerTimesApi.lastFetchedLabel(activity),
                 fontSize = 11.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
-                "الخصوصية: عند التنزيل تُرسل إحداثيات مكانك إلى api.aladhan.com لجلب المواقيت، والبحث بالاسم يُرسل إلى خدمة تحديد المواقع في هاتفك. لا يُرسل شيء آخر، ويمكنك البقاء على الحساب داخل الهاتف دون أي اتصال.",
+                stringResource(R.string.prayer_privacy),
                 fontSize = 11.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -1339,34 +1339,34 @@ private fun PrayerScreen(activity: MainActivity) {
             var dstMode by remember { mutableIntStateOf(EgyptTime.mode(activity)) }
             val ruleSummer = remember(refresh) { EgyptTime.ruleSaysSummer(LocalDate.now(PrayerCalculator.zone)) }
             Text(
-                "التوقيت الصيفي",
+                stringResource(R.string.prayer_dst),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
             )
             Text(
-                (if (ruleSummer) "قاعدة مصر: صيف الآن، الساعة +3."
-                else "قاعدة مصر: شتاء الآن، الساعة +2.") + " الأوقات المعروضة لا تتغيّر.",
+                if (ruleSummer) stringResource(R.string.prayer_dst_summer)
+                else stringResource(R.string.prayer_dst_winter),
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(
-                    Triple(EgyptTime.AUTO, "تلقائي", "بحسب قاعدة مصر"),
-                    Triple(EgyptTime.ON, "مفعّل", "أقدّم ساعة"),
-                    Triple(EgyptTime.OFF, "متوقف", "أؤخّر ساعة")
+                    Triple(EgyptTime.AUTO, stringResource(R.string.prayer_dst_auto), stringResource(R.string.prayer_dst_auto_note)),
+                    Triple(EgyptTime.ON, stringResource(R.string.prayer_dst_on), stringResource(R.string.prayer_dst_on_note)),
+                    Triple(EgyptTime.OFF, stringResource(R.string.prayer_dst_off), stringResource(R.string.prayer_dst_off_note))
                 ).forEach { (value, label, note) ->
                     CategoryChip(label, dstMode == value, Modifier.weight(1f)) {
                         dstMode = value
                         EgyptTime.setMode(activity, value)
                         Scheduler.scheduleAll(activity)
                         refresh++
-                        status = "التوقيت الصيفي: " + label + " (" + note + ")."
+                        status = activity.getString(R.string.prayer_dst_status, label, note)
                     }
                 }
             }
             Text(
-                "التنبيه يضرب على الساعة المعروضة في الجدول.",
+                stringResource(R.string.prayer_alert_note),
                 fontSize = 11.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -2995,7 +2995,7 @@ internal fun SnapshotGallery(dark: Boolean) {
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 PrayerLandscapeCard(
-                    title = "الصلاة الحالية",
+                    title = stringResource(R.string.prayer_current),
                     name = "العصر",
                     timeLabel = "3:42 م",
                     note = "وقتها الآن",
@@ -3004,7 +3004,7 @@ internal fun SnapshotGallery(dark: Boolean) {
                     accent = Accent.prayer
                 )
                 PrayerLandscapeCard(
-                    title = "الصلاة القادمة",
+                    title = stringResource(R.string.prayer_next),
                     name = "الفجر",
                     timeLabel = "5:12 ص",
                     note = "بكرة",

@@ -58,3 +58,14 @@ dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
     testImplementation("junit:junit:4.13.2")
 }
+
+/**
+ * Every build refuses to run if a locale is missing strings. A missing key does
+ * not crash at runtime: it silently falls back to فصحى, so a Russian reader gets
+ * an Arabic line in the middle of a Russian screen. This makes that a build error.
+ */
+val localeParity by tasks.registering(Exec::class) {
+    workingDir = rootProject.projectDir
+    commandLine("python3", "tools/locale_parity.py")
+}
+tasks.named("preBuild") { dependsOn(localeParity) }

@@ -1,0 +1,62 @@
+#!/usr/bin/env python3
+"""Refuse a build whose locales are missing strings.
+
+The base file (res/values/strings.xml) is the contract: every other locale must
+carry every key in it. A missing key does not fail loudly at runtime, it silently
+falls back to the base language, so a Russian reader gets an Arabic line in the
+middle of a Russian screen. This check turns that into a build error instead.
+
+Usage:  python3 tools/locale_parity.py [--base DIR] [--allow PARTIAL_LOCALE ...]
+Exit:   0 when every locale is complete, 1 with the missing keys listed.
+"""
+import argparse
+import glob
+import os
+import re
+import sys
+
+KEY = re.compile(r'<string name="([^"]+)"')
+
+def keys_of(path):
+    with open(path, encoding="utf-8") as handle:
+        return set(KEY.findall(handle.read()))
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--res", default=os.path.join(os.path.dirname(__file__), "..", "app", "src", "main", "res"))
+    parser.add_argument("--base", default="values")
+    parser.add_argument("--allow", nargs="*", default=[],
+                        help="locale folders allowed to be partial (they fall back to the base on purpose)")
+    args = parser.parse_args()
+
+    base_file = os.path.join(args.res, args.base, "strings.xml")
+    if not os.path.exists(base_file):
+        print(f"locale parity: no base file at {base_file}", file=sys.stderr)
+        return 1
+    base = keys_of(base_file)
+    problems = 0
+    for folder in sorted(glob.glob(os.path.join(args.res, "values-*"))):
+        name = os.path.basename(folder)
+        # values-v31 and friends are API variants, not languages
+        if re.fullmatch(r"values-v\d+", name) or name in {f"values-{a}" for a in args.allow}:
+            continue
+        file = os.path.join(folder, "strings.xml")
+        if not os.path.exists(file):
+            continue
+        missing = sorted(base - keys_of(file))
+        extra = sorted(keys_of(file) - base)
+        if missing or extra:
+            problems += 1
+            print(f"{name}: {len(missing)} missing, {len(extra)} unknown")
+            for key in missing:
+                print(f"  missing  {key}")
+            for key in extra:
+                print(f"  unknown  {key}")
+    if problems:
+        print(f"locale parity: {problems} locale(s) incomplete", file=sys.stderr)
+        return 1
+    print(f"locale parity: ok ({len(base)} strings, every locale complete)")
+    return 0
+
+if __name__ == "__main__":
+    sys.exit(main())
