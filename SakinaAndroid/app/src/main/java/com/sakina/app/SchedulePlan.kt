@@ -6,11 +6,11 @@ import java.time.ZoneOffset
 
 /** Works out the protection window that is running now or comes next. */
 object SchedulePlan {
-    data class Window(val label: String, val startAt: Long, val endAt: Long, val night: Boolean) {
+    data class Window(val prayer: Prayer?, val startAt: Long, val endAt: Long, val night: Boolean) {
         fun isRunning(now: Long): Boolean = now in startAt until endAt
     }
 
-    private val PRAYER_NAMES = listOf("صلاة الفجر", "صلاة الظهر", "صلاة العصر", "صلاة المغرب", "صلاة العشاء")
+    private val PRAYER_NAMES = Prayer.five
 
     fun windowsForDay(
         date: LocalDate,
@@ -33,7 +33,7 @@ object SchedulePlan {
             minutes.forEachIndexed { index, minute ->
                 val adhan = date.atStartOfDay(zone).plusMinutes(minute.toLong()).toInstant().toEpochMilli()
                 out += Window(
-                    label = PRAYER_NAMES[index],
+                    prayer = PRAYER_NAMES[index],
                     startAt = ScheduleRules.prayerStart(adhan, before),
                     endAt = ScheduleRules.prayerEnd(adhan, iqama, duration, after),
                     night = false
@@ -45,7 +45,7 @@ object SchedulePlan {
             // day: the end only moves to tomorrow when it is not after the start.
             val endDate = if (Night.crossesMidnight(nightStart, nightEnd)) date.plusDays(1) else date
             out += Window(
-                label = "المجاهدة الليلية",
+                prayer = null,
                 startAt = date.atStartOfDay(zone).plusMinutes(nightStart.toLong()).toInstant().toEpochMilli(),
                 endAt = endDate.atStartOfDay(zone).plusMinutes(nightEnd.toLong()).toInstant().toEpochMilli(),
                 night = true

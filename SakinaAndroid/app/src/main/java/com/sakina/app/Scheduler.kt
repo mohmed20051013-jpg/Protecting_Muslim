@@ -54,7 +54,7 @@ object Scheduler {
             if (prayerEnabled) {
                 val times = PrayerCalendar.get(context, date)
                 val prayerMinutes = listOf(times.fajr, times.dhuhr, times.asr, times.maghrib, times.isha)
-                val names = listOf("الفجر", "الظهر", "العصر", "المغرب", "العشاء")
+                val names = Prayer.five
                 prayerMinutes.forEachIndexed { prayerIndex, minute ->
                     val adhan = EgyptTime.epoch(context, date, minute)
                     val before = prefs.getInt("before_adhan", ScheduleRules.DEFAULT_BEFORE_ADHAN_MIN)
@@ -65,7 +65,7 @@ object Scheduler {
                     val end = ScheduleRules.prayerEnd(adhan, iqama, duration, after)
                     val id = FIRST_PRAYER_ID + dayOffset * 10 + prayerIndex
                     val warnId = FIRST_WARN_ID + dayOffset * 10 + prayerIndex
-                    val title = "صلاة " + names[prayerIndex]
+                    val title = names[prayerIndex].named(context)
                     setAlarm(context, alarmManager, ACTION_LOCK, id, start, end, title)
                     setAlarm(
                         context, alarmManager, ACTION_WARN, warnId,
@@ -131,7 +131,7 @@ object Scheduler {
         val iqama = prefs.getInt("iqama_delay", ScheduleRules.DEFAULT_IQAMA_DELAY_MIN)
         val duration = prefs.getInt("prayer_duration", ScheduleRules.DEFAULT_PRAYER_DURATION_MIN)
         val after = prefs.getInt("after_prayer", ScheduleRules.DEFAULT_AFTER_PRAYER_MIN)
-        val names = listOf("الفجر", "الظهر", "العصر", "المغرب", "العشاء")
+        val names = Prayer.five
         val today = LocalDate.now(PrayerCalculator.zone)
         for (dayOffset in 0..1) {
             val date = today.plusDays(dayOffset.toLong())
@@ -142,7 +142,7 @@ object Scheduler {
                 val start = ScheduleRules.prayerStart(adhan, before)
                 val end = ScheduleRules.prayerEnd(adhan, iqama, duration, after)
                 if (now in start until end) {
-                    return Window(start, end, "صلاة " + names[index], ACTION_LOCK)
+                    return Window(start, end, names[index].named(context), ACTION_LOCK)
                 }
             }
         }
@@ -159,7 +159,7 @@ object Scheduler {
         val iqama = prefs.getInt("iqama_delay", ScheduleRules.DEFAULT_IQAMA_DELAY_MIN)
         val duration = prefs.getInt("prayer_duration", ScheduleRules.DEFAULT_PRAYER_DURATION_MIN)
         val after = prefs.getInt("after_prayer", ScheduleRules.DEFAULT_AFTER_PRAYER_MIN)
-        val names = listOf("الفجر", "الظهر", "العصر", "المغرب", "العشاء")
+        val names = Prayer.five
         val today = LocalDate.now(PrayerCalculator.zone)
         var best: Window? = null
         fun consider(candidate: Window) {
@@ -178,7 +178,7 @@ object Scheduler {
                         Window(
                             ScheduleRules.prayerStart(adhan, before),
                             ScheduleRules.prayerEnd(adhan, iqama, duration, after),
-                            "صلاة " + names[index],
+                            names[index].named(context),
                             ACTION_LOCK
                         )
                     )
@@ -283,7 +283,7 @@ object Scheduler {
         val now = System.currentTimeMillis()
         val today = LocalDate.now(PrayerCalculator.zone)
         if (prefs.getBoolean("prayer_enabled", true)) {
-            val names = listOf("الفجر", "الظهر", "العصر", "المغرب", "العشاء")
+            val names = Prayer.five
             for (dayOffset in -1..1) {
                 val date = today.plusDays(dayOffset.toLong())
                 val times = PrayerCalendar.get(context, date)
@@ -299,7 +299,7 @@ object Scheduler {
                         prefs.getInt("prayer_duration", ScheduleRules.DEFAULT_PRAYER_DURATION_MIN),
                         prefs.getInt("after_prayer", ScheduleRules.DEFAULT_AFTER_PRAYER_MIN)
                     )
-                    if (now in start until end) return Active(end, false, "صلاة " + names[index])
+                    if (now in start until end) return Active(end, false, names[index].named(context))
                 }
             }
         }

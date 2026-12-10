@@ -558,4 +558,12 @@
     <string name="pinning_samsung_where">Settings › Security and privacy › More security settings › Allow apps to be pinned</string>
     <string name="pinning_oppo_name">App pinning</string>
     <string name="pinning_oppo_where">Settings › Password &amp; security › System security › App pinning (ColorOS 14); Settings › Security and privacy › More security and privacy › App pinning (ColorOS 16)</string>
+    <!-- The six moments the day is named by, as the language says them. -->
+    <string name="prayer_fajr">Fajr</string>
+    <string name="prayer_sunrise">Sunrise</string>
+    <string name="prayer_dhuhr">Dhuhr</string>
+    <string name="prayer_asr">Asr</string>
+    <string name="prayer_maghrib">Maghrib</string>
+    <string name="prayer_isha">Isha</string>
+    <string name="prayer_named">The %1$s prayer</string>
 </resources>

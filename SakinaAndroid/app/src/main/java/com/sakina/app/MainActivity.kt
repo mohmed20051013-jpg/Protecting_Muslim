@@ -512,15 +512,20 @@ internal fun localDate(context: Context, date: LocalDate): String = context.getS
     context.getString(MONTH_IDS[date.monthValue - 1])
 )
 
-private data class PrayerEntry(val name: String, val minute: Int, val sunrise: Boolean = false)
+/** What the protection window is called on screen: a prayer, or the night vigil. */
+@Composable
+private fun windowLabel(window: SchedulePlan.Window): String =
+    window.prayer?.let { prayerNamed(it) } ?: stringResource(R.string.settings_night_vigil)
+
+private data class PrayerEntry(val prayer: Prayer, val minute: Int, val sunrise: Boolean = false)
 
 private fun dayPrayers(times: PrayerCalculator.Times): List<PrayerEntry> = listOf(
-    PrayerEntry("الفجر", times.fajr),
-    PrayerEntry("الشروق", times.sunrise, sunrise = true),
-    PrayerEntry("الظهر", times.dhuhr),
-    PrayerEntry("العصر", times.asr),
-    PrayerEntry("المغرب", times.maghrib),
-    PrayerEntry("العشاء", times.isha)
+    PrayerEntry(Prayer.FAJR, times.fajr),
+    PrayerEntry(Prayer.SUNRISE, times.sunrise, sunrise = true),
+    PrayerEntry(Prayer.DHUHR, times.dhuhr),
+    PrayerEntry(Prayer.ASR, times.asr),
+    PrayerEntry(Prayer.MAGHRIB, times.maghrib),
+    PrayerEntry(Prayer.ISHA, times.isha)
 )
 
 /**
@@ -529,14 +534,14 @@ private fun dayPrayers(times: PrayerCalculator.Times): List<PrayerEntry> = listO
  * drawings with the same hues taken down until they hold on cream.
  */
 @Composable
-private fun prayerIcon(name: String): Int {
+private fun prayerIcon(prayer: Prayer): Int {
     val light = !LocalDark.current
-    return when (name) {
-        "الفجر" -> if (light) R.drawable.ic_prayer_fajr_light else R.drawable.ic_prayer_fajr
-        "الشروق" -> if (light) R.drawable.ic_prayer_sunrise_light else R.drawable.ic_prayer_sunrise
-        "الظهر" -> if (light) R.drawable.ic_prayer_dhuhr_light else R.drawable.ic_prayer_dhuhr
-        "العصر" -> if (light) R.drawable.ic_prayer_asr_light else R.drawable.ic_prayer_asr
-        "المغرب" -> if (light) R.drawable.ic_prayer_maghrib_light else R.drawable.ic_prayer_maghrib
+    return when (prayer) {
+        Prayer.FAJR -> if (light) R.drawable.ic_prayer_fajr_light else R.drawable.ic_prayer_fajr
+        Prayer.SUNRISE -> if (light) R.drawable.ic_prayer_sunrise_light else R.drawable.ic_prayer_sunrise
+        Prayer.DHUHR -> if (light) R.drawable.ic_prayer_dhuhr_light else R.drawable.ic_prayer_dhuhr
+        Prayer.ASR -> if (light) R.drawable.ic_prayer_asr_light else R.drawable.ic_prayer_asr
+        Prayer.MAGHRIB -> if (light) R.drawable.ic_prayer_maghrib_light else R.drawable.ic_prayer_maghrib
         else -> if (light) R.drawable.ic_prayer_isha_light else R.drawable.ic_prayer_isha
     }
 }
@@ -563,9 +568,9 @@ private fun HomeScreen(
     val times = remember(tick) { PrayerCalendar.get(activity, today) }
     // The strip was written and never placed on the home screen, so the fix to
     // it had nowhere to show. It lives under the hero now.
-    val nextPrayerName = remember(tick) {
+    val nextPrayer = remember(tick) {
         val five = dayPrayers(times).filter { !it.sunrise }
-        five.firstOrNull { it.minute > minuteOfDay(now) }?.name ?: five.first().name
+        five.firstOrNull { it.minute > minuteOfDay(now) }?.prayer ?: five.first().prayer
     }
     val streak = remember(tick) { Commitment.streak(activity) }
     val total = remember(tick) { Commitment.total(activity) }
@@ -596,7 +601,7 @@ private fun HomeScreen(
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     Pill(place, gold)
                     Text(
-                        next?.label ?: stringResource(R.string.home_no_window),
+                        next?.let { windowLabel(it) } ?: stringResource(R.string.home_no_window),
                         color = MaterialTheme.colorScheme.onSurface,
                         fontSize = 19.sp,
                         fontWeight = FontWeight.Bold
@@ -645,10 +650,10 @@ private fun HomeScreen(
             }
             item {
                 RailCard(
-                    Icons.Rounded.AccessTime, stringResource(R.string.home_prayer), next?.label ?: stringResource(R.string.home_off),
+                    Icons.Rounded.AccessTime, stringResource(R.string.home_prayer), next?.let { windowLabel(it) } ?: stringResource(R.string.home_off),
                     if (next != null) clockOf(next.startAt) else stringResource(R.string.home_from_settings),
                     emerald, onPrayer,
-                    image = sceneLandFor(nextPrayerName)
+                    image = sceneLandFor(nextPrayer)
                 )
             }
             item {
@@ -680,7 +685,7 @@ private fun HomeScreen(
             CategoryTile(
                 Icons.Rounded.AccessTime, stringResource(R.string.nav_prayer), stringResource(R.string.home_prayer_note),
                 emerald, onPrayer, Modifier.weight(1f),
-                image = sceneLandFor(nextPrayerName)
+                image = sceneLandFor(nextPrayer)
             )
             CategoryTile(
                 Icons.Rounded.MenuBook, stringResource(R.string.nav_adhkar), stringResource(R.string.home_adhkar_note),
@@ -782,7 +787,7 @@ private fun NextWindowCard(window: SchedulePlan.Window?, now: Long) {
                     color = GoldBright
                 )
                 Text(
-                    window?.label ?: stringResource(R.string.next_none),
+                    window?.let { windowLabel(it) } ?: stringResource(R.string.next_none),
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -863,12 +868,12 @@ private fun PrayerStrip(times: PrayerCalculator.Times, nowMinute: Int, onOpen: (
                         verticalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
                         Image(
-                            painter = painterResource(prayerIcon(entry.name)),
+                            painter = painterResource(prayerIcon(entry.prayer)),
                             contentDescription = null,
                             modifier = Modifier.size(if (active) 26.dp else 22.dp)
                         )
                         Text(
-                            entry.name,
+                            stringResource(entry.prayer.label),
                             fontSize = 10.sp,
                             color = if (active) MaterialTheme.colorScheme.primary
                             else MaterialTheme.colorScheme.onSurfaceVariant
@@ -911,12 +916,12 @@ internal val PlateGold = Color(0xFFF0D79B)
 
 /** The prayer tab opens on the one prayer that matters now: its name and its ring. */
 /** The landscape picture that belongs to each prayer, cut from its own scene. */
-private fun sceneLandFor(name: String): Int = when (name) {
-    "الفجر" -> R.drawable.scene_land_fajr
-    "الشروق" -> R.drawable.scene_land_sunrise
-    "الظهر" -> R.drawable.scene_land_dhuhr
-    "العصر" -> R.drawable.scene_land_asr
-    "المغرب" -> R.drawable.scene_land_maghrib
+private fun sceneLandFor(prayer: Prayer): Int = when (prayer) {
+    Prayer.FAJR -> R.drawable.scene_land_fajr
+    Prayer.SUNRISE -> R.drawable.scene_land_sunrise
+    Prayer.DHUHR -> R.drawable.scene_land_dhuhr
+    Prayer.ASR -> R.drawable.scene_land_asr
+    Prayer.MAGHRIB -> R.drawable.scene_land_maghrib
     else -> R.drawable.scene_land_isha
 }
 
@@ -970,7 +975,7 @@ private fun WaitingClock(remaining: Long, fraction: Float, accent: Color) {
 @Composable
 private fun PrayerLandscapeCard(
     title: String,
-    name: String,
+    name: Prayer,
     timeLabel: String,
     note: String,
     fraction: Float,
@@ -1027,7 +1032,7 @@ private fun PrayerLandscapeCard(
                         .padding(horizontal = 12.dp, vertical = 9.dp),
                     verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
-                    Text(name, color = CreamSoft, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                    Text(prayerNamed(name), color = CreamSoft, fontSize = 25.sp, fontWeight = FontWeight.Bold)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         // On the dark plate the accent must be the bright gold in
                         // both themes: the light theme's deeper gold measured
@@ -1070,7 +1075,7 @@ private fun PrayerNowCards(times: PrayerCalculator.Times, now: Long) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         PrayerLandscapeCard(
             title = stringResource(R.string.prayer_current),
-            name = currentEntry.name,
+            name = currentEntry.prayer,
             timeLabel = PrayerCalculator.label(currentEntry.minute),
             note = if (currentIsYesterday) stringResource(R.string.prayer_from_last_night) else stringResource(R.string.prayer_now_time),
             fraction = fraction,
@@ -1079,7 +1084,7 @@ private fun PrayerNowCards(times: PrayerCalculator.Times, now: Long) {
         )
         PrayerLandscapeCard(
             title = stringResource(R.string.prayer_next),
-            name = nextEntry.name,
+            name = nextEntry.prayer,
             timeLabel = PrayerCalculator.label(nextEntry.minute),
             note = if (nextTomorrow) stringResource(R.string.prayer_tomorrow) else stringResource(R.string.prayer_today),
             fraction = fraction,
@@ -1167,13 +1172,13 @@ private fun PrayerScreen(activity: MainActivity) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Image(
-                            painter = painterResource(prayerIcon(entry.name)),
+                            painter = painterResource(prayerIcon(entry.prayer)),
                             contentDescription = null,
                             modifier = Modifier.size(if (active) 30.dp else 26.dp)
                         )
                         Spacer(Modifier.width(12.dp))
                         Text(
-                            entry.name,
+                            stringResource(entry.prayer.label),
                             fontSize = 14.sp,
                             fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
                             color = if (active) MaterialTheme.colorScheme.primary
@@ -1998,20 +2003,24 @@ internal fun CommitContent(host: CommitHost, initialScroll: Int = 0) {
                 color = GoldBright
             )
             val marked = remember(logRefresh, tick) { host.markedToday(today) }
+            val markContext = LocalContext.current
+            val markedNames = remember(marked) {
+                marked.sorted().map { markContext.getString(Prayer.five[it].label) }
+            }
             Text(
                 if (marked.isEmpty()) stringResource(R.string.commit_prayers_empty)
                 else stringResource(
                     R.string.commit_prayers_today,
-                    marked.sorted().joinToString(host.separator()) { PrayerLog.PRAYERS[it] }
+                    markedNames.joinToString(host.separator())
                 ),
                 fontSize = 12.sp,
                 color = Mist
             )
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                PrayerLog.PRAYERS.forEachIndexed { index, name ->
+                Prayer.five.forEachIndexed { index, prayer ->
                     val on = index in marked
                     Text(
-                        name.removePrefix("صلاة "),
+                        stringResource(prayer.label),
                         fontSize = 11.sp,
                         fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
                         color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -3193,7 +3202,7 @@ internal fun SnapshotGallery(dark: Boolean) {
             ) {
                 PrayerLandscapeCard(
                     title = stringResource(R.string.prayer_current),
-                    name = "العصر",
+                    name = Prayer.ASR,
                     timeLabel = "3:42 م",
                     note = "وقتها الآن",
                     fraction = 0.42f,
@@ -3202,7 +3211,7 @@ internal fun SnapshotGallery(dark: Boolean) {
                 )
                 PrayerLandscapeCard(
                     title = stringResource(R.string.prayer_next),
-                    name = "الفجر",
+                    name = Prayer.FAJR,
                     timeLabel = "5:12 ص",
                     note = "بكرة",
                     fraction = 0.7f,
