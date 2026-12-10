@@ -53,6 +53,31 @@ class RenderTest {
     }
 
     @Test
+    fun eveningLight() {
+        paparazzi.snapshot(name = "evening-light") { SnapshotEveningList(dark = false) }
+    }
+
+    @Test
+    fun eveningDark() {
+        paparazzi.snapshot(name = "evening-dark") { SnapshotEveningList(dark = true) }
+    }
+
+    @Test
+    fun adhkarHomeLight() {
+        paparazzi.snapshot(name = "adhkar-home-light") { SnapshotAdhkarHome(dark = false) }
+    }
+
+    @Test
+    fun adhkarHomeDark() {
+        paparazzi.snapshot(name = "adhkar-home-dark") { SnapshotAdhkarHome(dark = true) }
+    }
+
+    @Test
+    fun secretKeyFields() {
+        paparazzi.snapshot(name = "secret-key") { SnapshotSecretKey() }
+    }
+
+    @Test
     fun compassOnTarget() {
         paparazzi.snapshot(name = "compass-on") { SnapshotCompass(dark = true, onTarget = true) }
     }

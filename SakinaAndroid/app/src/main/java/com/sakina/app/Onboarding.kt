@@ -26,6 +26,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -195,23 +196,11 @@ internal fun OnboardingScreen(onStart: () -> Unit) {
                 fontSize = 12.sp,
                 lineHeight = 20.sp
             )
-            OutlinedTextField(
-                value = key,
-                onValueChange = { key = it.filter(Char::isDigit).take(8); error = "" },
-                label = { Text("المفتاح") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                visualTransformation = PasswordVisualTransformation(),
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                value = confirm,
-                onValueChange = { confirm = it.filter(Char::isDigit).take(8); error = "" },
-                label = { Text("أعد كتابة المفتاح") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                visualTransformation = PasswordVisualTransformation(),
-                modifier = Modifier.fillMaxWidth()
+            SecretKeyFields(
+                key = key,
+                confirm = confirm,
+                onKey = { key = it.filter(Char::isDigit).take(8); error = "" },
+                onConfirm = { confirm = it.filter(Char::isDigit).take(8); error = "" }
             )
             if (error.isNotEmpty()) {
                 Text(error, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
@@ -257,4 +246,51 @@ private fun OnboardingPoint(title: String, body: String) {
             Text(body, color = Mist, fontSize = 13.sp, lineHeight = 22.sp)
         }
     }
+}
+
+/**
+ * The two key fields. Their colours are set here and not left to the theme: on
+ * this dark screen the inherited pair came out dark on dark, so he typed and saw
+ * nothing. The text, the mask dots, the cursor and the label are all named here.
+ */
+@Composable
+internal fun SecretKeyFields(
+    key: String,
+    confirm: String,
+    onKey: (String) -> Unit,
+    onConfirm: (String) -> Unit
+) {
+    val colours = OutlinedTextFieldDefaults.colors(
+        focusedTextColor = CreamSoft,
+        unfocusedTextColor = CreamSoft,
+        focusedContainerColor = androidx.compose.ui.graphics.Color.Transparent,
+        unfocusedContainerColor = androidx.compose.ui.graphics.Color.Transparent,
+        cursorColor = GoldBright,
+        focusedLabelColor = GoldBright,
+        unfocusedLabelColor = Mist,
+        focusedBorderColor = GoldBright,
+        unfocusedBorderColor = Mist.copy(alpha = 0.5f),
+        focusedSupportingTextColor = Mist,
+        unfocusedSupportingTextColor = Mist
+    )
+    OutlinedTextField(
+        value = key,
+        onValueChange = onKey,
+        label = { Text("المفتاح") },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+        visualTransformation = PasswordVisualTransformation(),
+        colors = colours,
+        modifier = Modifier.fillMaxWidth()
+    )
+    OutlinedTextField(
+        value = confirm,
+        onValueChange = onConfirm,
+        label = { Text("أعد كتابة المفتاح") },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+        visualTransformation = PasswordVisualTransformation(),
+        colors = colours,
+        modifier = Modifier.fillMaxWidth()
+    )
 }

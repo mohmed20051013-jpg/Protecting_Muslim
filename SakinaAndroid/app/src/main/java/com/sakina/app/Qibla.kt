@@ -71,6 +71,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.draw.rotate
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -247,7 +248,10 @@ internal fun QiblaScreen(activity: MainActivity) {
     // Two degrees either side: wide enough to settle on, narrow enough to mean it.
     // And never claimed on a compass we cannot trust.
     val onTarget = abs(turn) <= 2f && trustworthy
-    val needleTarget = (bearing - trueAzimuth).toFloat()
+    // The dial no longer turns: it sits still and only the needle moves, which is
+    // what he asked for. So the needle carries the turn itself, measured from the
+    // top of the screen. Needle at the Kaaba means the phone faces the qibla.
+    val needleTarget = turn
     // The needle follows the sensor instead of jumping to each reading: the shown
     // angle takes the shortest way round to the newest one. The sensor stays the
     // truth; the animation only smooths how the needle gets there.
@@ -304,9 +308,9 @@ internal fun QiblaScreen(activity: MainActivity) {
                     Spacer(Modifier.height(8.dp))
                     Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
                         QiblaDial(
-                            roseRotation = -trueAzimuth.toFloat(),
+                            roseRotation = 0f,
                             needleAngle = needleShown,
-                            northAngle = -trueAzimuth.toFloat(),
+                            northAngle = 0f,
                             trustworthy = trustworthy,
                             needleVisible = accuracy != CompassAccuracy.UNRELIABLE,
                             onTarget = onTarget
@@ -444,7 +448,7 @@ internal fun QiblaScreen(activity: MainActivity) {
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Text("الذهبي: إبرة الكعبة", fontSize = 11.sp, color = LocalBrand.current.amber)
-                    Text("الفيروزي: الشمال", fontSize = 11.sp, color = LocalBrand.current.accentBright)
+                    Text("القرص ثابت، والإبرة هي اللي بتتحرك", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -572,10 +576,10 @@ private fun CornerButton(
 }
 
 /**
- * The dial: an engraved rose with fine ticks and the cardinal letters, a patterned
- * medallion, one teardrop needle pointing at the Kaaba, the Kaaba riding the rim
- * and a green north marker. It turns with the phone, so the needle only sits at
- * the top when the phone is really facing the Kaaba.
+ * The dial: an engraved rose with fine ticks and the cardinal letters, and one
+ * gold needle above it. The dial is fixed on the screen and never turns; the
+ * needle is the only thing that moves, and it comes to the Kaaba at the top
+ * exactly when the phone faces the qibla.
  */
 /**
  * The dial, built the way he asked for it: the face is a picture of a real brass
@@ -609,6 +613,23 @@ internal fun QiblaDial(
             modifier = Modifier.fillMaxSize().rotate(roseRotation),
             contentScale = ContentScale.Fit
         )
+        // The degrees are drawn here, not baked into the picture: crisp gold on the
+        // green field, upright, the same weight all the way round, so they read at
+        // any angle instead of sinking into the metal.
+        val numeralRadius = dial * 0.372f
+        for (i in 0 until 12) {
+            val angle = Math.toRadians(i * 30.0 - 90.0)
+            Text(
+                plainDigits(i * 30),
+                color = Color(0xFFF2DCA8),
+                fontSize = (dial.value * 0.047f).sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.absoluteOffset(
+                    x = numeralRadius * cos(angle).toFloat(),
+                    y = numeralRadius * sin(angle).toFloat()
+                )
+            )
+        }
         if (needleVisible) {
             Image(
                 painter = painterResource(R.drawable.compass_needle),

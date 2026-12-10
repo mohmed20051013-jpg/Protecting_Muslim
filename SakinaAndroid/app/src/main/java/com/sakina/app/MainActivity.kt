@@ -77,6 +77,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -1383,13 +1384,9 @@ private fun AdhkarScreen() {
     // Morning and evening are two separate sections that are never merged into
     // one list, and the app opens on the one that belongs to this hour.
     val shared = Adhkar.categories.first { it.title.contains("الصباح") }
-    // Morning and evening are not the same list any more. The source prints the
-    // morning wording as the text and the evening wording in brackets, so the
-    // evening section carries that wording; what has no time in it is said at
-    // both times and stays as it is.
-    val eveningItems = shared.items.mapIndexed { index, dhikr ->
-        AdhkarEvening.byIndex[index]?.let { dhikr.copy(text = it) } ?: dhikr
-    }
+    // The evening section is its own set now: the twenty-two entries of the page
+    // he gave us, in that page's order, each carrying the count it prints.
+    val eveningItems = AdhkarEvening.items.map { Adhkar.Dhikr(text = it.text, repeat = it.repeat) }
     val sections = listOf("أذكار الصباح" to shared.items, "أذكار المساء" to eveningItems)
     val others = Adhkar.categories.filter { !it.title.contains("الصباح") }
     var section by rememberSaveable { mutableIntStateOf(if (hour in 4..14) 0 else 1) }
@@ -1421,7 +1418,9 @@ private fun AdhkarScreen() {
                         Haptics.select(view)
                         section = index
                         otherIndex = -1
-                        open = -1
+                        // Straight into the full page at the first dhikr: no list
+                        // in between, which is what he asked for.
+                        open = 0
                     },
                     modifier = Modifier.weight(1f).height(104.dp),
                     shape = RoundedCornerShape(22.dp),
@@ -1462,7 +1461,7 @@ private fun AdhkarScreen() {
             )
             Text(
                 if (otherIndex < 0 && section == 1)
-                    "الصيغة المسائية في الذكر نفسه: «أمسينا» مكان «أصبحنا»، و«الليلة» مكان «اليوم»."
+                    "اثنان وعشرون ذكرًا من صفحة أذكار المساء، بنصها وعددها وترتيبها كما هي."
                 else "الصيغة الصباحية كما وردت في المصدر.",
                 fontSize = 11.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1485,7 +1484,7 @@ private fun AdhkarScreen() {
                             modifier = Modifier.weight(1f).clickable {
                                 Haptics.select(view)
                                 otherIndex = index
-                                open = -1
+                                open = 0
                             }
                         ) {
                             Text(
@@ -1504,49 +1503,11 @@ private fun AdhkarScreen() {
             }
         }
 
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                list.forEachIndexed { index, dhikr ->
-                    Surface(
-                        color = MaterialTheme.colorScheme.surface,
-                        shape = RoundedCornerShape(18.dp),
-                        tonalElevation = 1.dp,
-                        modifier = Modifier.fillMaxWidth().clickable {
-                            Haptics.tap(view)
-                            open = index
-                        }
-                    ) {
-                        Row(
-                            Modifier.padding(horizontal = 14.dp, vertical = 13.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                plainDigits(index + 1),
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = accent
-                            )
-                            Spacer(Modifier.width(10.dp))
-                            Text(
-                                dhikr.text,
-                                fontSize = 13.sp,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 2,
-                                modifier = Modifier.weight(1f)
-                            )
-                            if (dhikr.repeat > 1) {
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    "×" + plainDigits(dhikr.repeat),
-                                    fontSize = 11.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
-                }
-            }
         Text(
-            "المصدر: حصن المسلم، سعيد بن علي بن وهف القحطاني، من الموقع الرسمي " + shared.source,
+            if (otherIndex < 0 && section == 1)
+                "المصدر: أذكار المساء من حصن المسلم، كما هي على " + AdhkarEvening.source
+            else
+                "المصدر: حصن المسلم، سعيد بن علي بن وهف القحطاني، من الموقع الرسمي " + shared.source,
             fontSize = 11.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -2415,6 +2376,7 @@ private fun SettingsScreen(activity: MainActivity) {
             OutlinedTextField(
                 value = key,
                 onValueChange = { key = it.filter(Char::isDigit).take(8) },
+                colors = fieldColours(),
                 label = { Text("مفتاح جديد") },
                 supportingText = { Text("من 4 إلى 8 أرقام. لا يمكن قراءته بعد الحفظ.") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
@@ -2593,9 +2555,9 @@ internal fun SnapshotCompass(dark: Boolean, onTarget: Boolean = false) {
                 Spacer(Modifier.height(12.dp))
                 Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
                     QiblaDial(
-                        roseRotation = -35f,
+                        roseRotation = 0f,
                         needleAngle = if (onTarget) 0f else 40f,
-                        northAngle = -35f,
+                        northAngle = 0f,
                         trustworthy = true,
                         needleVisible = true,
                         onTarget = onTarget
@@ -2652,9 +2614,9 @@ internal fun SnapshotGuide(dark: Boolean) {
                 ) {
                     Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
                         QiblaDial(
-                            roseRotation = -35f,
+                            roseRotation = 0f,
                             needleAngle = 40f,
-                            northAngle = -35f,
+                            northAngle = 0f,
                             trustworthy = true,
                             needleVisible = true,
                             onTarget = false
@@ -2668,6 +2630,199 @@ internal fun SnapshotGuide(dark: Boolean) {
                     )
                 }
                 CalibrationGuide(onClose = {})
+            }
+        }
+    }
+}
+
+/**
+ * The adhkar home as it now looks: the two section cards, which are the way in,
+ * and the occasions under them. No preview list anywhere.
+ */
+@Composable
+internal fun SnapshotAdhkarHome(dark: Boolean) {
+    val brand = brandFor(AppTheme.SAKINA, dark)
+    val colors = schemeFor(AppTheme.SAKINA, dark)
+    val hour = 19
+    CompositionLocalProvider(
+        LocalLayoutDirection provides LayoutDirection.Rtl,
+        LocalBrand provides brand,
+        LocalDark provides dark
+    ) {
+        MaterialTheme(colorScheme = colors) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                ScreenTitle("الأذكار", "من حصن المسلم، كما وردت بلا تغيير")
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    listOf(
+                        "أذكار الصباح" to Adhkar.categories.first { it.title.contains("الصباح") }.items.size,
+                        "أذكار المساء" to AdhkarEvening.items.size
+                    ).forEachIndexed { index, pair ->
+                        val chosen = index == 1
+                        PressableCard(
+                            accent = if (chosen) Accent.adhkar else MaterialTheme.colorScheme.onSurfaceVariant,
+                            onClick = {},
+                            modifier = Modifier.weight(1f).height(104.dp),
+                            shape = RoundedCornerShape(22.dp),
+                            padding = 14.dp
+                        ) {
+                            Text(
+                                pair.first,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                plainDigits(pair.second) + " ذكر",
+                                color = Accent.adhkar,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Spacer(Modifier.weight(1f))
+                            Text(
+                                if (index == (if (hour in 4..14) 0 else 1)) "وقت دلوقتي" else "",
+                                color = Accent.adhkar,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+                Text("أذكار المناسبات", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Adhkar.categories.filter { !it.title.contains("الصباح") }.chunked(2).forEach { pair ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            pair.forEach { category ->
+                                Surface(
+                                    color = MaterialTheme.colorScheme.surface,
+                                    shape = RoundedCornerShape(14.dp),
+                                    tonalElevation = 1.dp,
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text(
+                                        category.title,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier.fillMaxWidth().padding(vertical = 11.dp)
+                                    )
+                                }
+                            }
+                            if (pair.size == 1) Spacer(Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The two key fields with a key typed in, on the same dark ground the onboarding
+ * uses, so the harness can photograph what he actually sees.
+ */
+@Composable
+internal fun SnapshotSecretKey() {
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .background(Color(0xFF0B1224))
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text("اختر مفتاحك السري", color = CreamSoft, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(
+                "هو وحده الذي يفتح شاشة الحماية إن احتجت. لا يوجد مفتاح افتراضي، ولا يمكن قراءته بعد الحفظ، فلا تنسه.",
+                color = Mist,
+                fontSize = 12.sp,
+                lineHeight = 20.sp
+            )
+            SecretKeyFields(key = "4712", confirm = "4712", onKey = {}, onConfirm = {})
+        }
+    }
+}
+
+/**
+ * The evening list as the harness photographs it: the section name, how many
+ * entries it holds, and the first two as they sit in the list.
+ */
+@Composable
+internal fun SnapshotEveningList(dark: Boolean) {
+    val brand = brandFor(AppTheme.SAKINA, dark)
+    val colors = schemeFor(AppTheme.SAKINA, dark)
+    CompositionLocalProvider(
+        LocalLayoutDirection provides LayoutDirection.Rtl,
+        LocalBrand provides brand,
+        LocalDark provides dark
+    ) {
+        MaterialTheme(colorScheme = colors) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    "أذكار المساء",
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    plainDigits(AdhkarEvening.items.size) + " ذكرًا · بنصها وعددها وترتيبها كما في الصفحة",
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                AdhkarEvening.items.take(2).forEachIndexed { index, entry ->
+                    Surface(
+                        color = MaterialTheme.colorScheme.surface,
+                        shape = RoundedCornerShape(18.dp),
+                        tonalElevation = 1.dp,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            Modifier.padding(horizontal = 14.dp, vertical = 13.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                plainDigits(index + 1),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Accent.adhkar
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Text(
+                                entry.text,
+                                fontSize = 13.sp,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 4,
+                                modifier = Modifier.weight(1f)
+                            )
+                            if (entry.repeat > 1) {
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    "×" + plainDigits(entry.repeat),
+                                    fontSize = 11.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+                Text(
+                    "المصدر: " + AdhkarEvening.source,
+                    fontSize = 10.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }
@@ -2776,9 +2931,9 @@ internal fun SnapshotGallery(dark: Boolean) {
                     )
                     Box(Modifier.fillMaxWidth(0.86f).aspectRatio(1f)) {
                         QiblaDial(
-                            roseRotation = -35f,
+                            roseRotation = 0f,
                             needleAngle = 40f,
-                            northAngle = -35f,
+                            northAngle = 0f,
                             trustworthy = true,
                             needleVisible = true,
                             onTarget = false
@@ -2870,6 +3025,25 @@ private fun SettingSwitch(title: String, subtitle: String, checked: Boolean, onC
         }
     }
 }
+
+/**
+ * One set of colours for every text field in the app, so what he types is always
+ * visible: the text and the mask dots take the surface colour, and the cursor and
+ * the focused label take the accent. A field that inherits a dark-on-dark pair is
+ * a field he cannot use.
+ */
+@Composable
+internal fun fieldColours() = OutlinedTextFieldDefaults.colors(
+    focusedTextColor = MaterialTheme.colorScheme.onSurface,
+    unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+    focusedContainerColor = Color.Transparent,
+    unfocusedContainerColor = Color.Transparent,
+    cursorColor = MaterialTheme.colorScheme.primary,
+    focusedLabelColor = MaterialTheme.colorScheme.primary,
+    unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    focusedBorderColor = MaterialTheme.colorScheme.primary,
+    unfocusedBorderColor = MaterialTheme.colorScheme.onSurfaceVariant
+)
 
 @Composable
 private fun NumberSetting(label: String, value: String, onValue: (String) -> Unit) {
