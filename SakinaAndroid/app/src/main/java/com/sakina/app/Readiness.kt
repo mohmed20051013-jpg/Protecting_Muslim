@@ -82,8 +82,20 @@ object Readiness {
         val done: Boolean,
         val canOpen: Boolean,
         val unverifiable: Boolean = false,
-        val rejected: Boolean = false
+        val rejected: Boolean = false,
+        /** Done because he said so, on a step the app cannot read itself. */
+        val byWord: Boolean = false
     )
+
+    /** Steps the app cannot read are finished by his word, and the word is kept. */
+    fun acked(activity: Activity, key: String): Boolean =
+        activity.getSharedPreferences("sakina", Context.MODE_PRIVATE)
+            .getBoolean("readiness_word_" + key, false)
+
+    fun ack(activity: Activity, key: String) {
+        activity.getSharedPreferences("sakina", Context.MODE_PRIVATE)
+            .edit().putBoolean("readiness_word_" + key, true).apply()
+    }
 
     /** What the lock itself reported the last time it tried to pin the screen. */
     /** "Display over other apps": without it the lock cannot come up by itself. */
@@ -138,14 +150,16 @@ object Readiness {
             ),
             Item(
                 "pinning", "قفل المهام (تثبيت الشاشة)",
-                when (pinning) {
-                    true -> "التثبيت اشتغل في القفل اللي فات، وزر الرئيسية مقفول."
-                    false -> "النظام رفض التثبيت في القفل اللي فات، فشغّله من تحت."
-                    null -> "بيتجرب أول قفل؛ مش بنقدر نتأكد منه من هنا."
+                when {
+                    pinning == true -> "التثبيت اشتغل في القفل اللي فات، وزر الرئيسية مقفول."
+                    pinning == false -> "النظام رفض التثبيت في القفل اللي فات، فشغّله من تحت."
+                    acked(activity, "pinning") -> "قلت إنك شغّلته. مش بنقدر نتأكد منه من هنا، وماشي بكلمتك."
+                    else -> "مش بنقدر نتأكد من الخطوة دي من هنا. لو متأكد إنها مفعّلة، كمّل عادي."
                 },
-                pinning == true, true,
+                pinning == true || (pinning == null && acked(activity, "pinning")), true,
                 unverifiable = pinning == null,
-                rejected = pinning == false
+                rejected = pinning == false,
+                byWord = pinning == null && acked(activity, "pinning")
             )
         )
     }
@@ -420,7 +434,7 @@ internal fun ReadinessScreen(activity: Activity, onClose: () -> Unit) {
                                 )
                             }
                             Spacer(Modifier.width(10.dp))
-                            Surface(
+                            if (!item.done) Surface(
                                 color = when {
                                     item.rejected -> accent
                                     item.unverifiable -> MaterialTheme.colorScheme.surfaceVariant
@@ -435,6 +449,7 @@ internal fun ReadinessScreen(activity: Activity, onClose: () -> Unit) {
                                     when {
                                         item.rejected -> "مرفوض"
                                         item.unverifiable -> "أول قفل"
+                                        item.byWord -> "بكلمتك"
                                         item.done -> "تم"
                                         else -> "مطلوب"
                                     },
@@ -586,6 +601,30 @@ internal fun ReadinessScreen(activity: Activity, onClose: () -> Unit) {
                             }
                         }
 
+                        // A step we cannot read gets his word instead of a wall: he is
+                        // never stuck on something he has already done, and the app never
+                        // says it checked what it cannot see.
+                        if (item.unverifiable && !item.done) {
+                            Surface(
+                                color = MaterialTheme.colorScheme.primary,
+                                shape = RoundedCornerShape(16.dp),
+                                modifier = Modifier.fillMaxWidth().clickable {
+                                    Readiness.ack(activity, item.key)
+                                    refresh++
+                                }
+                            ) {
+                                Text(
+                                    "أنا مفعّلها، كمّل",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onPrimary,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)
+                                )
+                            }
+                            Spacer(Modifier.height(8.dp))
+                        }
+
                         Surface(
                             color = if (item.done) MaterialTheme.colorScheme.surfaceVariant
                             else MaterialTheme.colorScheme.primary,
@@ -600,10 +639,14 @@ internal fun ReadinessScreen(activity: Activity, onClose: () -> Unit) {
                                 }
                             }
                         ) {
+                            // Done cards say «تم» on the button too, in the quiet
+                            // treatment, and the button still opens the settings so he
+                            // can change it back. The badge above steps out when the
+                            // card is done, so the card carries one done state, not two.
                             Text(
-                                if (item.done) "إعادة الفتح" else "افتح الإعداد",
+                                if (item.done) "تم" else "افتح الإعداد",
                                 fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = if (item.done) FontWeight.SemiBold else FontWeight.Bold,
                                 color = if (item.done) MaterialTheme.colorScheme.onSurfaceVariant
                                 else MaterialTheme.colorScheme.onPrimary,
                                 textAlign = TextAlign.Center,
