@@ -61,4 +61,21 @@
     <string name="ready_steps_count">%1$d خطوات</string>
     <string name="guide_mock_search">ابحث في الإعدادات</string>
     <string name="guide_mock_general">عام</string>
+    <string name="lock_title">سَكِينَة</string>
+    <string name="lock_night_line">الهاتف في راحة، وأنت مع ربك</string>
+    <string name="lock_prayer_line">%1$s · حان وقت الصلاة</string>
+    <string name="lock_night_dhikr">أذكار النوم</string>
+    <string name="lock_after_prayer_dhikr">أذكار بعد الصلاة</string>
+    <string name="lock_repeat">تُكرَّر %1$d مرة</string>
+    <string name="lock_next_dhikr">الذكر التالي</string>
+    <string name="lock_remaining">يتبقى</string>
+    <string name="lock_ends_alone">ينتهي الوقت وحده، وتعود كما كنت</string>
+    <string name="lock_back_after_call">عُدنا إلى القفل بعد مكالمة الطوارئ، وانتهت الخمس دقائق.</string>
+    <string name="lock_emergency_call">مكالمة ضرورية (5 دقائق)</string>
+    <string name="lock_exit_key">خروج بالمفتاح السري</string>
+    <string name="lock_key_title">المفتاح السري</string>
+    <string name="lock_key_field">أدخل المفتاح</string>
+    <string name="lock_key_wrong">المفتاح غير صحيح</string>
+    <string name="lock_confirm">تأكيد</string>
+    <string name="lock_cancel">إلغاء</string>
 </resources>

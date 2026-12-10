@@ -1,0 +1,19 @@
+<resources>
+    <string name="lock_title">Сакина</string>
+    <string name="lock_night_line">Телефон отдыхает, а вы с вашим Господом</string>
+    <string name="lock_prayer_line">%1$s · время молитвы</string>
+    <string name="lock_night_dhikr">Зикры перед сном</string>
+    <string name="lock_after_prayer_dhikr">Зикры после молитвы</string>
+    <string name="lock_repeat">Повторений: %1$d</string>
+    <string name="lock_next_dhikr">Следующий зикр</string>
+    <string name="lock_remaining">Осталось</string>
+    <string name="lock_ends_alone">Время закончится само, и вы вернётесь как были</string>
+    <string name="lock_back_after_call">Мы вернулись к блокировке после экстренного звонка, пять минут истекли.</string>
+    <string name="lock_emergency_call">Нужный звонок (5 минут)</string>
+    <string name="lock_exit_key">Выход секретным ключом</string>
+    <string name="lock_key_title">Секретный ключ</string>
+    <string name="lock_key_field">Введите ключ</string>
+    <string name="lock_key_wrong">Неверный ключ</string>
+    <string name="lock_confirm">Подтвердить</string>
+    <string name="lock_cancel">Отмена</string>
+</resources>

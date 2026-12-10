@@ -35,17 +35,19 @@ import androidx.compose.ui.unit.sp
 import java.util.Locale
 
 /**
- * The languages the app offers: فصحى as the base, then English and Russian. The
- * other eight are parked until their strings are written, because a language row
- * that does not change the screen is a lie. Arabic is the default until the reader
- * picks one, and the picker is the only place that asks.
+ * The languages the app offers: فصحى (the base every new string is written in),
+ * مصري (the wording the app already used, kept as its own locale), English and
+ * Russian. The other eight are parked until their strings are written, because a
+ * language row that does not change the screen is a lie. فصحى is the default until
+ * the reader picks one, and the picker is the only place that asks.
  *
  * The label of each language is written in that language, which is why these names
  * are literals here and not in the resource files: a German reader looking for his
  * own language should not have to read it in Arabic.
  */
 enum class Lang(val tag: String, val label: String, val rtl: Boolean) {
-    AR("ar", "العربية", true),
+    AR("ar", "العربية الفصحى", true),
+    EG("ar-EG", "مصري", true),
     EN("en", "English", false),
     RU("ru", "Русский", false);
 

@@ -58,4 +58,21 @@
     <string name="ready_steps_count">%1$d steps</string>
     <string name="guide_mock_search">Search settings</string>
     <string name="guide_mock_general">General</string>
+    <string name="lock_title">Sakina</string>
+    <string name="lock_night_line">The phone is at rest, and you are with your Lord</string>
+    <string name="lock_prayer_line">%1$s · it is prayer time</string>
+    <string name="lock_night_dhikr">Dhikr before sleep</string>
+    <string name="lock_after_prayer_dhikr">Dhikr after the prayer</string>
+    <string name="lock_repeat">Repeated %1$d times</string>
+    <string name="lock_next_dhikr">Next dhikr</string>
+    <string name="lock_remaining">Remaining</string>
+    <string name="lock_ends_alone">The time ends on its own, and you go back as you were</string>
+    <string name="lock_back_after_call">Back to the lock after the emergency call; the five minutes are over.</string>
+    <string name="lock_emergency_call">A necessary call (5 minutes)</string>
+    <string name="lock_exit_key">Leave with the secret key</string>
+    <string name="lock_key_title">Secret key</string>
+    <string name="lock_key_field">Enter the key</string>
+    <string name="lock_key_wrong">Wrong key</string>
+    <string name="lock_confirm">Confirm</string>
+    <string name="lock_cancel">Cancel</string>
 </resources>

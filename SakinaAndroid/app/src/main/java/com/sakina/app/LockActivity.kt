@@ -53,6 +53,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
@@ -446,10 +447,10 @@ private fun LockScreen(
                 contentScale = ContentScale.Crop
             )
             Spacer(Modifier.height(10.dp))
-            Text("سَكِينَة", color = LockCream, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.lock_title), color = LockCream, fontSize = 26.sp, fontWeight = FontWeight.Bold)
             Text(
                 // Which prayer this window is for, not just "prayer time".
-                if (night) "الهاتف في راحة، وأنت مع ربك" else prayerNow + " · حان وقت الصلاة",
+                if (night) stringResource(R.string.lock_night_line) else stringResource(R.string.lock_prayer_line, prayerNow),
                 color = LockGold, fontSize = 18.sp, fontWeight = FontWeight.SemiBold
             )
             Spacer(Modifier.height(16.dp))
@@ -462,7 +463,7 @@ private fun LockScreen(
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        if (night) "أذكار النوم" else "أذكار بعد الصلاة",
+                        if (night) stringResource(R.string.lock_night_dhikr) else stringResource(R.string.lock_after_prayer_dhikr),
                         color = LockGold, fontSize = 14.sp, fontWeight = FontWeight.Bold
                     )
                     Text(
@@ -471,7 +472,7 @@ private fun LockScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
                     if (dhikr.repeat > 1) {
-                        Text("تُكرَّر ${dhikr.repeat} مرة", color = LockMint, fontSize = 13.sp)
+                        Text(stringResource(R.string.lock_repeat, dhikr.repeat), color = LockMint, fontSize = 13.sp)
                     }
                     Surface(
                         color = Accent.prayer.copy(alpha = 0.22f),
@@ -482,7 +483,7 @@ private fun LockScreen(
                             .clickable(onClick = onNextDhikr)
                     ) {
                         Text(
-                            "الذكر التالي",
+                            stringResource(R.string.lock_next_dhikr),
                             color = Accent.prayer,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -495,17 +496,17 @@ private fun LockScreen(
         }
 
             Spacer(Modifier.height(14.dp))
-            Text("يتبقى", color = LockGold, fontSize = 13.sp)
+            Text(stringResource(R.string.lock_remaining), color = LockGold, fontSize = 13.sp)
             Text(
                 formatRemaining(remaining),
                 color = LockGold, fontSize = 40.sp, fontWeight = FontWeight.SemiBold
             )
-            Text("ينتهي الوقت وحده، وتعود كما كنت", color = LockMint, fontSize = 12.sp)
+            Text(stringResource(R.string.lock_ends_alone), color = LockMint, fontSize = 12.sp)
             if (cameBack) {
                 // Said plainly when the lock returns from an emergency pass, so it
                 // is never an unexplained jump back to this screen.
                 Text(
-                    "رجعنا نقفل بعد مكالمة الطوارئ، وخلصت الخمس دقايق.",
+                    stringResource(R.string.lock_back_after_call),
                     color = LockMint, fontSize = 12.sp, textAlign = TextAlign.Center
                 )
             }
@@ -519,10 +520,10 @@ private fun LockScreen(
                 ),
                 shape = RoundedCornerShape(18.dp),
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("مكالمة ضرورية (5 دقايق)") }
+            ) { Text(stringResource(R.string.lock_emergency_call)) }
 
             TextButton(onClick = onOpenPin) {
-                Text("خروج بالمفتاح السري", color = Accent.qibla)
+                Text(stringResource(R.string.lock_exit_key), color = Accent.qibla)
             }
         }
     }
@@ -530,21 +531,21 @@ private fun LockScreen(
     if (showPin) {
         AlertDialog(
             onDismissRequest = onPinDismiss,
-            title = { Text("المفتاح السري") },
+            title = { Text(stringResource(R.string.lock_key_title)) },
             text = {
                 Column {
                     OutlinedTextField(
                         value = pin,
                         onValueChange = onPinChange,
-                        label = { Text("أدخل المفتاح") },
+                        label = { Text(stringResource(R.string.lock_key_field)) },
                         visualTransformation = PasswordVisualTransformation(),
                         singleLine = true
                     )
-                    if (wrong) Text("المفتاح غير صحيح", color = Color(0xFFE8A0A0), fontSize = 13.sp)
+                    if (wrong) Text(stringResource(R.string.lock_key_wrong), color = Color(0xFFE8A0A0), fontSize = 13.sp)
                 }
             },
-            confirmButton = { TextButton(onClick = onPinConfirm) { Text("تأكيد") } },
-            dismissButton = { TextButton(onClick = onPinDismiss) { Text("إلغاء") } }
+            confirmButton = { TextButton(onClick = onPinConfirm) { Text(stringResource(R.string.lock_confirm)) } },
+            dismissButton = { TextButton(onClick = onPinDismiss) { Text(stringResource(R.string.lock_cancel)) } }
         )
     }
 }

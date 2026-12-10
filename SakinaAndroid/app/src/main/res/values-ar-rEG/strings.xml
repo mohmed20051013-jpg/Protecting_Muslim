@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Egyptian Arabic: the wording the app already used, kept as its own locale. -->
+<resources>
+    <string name="lock_back_after_call">رجعنا نقفل بعد مكالمة الطوارئ، وخلصت الخمس دقايق.</string>
+    <string name="lock_emergency_call">مكالمة ضرورية (5 دقايق)</string>
+    <string name="guide_key_s1">اضغط «افتح الإعداد» تحت؛ هتفتح صفحة الإعدادات جوه سكينة.</string>
+    <string name="guide_key_s2">تحت «المفتاح السري» اكتب 4 أرقام على الأقل تحبها.</string>
+    <string name="guide_key_s3">دوس «حفظ المفتاح»، وارجع هنا.</string>
+    <string name="guide_notif_s1">هتفتح شاشة إشعارات سكينة.</string>
+    <string name="guide_notif_s2">شغّل مفتاح «الإشعارات» من فوق.</string>
+    <string name="guide_notif_s3">لو سألك «السماح بالإشعارات؟»، دوس «سماح».</string>
+    <string name="guide_exact_s1">هتفتح شاشة «التنبيهات والتذكيرات».</string>
+    <string name="guide_exact_s2">شغّل «السماح بالتنبيهات الدقيقة»، أو دوس «السماح».</string>
+    <string name="guide_exact_s3">ارجع هنا، والكارت هيقول «تم».</string>
+    <string name="guide_full_s1">هتفتح صفحة سكينة في إعدادات الموبايل.</string>
+    <string name="guide_full_s2">دوس على «إشعارات ملء الشاشة» (في بعض الهواتف تحت «التطبيقات الخاصة»).</string>
+    <string name="guide_full_s3">شغّل المفتاح، وارجع هنا.</string>
+    <string name="guide_battery_s1">هتفتح شاشة البطارية.</string>
+    <string name="guide_battery_s2">اختار «بدون قيود» (اسمها في سامسونج «غير مقيد»).</string>
+    <string name="guide_battery_s3">لو ظهرت نافذة تأكيد، دوس «سماح».</string>
+    <string name="guide_pin_s1">هتفتح إعدادات الموبايل. دوّر على «قفل المهام».</string>
+    <string name="guide_pin_s2">شغّله. الأندرويد الأصلي اسمه «تثبيت الشاشة».</string>
+    <string name="guide_pin_s3">أول قفل هيظهرلك سؤال «تثبيت التطبيق؟»، دوس «تثبيت».</string>
+    <string name="guide_exact_hint">على شاومي الاسم غالباً «التنبيهات والتذكيرات» جوه صفحة التطبيق نفسها.</string>
+    <string name="guide_full_hint">لو مش لاقيها بالاسم ده على شاومي، دوّر جوه «إشعارات» التطبيق على «الإشعارات المنبثقة».</string>
+    <string name="guide_battery_hint">على شاومي: «موفر البطارية» ثم «بدون قيود»، وفعّل «التشغيل التلقائي» لو موجودة.</string>
+    <string name="guide_pin_hint">على شاومي الاسم «قفل المهام»، وغالباً تحت «كلمات المرور والأمان».</string>
+    <string name="ready_badge_by_word">بكلمتك</string>
+    <string name="ready_note_locked_alt">لسه مقفول. لو الشاشة اللي فتحت عندك مختلفة عن الصورة، دوس «مش لاقيها؟» تحت.</string>
+    <string name="ready_note_locked">لسه مش محفوظ. كمّل الخطوات اللي تحت وارجع.</string>
+    <string name="ready_how">إزاي؟</string>
+    <string name="ready_alt_body">الأسماء بتختلف من هاتف لهاتف. الاسم اللي في الكارت هو اللي على أغلب الأجهزة، ولو مش موجود عندك دوّر على الأسماء اللي تحت.</string>
+    <string name="ready_footer">المكالمات والطوارئ تبقى متاحة دائماً، والوقت ينتهي وحده، ويمكنك الخروج بالمفتاح السري.</string>
+    <string name="guide_mock_key_save">حفظ المفتاح</string>
+    <string name="guide_mock_key_hint">من 4 إلى 8 أرقام</string>
+</resources>
