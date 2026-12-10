@@ -468,11 +468,13 @@ private fun HomeScreen(
                     fontSize = 11.sp
                 )
             }
+            // Small badge: the calligraphy has no room at 46dp, so the seal
+            // carries the identity here (shield and crescent, no letters).
             Image(
-                painter = painterResource(R.drawable.sakina_mark),
+                painter = painterResource(R.drawable.sakina_seal),
                 contentDescription = null,
-                modifier = Modifier.size(46.dp).clip(RoundedCornerShape(15.dp)),
-                contentScale = ContentScale.Crop
+                modifier = Modifier.size(46.dp),
+                contentScale = ContentScale.Fit
             )
         }
 
