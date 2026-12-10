@@ -121,7 +121,11 @@ class LockActivity : ComponentActivity() {
         // re-assert. Both are better than a re-assert alone, so try it either way.
         val dpm = getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
         pinGraceUntil = System.currentTimeMillis() + 6_000L
+        // Remember whether the phone let us pin, so the readiness card can tell the truth
+        // instead of guessing; a refusal here is what the owner has to fix in settings.
         runCatching { startLockTask() }
+            .onSuccess { prefs.edit().putBoolean("pinning_ok", true).apply() }
+            .onFailure { prefs.edit().putBoolean("pinning_ok", false).apply() }
 
         lifecycleScope.launch {
             while (isActive) {
@@ -250,6 +254,8 @@ class LockActivity : ComponentActivity() {
         if (!exiting && until > System.currentTimeMillis()) {
             if (Build.VERSION.SDK_INT >= 27) setShowWhenLocked(true)
             runCatching { startLockTask() }
+                .onSuccess { getSharedPreferences("sakina", MODE_PRIVATE).edit().putBoolean("pinning_ok", true).apply() }
+                .onFailure { getSharedPreferences("sakina", MODE_PRIVATE).edit().putBoolean("pinning_ok", false).apply() }
             reassertSoon()
         }
     }

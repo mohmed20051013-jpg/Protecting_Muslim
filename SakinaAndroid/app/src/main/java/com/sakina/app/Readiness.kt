@@ -4,8 +4,6 @@ import android.Manifest
 import android.app.Activity
 import android.app.AlarmManager
 import android.app.AppOpsManager
-import android.app.NotificationManager
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -15,14 +13,21 @@ import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Canvas
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -31,8 +36,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -45,9 +54,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -55,13 +67,12 @@ import androidx.compose.ui.unit.sp
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import androidx.compose.ui.platform.LocalLifecycleOwner
 
 /**
  * What the phone must allow for the lock to work, checked live, with one button
- * per item that opens the exact system screen. Nothing here tells the user to go
- * hunting through menus: the button lands on the screen, and the row flips to
- * "تم" when the user comes back.
+ * per item that opens the exact system screen. Each item carries a drawn picture
+ * of the control to look for and the steps in plain Egyptian Arabic, because the
+ * settings names differ from one phone to the next.
  */
 object Readiness {
     data class Item(
@@ -70,8 +81,15 @@ object Readiness {
         val note: String,
         val done: Boolean,
         val canOpen: Boolean,
-        val unverifiable: Boolean = false
+        val unverifiable: Boolean = false,
+        val rejected: Boolean = false
     )
+
+    /** What the lock itself reported the last time it tried to pin the screen. */
+    fun pinningState(activity: Activity): Boolean? {
+        val prefs = activity.getSharedPreferences("sakina", Context.MODE_PRIVATE)
+        return if (prefs.contains("pinning_ok")) prefs.getBoolean("pinning_ok", false) else null
+    }
 
     fun items(activity: Activity): List<Item> {
         val notifications = notificationsDone(activity)
@@ -79,6 +97,7 @@ object Readiness {
         val fullScreen = fullScreenDone(activity)
         val battery = batteryDone(activity)
         val hasKey = SecretKey.hasKey(activity)
+        val pinning = pinningState(activity)
         return listOf(
             Item(
                 "key", "المفتاح السري",
@@ -107,8 +126,14 @@ object Readiness {
             ),
             Item(
                 "pinning", "تثبيت الشاشة",
-                "يُطلب مرة واحدة عند أول قفل، ويُغلق بها زر الرئيسية.",
-                false, true, unverifiable = true
+                when (pinning) {
+                    true -> "التثبيت اشتغل في القفل اللي فات، وزر الرئيسية مقفول."
+                    false -> "النظام رفض التثبيت في القفل اللي فات، فشغّله من تحت."
+                    null -> "بيتجرب أول قفل؛ مش بنقدر نتأكد منه من هنا."
+                },
+                pinning == true, true,
+                unverifiable = pinning == null,
+                rejected = pinning == false
             )
         )
     }
@@ -189,9 +214,121 @@ object Readiness {
     }
 }
 
+/** One row of the "مش لاقيها؟" screen: the phone brand, its name for the setting, and where it hides. */
+internal data class AltName(val vendor: String, val name: String, val where: String)
+
+/** The picture, the steps and the vendor names for one readiness card. */
+internal data class Guide(
+    val diagram: Int,
+    val steps: List<String>,
+    val vendorHint: String?,
+    val alternatives: List<AltName>
+)
+
+internal object Guides {
+    private val all: Map<String, Guide> = mapOf(
+        "key" to Guide(
+            R.drawable.guide_key,
+            listOf(
+                "اضغط «افتح الإعداد» تحت؛ هتفتح صفحة الإعدادات جوه سكينة.",
+                "تحت «المفتاح السري» اكتب ٤ أرقام على الأقل تحبها.",
+                "دوس «حفظ المفتاح»، وارجع هنا."
+            ),
+            null,
+            emptyList()
+        ),
+        "notifications" to Guide(
+            R.drawable.guide_notifications,
+            listOf(
+                "هتفتح شاشة إشعارات سكينة.",
+                "شغّل مفتاح «الإشعارات» من فوق.",
+                "لو سألك «السماح بالإشعارات؟»، دوس «سماح»."
+            ),
+            null,
+            listOf(
+                AltName("أندرويد الأصلي", "الإشعارات", "الإعدادات ثم التطبيقات ثم سكينة ثم الإشعارات"),
+                AltName("شاومي (MIUI وHyperOS)", "الإشعارات", "الإعدادات ثم التطبيقات ثم إدارة التطبيقات ثم سكينة ثم الإشعارات"),
+                AltName("سامسونج (One UI)", "الإشعارات", "الإعدادات ثم التطبيقات ثم سكينة ثم الإشعارات"),
+                AltName("أوبو (ColorOS)", "الإشعارات", "الإعدادات ثم إدارة التطبيقات ثم سكينة ثم الإشعارات"),
+                AltName("إنفينكس (XOS)", "الإشعارات", "الإعدادات ثم التطبيقات ثم سكينة ثم الإشعارات")
+            )
+        ),
+        "exact" to Guide(
+            R.drawable.guide_exact,
+            listOf(
+                "هتفتح شاشة «التنبيهات والتذكيرات».",
+                "شغّل «السماح بالتنبيهات الدقيقة»، أو دوس «السماح».",
+                "ارجع هنا، والكارت هيقول «تم»."
+            ),
+            "على شاومي الاسم غالباً «التنبيهات والتذكيرات» جوه صفحة التطبيق نفسها.",
+            listOf(
+                AltName("أندرويد الأصلي", "التنبيهات والتذكيرات", "الإعدادات ثم التطبيقات ثم سكينة ثم التنبيهات والتذكيرات"),
+                AltName("شاومي (MIUI وHyperOS)", "التنبيهات والتذكيرات أو المنبهات والتذكيرات", "إدارة التطبيقات ثم سكينة ثم التنبيهات والتذكيرات"),
+                AltName("سامسونج (One UI)", "المنبهات والتذكيرات", "الإعدادات ثم التطبيقات ثم سكينة ثم المنبهات والتذكيرات"),
+                AltName("أوبو (ColorOS)", "المنبهات والتذكيرات", "الإعدادات ثم إدارة التطبيقات ثم سكينة"),
+                AltName("إنفينكس (XOS)", "المنبهات والتذكيرات", "الإعدادات ثم التطبيقات ثم سكينة")
+            )
+        ),
+        "fullscreen" to Guide(
+            R.drawable.guide_fullscreen,
+            listOf(
+                "هتفتح صفحة سكينة في إعدادات الموبايل.",
+                "دوس على «إشعارات ملء الشاشة» (في بعض الهواتف تحت «التطبيقات الخاصة»).",
+                "شغّل المفتاح، وارجع هنا."
+            ),
+            "لو مش لاقيها بالاسم ده على شاومي، دوّر جوه «إشعارات» التطبيق على «الإشعارات المنبثقة».",
+            listOf(
+                AltName("أندرويد ١٤ وما بعده", "إشعارات ملء الشاشة", "الإعدادات ثم التطبيقات ثم التطبيقات الخاصة ثم إشعارات ملء الشاشة"),
+                AltName("شاومي (MIUI وHyperOS)", "الإشعارات المنبثقة", "إدارة التطبيقات ثم سكينة ثم الإشعارات"),
+                AltName("سامسونج (One UI)", "إشعارات ملء الشاشة", "الإعدادات ثم التطبيقات ثم سكينة ثم الإشعارات"),
+                AltName("أوبو (ColorOS)", "الإشعارات المنبثقة", "الإعدادات ثم إدارة التطبيقات ثم سكينة ثم الإشعارات"),
+                AltName("إنفينكس (XOS)", "الإشعارات المنبثقة", "الإعدادات ثم التطبيقات ثم سكينة ثم الإشعارات")
+            )
+        ),
+        "battery" to Guide(
+            R.drawable.guide_battery,
+            listOf(
+                "هتفتح شاشة البطارية.",
+                "اختار «بدون قيود» (اسمها في سامسونج «غير مقيد»).",
+                "لو ظهرت نافذة تأكيد، دوس «سماح»."
+            ),
+            "على شاومي: «موفر البطارية» ثم «بدون قيود»، وفعّل «التشغيل التلقائي» لو موجودة.",
+            listOf(
+                AltName("أندرويد الأصلي", "بدون قيود", "الإعدادات ثم التطبيقات ثم سكينة ثم البطارية"),
+                AltName("شاومي (MIUI وHyperOS)", "بدون قيود", "إدارة التطبيقات ثم سكينة ثم موفر البطارية (أو «البطارية» في HyperOS)"),
+                AltName("سامسونج (One UI)", "غير مقيد", "الإعدادات ثم التطبيقات ثم سكينة ثم البطارية"),
+                AltName("أوبو (ColorOS)", "السماح بالتشغيل في الخلفية", "إدارة التطبيقات ثم سكينة ثم إدارة البطارية"),
+                AltName("إنفينكس (XOS)", "بدون قيود", "التطبيقات ثم سكينة ثم البطارية")
+            )
+        ),
+        "pinning" to Guide(
+            R.drawable.guide_pinning,
+            listOf(
+                "هتفتح إعدادات الموبايل. دوّر على «قفل المهام».",
+                "شغّله. الأندرويد الأصلي اسمه «تثبيت الشاشة».",
+                "أول قفل هيظهرلك سؤال «تثبيت التطبيق؟»، دوس «تثبيت»."
+            ),
+            "على شاومي الاسم «قفل المهام»، وغالباً تحت «كلمات المرور والأمان».",
+            listOf(
+                AltName("أندرويد الأصلي", "تثبيت الشاشة", "الإعدادات ثم الأمان ثم تثبيت الشاشة"),
+                AltName("شاومي (MIUI وHyperOS)", "قفل المهام", "الإعدادات ثم كلمات المرور والأمان ثم قفل المهام"),
+                AltName("سامسونج (One UI)", "تثبيت التطبيق", "الإعدادات ثم الأمان والخصوصية ثم أخرى ثم تثبيت التطبيق"),
+                AltName("أوبو (ColorOS)", "تثبيت التطبيق", "الإعدادات ثم الأمان ثم تثبيت التطبيق"),
+                AltName("إنفينكس (XOS)", "تثبيت الشاشة", "الإعدادات ثم الأمان ثم تثبيت الشاشة")
+            )
+        )
+    )
+
+    fun of(key: String): Guide? = all[key]
+}
+
 @Composable
 internal fun ReadinessScreen(activity: Activity, onClose: () -> Unit) {
     var refresh by remember { mutableIntStateOf(0) }
+    var openSteps by remember { mutableStateOf(setOf<String>()) }
+    var openedCards by remember { mutableStateOf(setOf<String>()) }
+    var altKey by remember { mutableStateOf<String?>(null) }
+
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -205,116 +342,319 @@ internal fun ReadinessScreen(activity: Activity, onClose: () -> Unit) {
 
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refresh++ }
 
+    Box(Modifier.fillMaxSize()) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .statusBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            ScreenTitle("جهّز هاتفك", "كل بند مرة واحدة، وبعدها سيبها تعمل")
+
+            Surface(
+                color = if (ready == items.size) Forest else MaterialTheme.colorScheme.surface,
+                shape = RoundedCornerShape(26.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        if (ready == items.size) "جاهز" else "يحتاج انتباه",
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (ready == items.size) GoldBright else MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        if (ready == items.size) "كل ما يحتاجه سكينة مفعّل. يكفي أن تتركه يعمل."
+                        else "$ready من ${items.size} جاهزة. تحت كل بند صورة تقول لك تدوس فين.",
+                        fontSize = 12.sp,
+                        color = CreamSoft
+                    )
+                }
+            }
+
+            items.forEach { item ->
+                val accent = accentFor(item.key)
+                val guide = Guides.of(item.key)
+                val open = item.key in openSteps
+                val tried = item.key in openedCards
+                GlassCard(Modifier.fillMaxWidth(), accent = accent, shape = RoundedCornerShape(22.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(
+                                    item.title,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    item.note,
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Spacer(Modifier.width(10.dp))
+                            Surface(
+                                color = when {
+                                    item.rejected -> accent
+                                    item.unverifiable -> MaterialTheme.colorScheme.surfaceVariant
+                                    item.done -> accent.copy(alpha = 0.30f)
+                                    else -> accent
+                                },
+                                shape = RoundedCornerShape(50)
+                            ) {
+                                Text(
+                                    when {
+                                        item.rejected -> "مرفوض"
+                                        item.unverifiable -> "أول قفل"
+                                        item.done -> "تم"
+                                        else -> "مطلوب"
+                                    },
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = when {
+                                        item.rejected -> Color(0xFF0A0D1E)
+                                        item.unverifiable -> MaterialTheme.colorScheme.onSurfaceVariant
+                                        item.done -> accent
+                                        else -> Color(0xFF0A0D1E)
+                                    },
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                )
+                            }
+                        }
+
+                        if (tried && !item.done && !item.unverifiable) {
+                            Text(
+                                if (guide != null && guide.alternatives.isNotEmpty())
+                                    "لسه مقفول. لو الشاشة اللي فتحت عندك مختلفة عن الصورة، دوس «مش لاقيها؟» تحت."
+                                else "لسه مش محفوظ. كمّل الخطوات اللي تحت وارجع.",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = accent
+                            )
+                        }
+
+                        if (guide != null) {
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(18.dp))
+                                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.55f))
+                            ) {
+                                Image(
+                                    painter = painterResource(guide.diagram),
+                                    contentDescription = "صورة توضّح المكان اللي تدوس عليه",
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier.fillMaxWidth().aspectRatio(240f / 140f)
+                                )
+                            }
+
+                            Row(
+                                Modifier.fillMaxWidth().clickable {
+                                    openSteps = if (open) openSteps - item.key else openSteps + item.key
+                                },
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    if (open) "إخفاء الخطوات" else "إزاي؟",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = accent
+                                )
+                                Spacer(Modifier.width(4.dp))
+                                Icon(
+                                    Icons.Rounded.KeyboardArrowDown,
+                                    contentDescription = null,
+                                    tint = accent,
+                                    modifier = Modifier.size(20.dp).rotate(if (open) 180f else 0f)
+                                )
+                                Spacer(Modifier.weight(1f))
+                                Text(
+                                    "${guide.steps.size} خطوات",
+                                    fontSize = 11.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+
+                            AnimatedVisibility(
+                                visible = open,
+                                enter = fadeIn() + expandVertically(),
+                                exit = fadeOut() + shrinkVertically()
+                            ) {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    guide.steps.forEachIndexed { index, step ->
+                                        Row(verticalAlignment = Alignment.Top) {
+                                            Box(
+                                                Modifier
+                                                    .size(20.dp)
+                                                    .clip(CircleShape)
+                                                    .background(accent.copy(alpha = 0.24f)),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Text(
+                                                    arabicDigit(index + 1),
+                                                    fontSize = 11.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = accent
+                                                )
+                                            }
+                                            Spacer(Modifier.width(8.dp))
+                                            Text(
+                                                step,
+                                                fontSize = 12.sp,
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                        }
+                                    }
+                                    if (guide.vendorHint != null) {
+                                        Surface(
+                                            color = accent.copy(alpha = 0.16f),
+                                            shape = RoundedCornerShape(14.dp),
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Text(
+                                                guide.vendorHint,
+                                                fontSize = 12.sp,
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                modifier = Modifier.padding(12.dp)
+                                            )
+                                        }
+                                    }
+                                    if (guide.alternatives.isNotEmpty()) {
+                                        Text(
+                                            "مش لاقيها؟",
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = accent,
+                                            modifier = Modifier
+                                                .clickable { altKey = item.key }
+                                                .padding(vertical = 2.dp)
+                                        )
+                                    }
+                                }
+                            }
+
+                            if (!open && guide.alternatives.isNotEmpty()) {
+                                Text(
+                                    "مش لاقيها؟",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = accent,
+                                    modifier = Modifier
+                                        .clickable { altKey = item.key }
+                                        .padding(vertical = 2.dp)
+                                )
+                            }
+                        }
+
+                        Surface(
+                            color = if (item.done) MaterialTheme.colorScheme.surfaceVariant
+                            else MaterialTheme.colorScheme.primary,
+                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier.fillMaxWidth().clickable {
+                                openedCards = openedCards + item.key
+                                when (item.key) {
+                                    "notifications" -> if (Build.VERSION.SDK_INT >= 33 && !item.done) {
+                                        permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                    } else Readiness.open(activity, item.key)
+                                    else -> Readiness.open(activity, item.key)
+                                }
+                            }
+                        ) {
+                            Text(
+                                if (item.done) "إعادة الفتح" else "افتح الإعداد",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (item.done) MaterialTheme.colorScheme.onSurfaceVariant
+                                else MaterialTheme.colorScheme.onPrimary,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            Surface(
+                color = MaterialTheme.colorScheme.primary,
+                shape = RoundedCornerShape(18.dp),
+                modifier = Modifier.fillMaxWidth().clickable { onClose() }
+            ) {
+                Text(
+                    "تم، ابدأ",
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp)
+                )
+            }
+            Text(
+                "المكالمات والطوارئ تبقى متاحة دائماً، والوقت ينتهي وحده، ويمكنك الخروج بالمفتاح السري.",
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(4.dp))
+        }
+
+        val showing = altKey
+        if (showing != null) {
+            val guide = Guides.of(showing)
+            if (guide != null) {
+                AltNamesScreen(
+                    title = items.firstOrNull { it.key == showing }?.title ?: "",
+                    accent = accentFor(showing),
+                    alternatives = guide.alternatives,
+                    onBack = { altKey = null }
+                )
+            }
+        }
+    }
+}
+
+/** The vendor names for one setting, so a phone that words it differently does not stop the user. */
+@Composable
+private fun AltNamesScreen(title: String, accent: Color, alternatives: List<AltName>, onBack: () -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null
+            ) { }
             .verticalScroll(rememberScrollState())
             .statusBarsPadding()
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        ScreenTitle("جهّز هاتفك", "ثلاث خطوات، ثم لا تلمس شيئاً بعدها")
-
-        Surface(
-            color = if (ready == items.size) Forest else MaterialTheme.colorScheme.surface,
-            shape = RoundedCornerShape(26.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    if (ready == items.size) "جاهز" else "يحتاج انتباه",
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = if (ready == items.size) GoldBright else MaterialTheme.colorScheme.primary
-                )
-                Text(
-                    if (ready == items.size) "كل ما يحتاجه سكينة مفعّل. يكفي أن تتركه يعمل."
-                    else "$ready من ${items.size} جاهزة. افتح كل بند مرة واحدة فقط.",
-                    fontSize = 12.sp,
-                    color = CreamSoft
-                )
-            }
-        }
-
-        items.forEach { item ->
-            val accent = accentFor(item.key)
-            GlassCard(Modifier.fillMaxWidth(), accent = accent, shape = RoundedCornerShape(22.dp)) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text(
-                                item.title,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                item.note,
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Spacer(Modifier.width(10.dp))
-                        Surface(
-                            color = when {
-                                item.unverifiable -> MaterialTheme.colorScheme.surfaceVariant
-                                item.done -> accent.copy(alpha = 0.30f)
-                                else -> accent
-                            },
-                            shape = RoundedCornerShape(50)
-                        ) {
-                            Text(
-                                when {
-                                    item.unverifiable -> "عند أول قفل"
-                                    item.done -> "تم"
-                                    else -> "مطلوب"
-                                },
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = when {
-                                    item.unverifiable -> MaterialTheme.colorScheme.onSurfaceVariant
-                                    item.done -> accent
-                                    else -> Color(0xFF0A0D1E)
-                                },
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                            )
-                        }
-                    }
-                    GuideIllustration(done = item.done, accent = accent)
-                    Surface(
-                        color = if (item.done) MaterialTheme.colorScheme.surfaceVariant
-                        else MaterialTheme.colorScheme.primary,
-                        shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier.fillMaxWidth().clickable {
-                            when (item.key) {
-                                "notifications" -> if (Build.VERSION.SDK_INT >= 33 && !item.done) {
-                                    permission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                } else Readiness.open(activity, item.key)
-                                else -> Readiness.open(activity, item.key)
-                            }
-                        }
-                    ) {
-                        Text(
-                            if (item.done) "إعادة الفتح" else "افتح الإعداد",
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (item.done) MaterialTheme.colorScheme.onSurfaceVariant
-                            else MaterialTheme.colorScheme.onPrimary,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)
-                        )
-                    }
+        ScreenTitle("مش لاقيها؟", title)
+        Text(
+            "الأسماء بتختلف من هاتف لهاتف. الاسم اللي في الكارت هو اللي على أغلب الأجهزة، ولو مش موجود عندك دوّر على الأسماء اللي تحت.",
+            fontSize = 12.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        alternatives.forEach { alt ->
+            GlassCard(Modifier.fillMaxWidth(), accent = accent, shape = RoundedCornerShape(20.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(alt.vendor, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = accent)
+                    Text(alt.name, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                    Text(alt.where, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
-
         Surface(
             color = MaterialTheme.colorScheme.primary,
             shape = RoundedCornerShape(18.dp),
-            modifier = Modifier.fillMaxWidth().clickable { onClose() }
+            modifier = Modifier.fillMaxWidth().clickable { onBack() }
         ) {
             Text(
-                "تم، ابدأ",
+                "رجوع",
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onPrimary,
@@ -322,13 +662,6 @@ internal fun ReadinessScreen(activity: Activity, onClose: () -> Unit) {
                 modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp)
             )
         }
-        Text(
-            "المكالمات والطوارئ تبقى متاحة دائماً، والوقت ينتهي وحده، ويمكنك الخروج بالمفتاح السري.",
-            fontSize = 11.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth()
-        )
         Spacer(Modifier.height(4.dp))
     }
 }
@@ -343,43 +676,8 @@ private fun accentFor(key: String): Color = when (key) {
     else -> Accent.commit
 }
 
-/** A tiny drawing of a phone with the switch the user is about to flip. */
-@Composable
-private fun GuideIllustration(done: Boolean, accent: Color = Accent.adhkar) {
-    val frame = accent.copy(alpha = 0.55f)
-    val on = if (done) accent else accent.copy(alpha = 0.85f)
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(width = 96.dp, height = 58.dp)) {
-            val stroke = 2.5f
-            drawRoundRect(
-                color = frame,
-                topLeft = Offset(2f, 2f),
-                size = androidx.compose.ui.geometry.Size(size.width - 4f, size.height - 4f),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(10f, 10f),
-                style = Stroke(width = stroke)
-            )
-            val rowY = size.height * 0.34f
-            drawCircle(color = frame, radius = 4f, center = Offset(size.width * 0.18f, rowY))
-            drawLine(
-                color = frame,
-                start = Offset(size.width * 0.28f, rowY),
-                end = Offset(size.width * 0.62f, rowY),
-                strokeWidth = stroke
-            )
-            drawRoundRect(
-                color = on,
-                topLeft = Offset(size.width * 0.68f, rowY - 6f),
-                size = androidx.compose.ui.geometry.Size(size.width * 0.24f, 12f),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(6f, 6f)
-            )
-            val secondY = size.height * 0.62f
-            drawLine(
-                color = frame.copy(alpha = 0.6f),
-                start = Offset(size.width * 0.28f, secondY),
-                end = Offset(size.width * 0.72f, secondY),
-                strokeWidth = stroke
-            )
-            drawCircle(color = on, radius = 9f, center = Offset(size.width * 0.5f, size.height * 0.86f))
-        }
-    }
+/** Step numbers in the digits the rest of the app uses. */
+private fun arabicDigit(value: Int): String {
+    val digits = listOf("١", "٢", "٣", "٤", "٥", "٦")
+    return digits.getOrElse(value - 1) { value.toString() }
 }

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="240dp" android:height="140dp"
+    android:viewportWidth="240" android:viewportHeight="140">
+        <path android:pathData="M24.00,8.00 L216.00,8.00 A16.00,16.00 0 0 1 232.00,24.00 L232.00,116.00 A16.00,16.00 0 0 1 216.00,132.00 L24.00,132.00 A16.00,16.00 0 0 1 8.00,116.00 L8.00,24.00 A16.00,16.00 0 0 1 24.00,8.00 Z" android:fillColor="#FF101528" android:strokeColor="#FF2B3452" android:strokeWidth="1.5" android:strokeLineCap="round" android:strokeLineJoin="round" />
+        <path android:pathData="M28.00,22.00 L212.00,22.00 A10.00,10.00 0 0 1 222.00,32.00 L222.00,40.00 A10.00,10.00 0 0 1 212.00,50.00 L28.00,50.00 A10.00,10.00 0 0 1 18.00,40.00 L18.00,32.00 A10.00,10.00 0 0 1 28.00,22.00 Z" android:fillColor="#38F0A63C" android:strokeColor="#8CF0A63C" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" />
+        <path android:pathData="M153.00,33.00 L205.00,33.00 A3.00,3.00 0 0 1 208.00,36.00 L208.00,36.00 A3.00,3.00 0 0 1 205.00,39.00 L153.00,39.00 A3.00,3.00 0 0 1 150.00,36.00 L150.00,36.00 A3.00,3.00 0 0 1 153.00,33.00 Z" android:fillColor="#FFC9D3F0" />
+        <path android:pathData="M37.00,29.00 L67.00,29.00 A7.00,7.00 0 0 1 74.00,36.00 L74.00,36.00 A7.00,7.00 0 0 1 67.00,43.00 L37.00,43.00 A7.00,7.00 0 0 1 30.00,36.00 L30.00,36.00 A7.00,7.00 0 0 1 37.00,29.00 Z" android:fillColor="#FFF0A63C" />
+        <path android:pathData="M33.00,36.00 a5.00,5.00 0 1 0 10.00,0 a5.00,5.00 0 1 0 -10.00,0 Z" android:fillColor="#FF101528" />
+        <path android:pathData="M25.00,36.00 a13.00,13.00 0 1 0 26.00,0 a13.00,13.00 0 1 0 -26.00,0 Z" android:fillColor="#00000000" android:strokeColor="#8CF0A63C" android:strokeWidth="1.6" android:strokeLineCap="round" android:strokeLineJoin="round" />
+        <path android:pathData="M28.00,56.00 L212.00,56.00 A10.00,10.00 0 0 1 222.00,66.00 L222.00,74.00 A10.00,10.00 0 0 1 212.00,84.00 L28.00,84.00 A10.00,10.00 0 0 1 18.00,74.00 L18.00,66.00 A10.00,10.00 0 0 1 28.00,56.00 Z" android:fillColor="#FF1A2138" />
+        <path android:pathData="M153.00,67.00 L205.00,67.00 A3.00,3.00 0 0 1 208.00,70.00 L208.00,70.00 A3.00,3.00 0 0 1 205.00,73.00 L153.00,73.00 A3.00,3.00 0 0 1 150.00,70.00 L150.00,70.00 A3.00,3.00 0 0 1 153.00,67.00 Z" android:fillColor="#FF46527A" />
+        <path android:pathData="M37.00,63.00 L67.00,63.00 A7.00,7.00 0 0 1 74.00,70.00 L74.00,70.00 A7.00,7.00 0 0 1 67.00,77.00 L37.00,77.00 A7.00,7.00 0 0 1 30.00,70.00 L30.00,70.00 A7.00,7.00 0 0 1 37.00,63.00 Z" android:fillColor="#FF1A2138" android:strokeColor="#FF46527A" android:strokeWidth="1.4" android:strokeLineCap="round" android:strokeLineJoin="round" />
+        <path android:pathData="M61.00,70.00 a5.00,5.00 0 1 0 10.00,0 a5.00,5.00 0 1 0 -10.00,0 Z" android:fillColor="#FF46527A" />
+        <path android:pathData="M28.00,92.00 L212.00,92.00 A10.00,10.00 0 0 1 222.00,102.00 L222.00,108.00 A10.00,10.00 0 0 1 212.00,118.00 L28.00,118.00 A10.00,10.00 0 0 1 18.00,108.00 L18.00,102.00 A10.00,10.00 0 0 1 28.00,92.00 Z" android:fillColor="#FF1A2138" />
+        <path android:pathData="M27.00,105.00 a5.00,5.00 0 1 0 10.00,0 a5.00,5.00 0 1 0 -10.00,0 Z" android:fillColor="#FFF0A63C" />
+        <path android:pathData="M49.00,99.00 L163.00,99.00 A3.00,3.00 0 0 1 166.00,102.00 L166.00,102.00 A3.00,3.00 0 0 1 163.00,105.00 L49.00,105.00 A3.00,3.00 0 0 1 46.00,102.00 L46.00,102.00 A3.00,3.00 0 0 1 49.00,99.00 Z" android:fillColor="#FF46527A" />
+        <path android:pathData="M48.50,109.00 L113.50,109.00 A2.50,2.50 0 0 1 116.00,111.50 L116.00,111.50 A2.50,2.50 0 0 1 113.50,114.00 L48.50,114.00 A2.50,2.50 0 0 1 46.00,111.50 L46.00,111.50 A2.50,2.50 0 0 1 48.50,109.00 Z" android:fillColor="#FF46527A" />
+</vector>
