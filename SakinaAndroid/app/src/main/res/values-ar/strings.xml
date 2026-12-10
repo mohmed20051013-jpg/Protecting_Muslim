@@ -318,4 +318,10 @@
     <string name="next_not_started">لم تبدأ بعد</string>
     <string name="next_left">متبقٍ</string>
     <string name="next_incoming">قادم</string>
+    <string name="exit_title">أتقفل سكينة؟</string>
+    <string name="exit_body">الحماية تعمل ولو لم يكن التطبيق مفتوحًا، فالمواعيد تُضرب في وقتها. يمكنك الإغلاق بأمان.</string>
+    <string name="exit_leave">خروج</string>
+    <string name="exit_stay">رجوع</string>
+    <string name="prayer_times_today">مواقيت اليوم</string>
+    <string name="tomorrow">غدًا</string>
 </resources>

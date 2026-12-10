@@ -280,10 +280,10 @@ private fun SakinaApp(activity: MainActivity) {
             if (confirmExit) {
                 AlertDialog(
                     onDismissRequest = { confirmExit = false },
-                    title = { Text("تقفل سكينة؟", color = MaterialTheme.colorScheme.onSurface) },
+                    title = { Text(stringResource(R.string.exit_title), color = MaterialTheme.colorScheme.onSurface) },
                     text = {
                         Text(
-                            "الحماية شغالة من غير ما التطبيق يبقى مفتوح، فالمواعيد هتضرب في وقتها. تقدر تقفل بأمان.",
+                            stringResource(R.string.exit_body),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     },
@@ -291,10 +291,10 @@ private fun SakinaApp(activity: MainActivity) {
                         TextButton(onClick = {
                             confirmExit = false
                             activity.finish()
-                        }) { Text("خروج") }
+                        }) { Text(stringResource(R.string.exit_leave)) }
                     },
                     dismissButton = {
-                        TextButton(onClick = { confirmExit = false }) { Text("رجعني") }
+                        TextButton(onClick = { confirmExit = false }) { Text(stringResource(R.string.exit_stay)) }
                     },
                     containerColor = MaterialTheme.colorScheme.surface,
                     shape = RoundedCornerShape(24.dp)
@@ -835,7 +835,7 @@ private fun PrayerStrip(times: PrayerCalculator.Times, nowMinute: Int, onOpen: (
     ) {
         Column(Modifier.padding(vertical = 16.dp, horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
-                "مواقيت اليوم",
+                stringResource(R.string.prayer_times_today),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
@@ -873,7 +873,7 @@ private fun PrayerStrip(times: PrayerCalculator.Times, nowMinute: Int, onOpen: (
                         // Fajr after Isha is tomorrow's Fajr, and says so.
                         if (active && nextIsTomorrow) {
                             Text(
-                                "بكرة",
+                                stringResource(R.string.tomorrow),
                                 fontSize = 9.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = GoldBright

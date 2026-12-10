@@ -320,4 +320,10 @@
     <string name="next_not_started">لم تبدأ بعد</string>
     <string name="next_left">متبقي</string>
     <string name="next_incoming">قادم</string>
+    <string name="exit_title">تقفل سكينة؟</string>
+    <string name="exit_body">الحماية شغالة من غير ما التطبيق يبقى مفتوح، فالمواعيد هتضرب في وقتها. تقدر تقفل بأمان.</string>
+    <string name="exit_leave">خروج</string>
+    <string name="exit_stay">رجعني</string>
+    <string name="prayer_times_today">مواقيت اليوم</string>
+    <string name="tomorrow">بكرة</string>
 </resources>

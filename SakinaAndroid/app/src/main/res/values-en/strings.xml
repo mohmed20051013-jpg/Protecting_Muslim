@@ -312,4 +312,10 @@
     <string name="next_not_started">Not started yet</string>
     <string name="next_left">left</string>
     <string name="next_incoming">next</string>
+    <string name="exit_title">Close Sakina?</string>
+    <string name="exit_body">The protection runs even when the app is closed, so the windows still start on time. You can close it safely.</string>
+    <string name="exit_leave">Close</string>
+    <string name="exit_stay">Stay</string>
+    <string name="prayer_times_today">Today\'s times</string>
+    <string name="tomorrow">tomorrow</string>
 </resources>

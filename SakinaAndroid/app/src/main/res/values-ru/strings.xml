@@ -316,4 +316,10 @@
     <string name="next_not_started">Ещё не началось</string>
     <string name="next_left">осталось</string>
     <string name="next_incoming">далее</string>
+    <string name="exit_title">Закрыть приложение?</string>
+    <string name="exit_body">Защита работает, даже когда приложение закрыто, поэтому окна начнутся вовремя. Закрывать безопасно.</string>
+    <string name="exit_leave">Закрыть</string>
+    <string name="exit_stay">Остаться</string>
+    <string name="prayer_times_today">Время на сегодня</string>
+    <string name="tomorrow">завтра</string>
 </resources>
