@@ -783,15 +783,18 @@ internal fun CalibrationGuide(onClose: () -> Unit) {
                 // hairline, so the picture never reads as a white hole in the dark
                 // theme and never as a grey block in the light one.
                 Surface(
-                    color = Color(0xFFF7F3EA),
+                    // The picture's own paper is white, so the panel is white too and
+                    // the gold hairline does the framing. A cream panel round a white
+                    // picture read as two whites fighting.
+                    color = Color.White,
                     shape = RoundedCornerShape(20.dp),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, PlateGold.copy(alpha = 0.55f)),
+                    border = androidx.compose.foundation.BorderStroke(1.5.dp, PlateGold.copy(alpha = 0.75f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Image(
                         painter = painterResource(R.drawable.guide_compass),
                         contentDescription = "لفّ الهاتف على شكل 8",
-                        modifier = Modifier.fillMaxWidth().padding(6.dp).clip(RoundedCornerShape(14.dp)),
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)),
                         contentScale = ContentScale.FillWidth
                     )
                 }
