@@ -373,4 +373,14 @@
     <string name="qibla_north_diff">The two norths differ by %1$s° %2$s where you are. True north is the one the Kaaba direction is measured from.</string>
     <string name="qibla_east">east</string>
     <string name="qibla_west">west</string>
+    <string name="onboard_name">Sakina</string>
+    <string name="onboard_tagline">Your time is for Allah, and your phone can wait</string>
+    <string name="onboard_1_title">Protection at prayer time</string>
+    <string name="onboard_1_body">A quiet nudge before the adhan, then the Sakina screen instead of scrolling until the prayer is over.</string>
+    <string name="onboard_2_title">Prayer times that work without the internet</string>
+    <string name="onboard_2_body">A whole year is downloaded for your city once, and the calculation stays on the phone if the network drops.</string>
+    <string name="onboard_3_title">Your place stays yours</string>
+    <string name="onboard_3_body">No account, no ads, no tracking. Your city name is sent once for the download, then nothing.</string>
+    <string name="onboard_4_title">Your phone is never bricked</string>
+    <string name="onboard_4_body">Calls and emergencies stay reachable, the window ends on its own, and only your secret key lets you out.</string>
 </resources>

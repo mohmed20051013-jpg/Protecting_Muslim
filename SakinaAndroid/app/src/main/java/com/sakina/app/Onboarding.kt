@@ -44,6 +44,7 @@ import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -102,26 +103,26 @@ internal fun OnboardingScreen(onStart: () -> Unit) {
                 )
                 Spacer(Modifier.size(16.dp))
                 Column {
-                    Text("سَكِينَة", color = CreamSoft, fontSize = 30.sp, fontWeight = FontWeight.Bold)
-                    Text("وقتك لله، وهاتفك ينتظر", color = GoldBright, fontSize = 13.sp)
+                    Text(stringResource(R.string.onboard_name), color = CreamSoft, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.onboard_tagline), color = GoldBright, fontSize = 13.sp)
                 }
             }
 
             OnboardingPoint(
-                "حماية وقت الصلاة",
-                "تنبيه هادئ قبل الأذان، ثم شاشة سكينة بدل التمرير حتى تنتهي الصلاة."
+                stringResource(R.string.onboard_1_title),
+                stringResource(R.string.onboard_1_body)
             )
             OnboardingPoint(
-                "مواقيت تعمل بدون إنترنت",
-                "تُنزّل سنة كاملة لمدينتك مرة واحدة، ويبقى الحساب على الهاتف لو انقطعت الشبكة."
+                stringResource(R.string.onboard_2_title),
+                stringResource(R.string.onboard_2_body)
             )
             OnboardingPoint(
-                "مكانك يبقى عندك",
-                "لا حساب ولا إعلانات ولا تتبّع. اسم مدينتك يُرسل مرة للتنزيل، ثم لا شيء."
+                stringResource(R.string.onboard_3_title),
+                stringResource(R.string.onboard_3_body)
             )
             OnboardingPoint(
-                "لا تُغلق هاتفك أبداً",
-                "المكالمات والطوارئ تبقى متاحة، والوقت ينتهي وحده، والخروج بمفتاحك السري وحده."
+                stringResource(R.string.onboard_4_title),
+                stringResource(R.string.onboard_4_body)
             )
 
             // The one step the app cannot take for him.

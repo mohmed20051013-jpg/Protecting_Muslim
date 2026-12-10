@@ -1815,7 +1815,7 @@ private fun DuasScreen() {
                 GlowDivider(accent)
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    stringResource(R.string.duas_source, dua.source),
+                    stringResource(R.string.duas_source, dua.source.substringBefore('/')),
                     fontSize = 10.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1826,12 +1826,16 @@ private fun DuasScreen() {
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                "${pager.currentPage + 1} / ${all.size}",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = accent
-            )
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr
+            ) {
+                Text(
+                    "${pager.currentPage + 1} / ${all.size}",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = accent
+                )
+            }
             Spacer(Modifier.width(10.dp))
             Text(stringResource(R.string.duas_swipe), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -3417,6 +3421,36 @@ internal fun SnapshotDuas(dark: Boolean) {
         MaterialTheme(colorScheme = colors) {
             Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                 DuasScreen()
+            }
+        }
+    }
+}
+
+/** The top of the home screen alone, with nothing below it: greeting, date, strip. */
+@Composable
+internal fun SnapshotHomeTop(dark: Boolean) {
+    val brand = brandFor(AppTheme.SAKINA, dark)
+    val colors = schemeFor(AppTheme.SAKINA, dark)
+    val today = LocalDate.now()
+    val times = PrayerCalculator.forDate(today)
+    val clock = java.time.LocalTime.now(PrayerCalculator.zone)
+    val nowMinute = clock.hour * 60 + clock.minute
+    CompositionLocalProvider(
+        LocalLayoutDirection provides LayoutDirection.Rtl,
+        LocalBrand provides brand,
+        LocalDark provides dark
+    ) {
+        MaterialTheme(colorScheme = colors) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.background)
+                    .statusBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                HomeHeader(today)
+                PrayerStrip(times, nowMinute) {}
             }
         }
     }

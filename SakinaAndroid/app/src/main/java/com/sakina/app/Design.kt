@@ -108,8 +108,10 @@ object Accent {
     val prayer: Color @Composable @ReadOnlyComposable
         get() = if (LocalDark.current) Color(0xFF2FC3AE) else Color(0xFF0E6E62)
     val prayerDeep = Color(0xFF0B3B36)
+    // The prayer green, not a blue-violet: the palette is gold, green and cream.
+    // 6.0:1 on the card surface and 5.4:1 on the paper, so it passes AA as text.
     val adhkar: Color @Composable @ReadOnlyComposable
-        get() = if (LocalDark.current) Color(0xFF6F8BF5) else Color(0xFF3A4CC0)
+        get() = if (LocalDark.current) Color(0xFF2FC3AE) else Color(0xFF0E6E62)
     val adhkarDeep = Color(0xFF131C46)
     val dua: Color @Composable @ReadOnlyComposable
         get() = if (LocalDark.current) Color(0xFFF0A63C) else Color(0xFF8A5909)

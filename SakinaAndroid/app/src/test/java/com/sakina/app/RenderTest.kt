@@ -134,6 +134,12 @@ class RenderTest {
     }
 
     @Test
+    fun adHomeTop() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "ar"))
+        paparazzi.snapshot(name = "ad-home-top") { SnapshotHomeTop(false) }
+    }
+
+    @Test
     fun adAdhkar() {
         paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "ar"))
         paparazzi.snapshot(name = "ad-adhkar") { SnapshotAdhkarHome(false) }

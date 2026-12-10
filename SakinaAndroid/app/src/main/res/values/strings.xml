@@ -382,4 +382,14 @@
     <string name="qibla_north_diff">الفرق بين الشمالين عند مكانك %1$s° %2$s. الشمال الحقيقي هو الذي يُحسب منه اتجاه الكعبة.</string>
     <string name="qibla_east">شرقًا</string>
     <string name="qibla_west">غربًا</string>
+    <string name="onboard_name">سَكِينَة</string>
+    <string name="onboard_tagline">وقتك لله، وهاتفك ينتظر</string>
+    <string name="onboard_1_title">حماية وقت الصلاة</string>
+    <string name="onboard_1_body">تنبيه هادئ قبل الأذان، ثم شاشة سكينة بدل التمرير حتى تنتهي الصلاة.</string>
+    <string name="onboard_2_title">مواقيت تعمل بدون إنترنت</string>
+    <string name="onboard_2_body">تُنزّل سنة كاملة لمدينتك مرة واحدة، ويبقى الحساب على الهاتف لو انقطعت الشبكة.</string>
+    <string name="onboard_3_title">مكانك يبقى عندك</string>
+    <string name="onboard_3_body">لا حساب ولا إعلانات ولا تتبّع. اسم مدينتك يُرسل مرة للتنزيل، ثم لا شيء.</string>
+    <string name="onboard_4_title">لا تُغلق هاتفك أبدًا</string>
+    <string name="onboard_4_body">المكالمات والطوارئ تبقى متاحة، والوقت ينتهي وحده، والخروج بمفتاحك السري وحده.</string>
 </resources>

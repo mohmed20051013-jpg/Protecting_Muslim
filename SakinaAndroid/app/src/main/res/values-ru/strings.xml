@@ -379,4 +379,14 @@
     <string name="qibla_north_diff">Разница между двумя северами в вашем месте — %1$s° %2$s. Направление на Каабу отсчитывается от истинного севера.</string>
     <string name="qibla_east">на восток</string>
     <string name="qibla_west">на запад</string>
+    <string name="onboard_name">Сакина</string>
+    <string name="onboard_tagline">Ваше время — для Аллаха, а телефон подождёт</string>
+    <string name="onboard_1_title">Защита во время намаза</string>
+    <string name="onboard_1_body">Тихое напоминание перед азаном, затем экран «Сакина» вместо прокрутки, пока намаз не закончится.</string>
+    <string name="onboard_2_title">Время намазов работает без интернета</string>
+    <string name="onboard_2_body">Весь год скачивается для вашего города один раз, и расчёт остаётся в телефоне, если сеть пропадёт.</string>
+    <string name="onboard_3_title">Ваше место остаётся у вас</string>
+    <string name="onboard_3_body">Ни аккаунта, ни рекламы, ни слежки. Название города отправляется один раз для загрузки, и больше ничего.</string>
+    <string name="onboard_4_title">Телефон никогда не блокируется</string>
+    <string name="onboard_4_body">Звонки и экстренные службы остаются доступны, окно заканчивается само, и выйти можно только секретным ключом.</string>
 </resources>
