@@ -1,11 +1,19 @@
 package com.sakina.app
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import org.json.JSONObject
+import java.net.ConnectException
 import java.net.HttpURLConnection
+import java.net.SocketException
+import java.net.SocketTimeoutException
 import java.net.URL
+import java.net.UnknownHostException
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /**
@@ -21,6 +29,13 @@ object PrayerTimesApi {
     private const val ENDPOINT = "https://api.aladhan.com/v1/calendar/%d"
     private const val STALE_DAYS = 300L
     private const val AHEAD_DAYS = 30L
+
+    /** Why a download did or did not happen, so the screen can say something usable. */
+    enum class Failure { NONE, NO_INTERNET_PERMISSION, OFFLINE, SERVER, UNREACHABLE, BAD_DATA }
+
+    data class Outcome(val ok: Boolean, val failure: Failure = Failure.NONE, val detail: String = "")
+
+    private class Year(val data: JSONObject?, val failure: Failure, val detail: String = "")
 
     private fun methodId(method: PrayerCalculator.Method): Int = when (method) {
         PrayerCalculator.Method.EGYPT -> 5
@@ -53,6 +68,15 @@ object PrayerTimesApi {
 
     fun fetchedAt(context: Context): Long = readCache(context)?.optLong("fetched", 0L) ?: 0L
 
+    /** One short line for the settings screen: when the download last worked. */
+    fun lastFetchedLabel(context: Context): String {
+        val at = fetchedAt(context)
+        if (at == 0L) return "لسه محصلش تنزيل ناجح من السيرفر."
+        val stamp = java.util.Date(at).toInstant().atZone(ZoneId.of(PrayerCalculator.zone.id))
+        val text = stamp.format(DateTimeFormatter.ofPattern("d MMM yyyy، h:mm a", Locale("ar")))
+        return "آخر تنزيل ناجح: " + text
+    }
+
     /**
      * True when the cache is missing, belongs to another place, does not reach a
      * month ahead, or was downloaded long enough ago to be worth renewing.
@@ -69,11 +93,10 @@ object PrayerTimesApi {
 
     /**
      * Downloads whole years for the saved place: this year, and next year as well
-     * once December comes. Blocking, so call it off the main thread. Returns false
-     * when the phone is offline or the answer is unusable, and leaves any earlier
-     * cache untouched.
+     * once December comes. Blocking, so call it off the main thread. Leaves any
+     * earlier cache untouched when the download fails, and says why it failed.
      */
-    fun refresh(context: Context): Boolean {
+    fun refresh(context: Context): Outcome {
         val place = PrayerSettings.read(context)
         val today = LocalDate.now(PrayerCalculator.zone)
         val years = mutableListOf(today.year)
@@ -81,12 +104,23 @@ object PrayerTimesApi {
 
         val days = JSONObject()
         var any = false
+        var firstFailure = Failure.NONE
+        var firstDetail = ""
         for (year in years) {
-            val fetched = fetchYear(place, year) ?: continue
+            val fetched = fetchYear(context, place, year)
+            if (fetched.data == null) {
+                if (firstFailure == Failure.NONE) {
+                    firstFailure = fetched.failure
+                    firstDetail = fetched.detail
+                }
+                continue
+            }
             any = true
-            for (key in fetched.keys()) days.put(key, fetched.get(key))
+            for (key in fetched.data.keys()) days.put(key, fetched.data.get(key))
         }
-        if (!any || days.length() == 0) return false
+        if (!any || days.length() == 0) {
+            return Outcome(false, if (firstFailure == Failure.NONE) Failure.BAD_DATA else firstFailure, firstDetail)
+        }
 
         val cache = JSONObject().apply {
             put("sig", signature(place))
@@ -97,34 +131,61 @@ object PrayerTimesApi {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putString(CACHE, cache.toString())
             .apply()
-        return true
+        return Outcome(true)
     }
 
-    /** One year of times, keyed by ISO date, or null when the call failed. */
-    private fun fetchYear(place: PrayerSettings.Current, year: Int): JSONObject? {
+    private fun online(context: Context): Boolean {
+        val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+            ?: return true
+        val network = manager.activeNetwork ?: return false
+        val caps = manager.getNetworkCapabilities(network) ?: return false
+        return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+    }
+
+    /** A refused socket because the app has no INTERNET permission reads like a network fault. */
+    private fun classify(context: Context, error: Throwable): Failure = when (error) {
+        is SecurityException -> Failure.NO_INTERNET_PERMISSION
+        is UnknownHostException, is ConnectException, is SocketTimeoutException -> Failure.UNREACHABLE
+        is SocketException -> if (error.message?.contains("denied", true) == true) {
+            Failure.NO_INTERNET_PERMISSION
+        } else {
+            Failure.UNREACHABLE
+        }
+        else -> if (!online(context)) Failure.OFFLINE else Failure.UNREACHABLE
+    }
+
+    /** One year of times, keyed by ISO date, or the reason it could not be had. */
+    private fun fetchYear(context: Context, place: PrayerSettings.Current, year: Int): Year {
+        if (!online(context)) return Year(null, Failure.OFFLINE)
         val url = URL(
             String.format(Locale.US, ENDPOINT, year) +
                 "?latitude=" + place.latitude + "&longitude=" + place.longitude +
                 "&method=" + methodId(place.method) + "&school=0"
         )
-        val body = runCatching {
-            val connection = (url.openConnection() as HttpURLConnection).apply {
+        val body: String
+        val connection = try {
+            (url.openConnection() as HttpURLConnection).apply {
                 connectTimeout = 15_000
                 readTimeout = 25_000
                 requestMethod = "GET"
                 setRequestProperty("Accept", "application/json")
             }
-            try {
-                if (connection.responseCode != 200) return null
-                connection.inputStream.bufferedReader().use { it.readText() }
-            } finally {
-                connection.disconnect()
-            }
-        }.getOrNull() ?: return null
+        } catch (error: Exception) {
+            return Year(null, classify(context, error), error.javaClass.simpleName)
+        }
+        try {
+            val code = connection.responseCode
+            if (code != 200) return Year(null, Failure.SERVER, "HTTP $code")
+            body = connection.inputStream.bufferedReader().use { it.readText() }
+        } catch (error: Exception) {
+            return Year(null, classify(context, error), error.javaClass.simpleName)
+        } finally {
+            runCatching { connection.disconnect() }
+        }
 
-        return runCatching {
+        return try {
             val root = JSONObject(body)
-            if (root.optInt("code") != 200) return null
+            if (root.optInt("code") != 200) return Year(null, Failure.SERVER, "code " + root.optInt("code"))
             val months = root.getJSONObject("data")
             val out = JSONObject()
             for (monthKey in months.keys()) {
@@ -150,8 +211,10 @@ object PrayerTimesApi {
                     out.put(iso, org.json.JSONArray(minutes.toList()))
                 }
             }
-            out
-        }.getOrNull()
+            if (out.length() == 0) Year(null, Failure.BAD_DATA, "no days in answer") else Year(out, Failure.NONE)
+        } catch (error: Exception) {
+            Year(null, Failure.BAD_DATA, error.javaClass.simpleName)
+        }
     }
 
     /** "05:08" or "05:08 (EET)" to minutes after midnight, or -1. */

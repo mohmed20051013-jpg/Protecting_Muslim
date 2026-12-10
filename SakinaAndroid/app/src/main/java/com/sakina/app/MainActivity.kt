@@ -173,7 +173,7 @@ class MainActivity : ComponentActivity() {
         if (PrayerTimesApi.needsRefresh(this)) {
             val app = this
             Thread {
-                if (PrayerTimesApi.refresh(app)) {
+                if (PrayerTimesApi.refresh(app).ok) {
                     PrayerCalendar.ensure(app)
                     Scheduler.scheduleAll(app)
                 }
@@ -181,6 +181,20 @@ class MainActivity : ComponentActivity() {
         }
         setContent { SakinaApp(this) }
     }
+}
+
+/** One short line the owner can act on, instead of only "the download failed". */
+private fun explainDownload(outcome: PrayerTimesApi.Outcome): String = when {
+    outcome.ok -> "تم تنزيل مواقيت السنة كلها وحفظها على الهاتف."
+    outcome.failure == PrayerTimesApi.Failure.NO_INTERNET_PERMISSION ->
+        "التطبيق مش مسموح له يستخدم الإنترنت، فالتنزيل مقفول. ده بيتصلح بتثبيت النسخة الجديدة."
+    outcome.failure == PrayerTimesApi.Failure.OFFLINE ->
+        "مفيش نت دلوقتي. المواقيت محسوبة على الهاتف وكل حاجة شغالة. جرّب تاني لما النت يرجع."
+    outcome.failure == PrayerTimesApi.Failure.SERVER ->
+        "السيرفر رد " + outcome.detail + ". جرّب تاني بعد شوية."
+    outcome.failure == PrayerTimesApi.Failure.BAD_DATA ->
+        "الرد اللي وصل من السيرفر مش مفهوم. جرّب تاني."
+    else -> "مش قادرين نوصل للسيرفر (" + outcome.detail + "). جرّب تاني."
 }
 
 @Composable
@@ -1161,13 +1175,12 @@ private fun PrayerScreen(activity: MainActivity) {
                         PrayerCalendar.ensure(activity)
                         status = "حُفظ المكان: " + hit.label + ". جارٍ تنزيل مواقيت السنة."
                         Thread {
-                            val ok = PrayerTimesApi.refresh(activity)
+                            val outcome = PrayerTimesApi.refresh(activity)
                             activity.runOnUiThread {
                                 PrayerCalendar.ensure(activity)
                                 Scheduler.scheduleAll(activity)
                                 refresh++
-                                status = if (ok) "تم تنزيل مواقيت السنة وحفظها على الهاتف."
-                                else "تعذر التنزيل الآن، والحساب على الجهاز يعمل."
+                                status = explainDownload(outcome)
                             }
                         }.start()
                     }
@@ -1207,18 +1220,22 @@ private fun PrayerScreen(activity: MainActivity) {
                 onClick = {
                     status = "جارٍ تنزيل مواقيت السنة..."
                     Thread {
-                        val ok = PrayerTimesApi.refresh(activity)
+                        val outcome = PrayerTimesApi.refresh(activity)
                         activity.runOnUiThread {
                             PrayerCalendar.ensure(activity)
                             Scheduler.scheduleAll(activity)
                             refresh++
-                            status = if (ok) "تم تنزيل مواقيت السنة كلها وحفظها على الهاتف."
-                            else "تعذر التنزيل. الحساب على الجهاز مستمر."
+                            status = explainDownload(outcome)
                         }
                     }.start()
                 },
                 modifier = Modifier.fillMaxWidth()
             ) { Text("تنزيل مواقيت السنة الآن") }
+            Text(
+                PrayerTimesApi.lastFetchedLabel(activity),
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             Text(
                 "الخصوصية: عند التنزيل تُرسل إحداثيات مكانك إلى api.aladhan.com لجلب المواقيت، والبحث بالاسم يُرسل إلى خدمة تحديد المواقع في هاتفك. لا يُرسل شيء آخر، ويمكنك البقاء على الحساب داخل الهاتف دون أي اتصال.",
                 fontSize = 11.sp,
