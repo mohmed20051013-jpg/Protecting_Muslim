@@ -498,6 +498,13 @@ private fun HomeScreen(
     val tick = now / 60_000L
     val today = LocalDate.now(PrayerCalculator.zone)
     val next = remember(tick) { SchedulePlan.upcoming(activity, now) }
+    val times = remember(tick) { PrayerCalendar.get(activity, today) }
+    // The strip was written and never placed on the home screen, so the fix to
+    // it had nowhere to show. It lives under the hero now.
+    val nextPrayerName = remember(tick) {
+        val five = dayPrayers(times).filter { !it.sunrise }
+        five.firstOrNull { it.minute > minuteOfDay(now) }?.name ?: five.first().name
+    }
     val streak = remember(tick) { Commitment.streak(activity) }
     val total = remember(tick) { Commitment.total(activity) }
     val place = remember(tick) { PrayerSettings.read(activity).label }
@@ -587,6 +594,8 @@ private fun HomeScreen(
             }
         }
 
+        PrayerStrip(times, minuteOfDay(now), onPrayer)
+
         SectionTitle("اختصارات", "المواقيت", onPrayer)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
@@ -600,7 +609,8 @@ private fun HomeScreen(
                 RailCard(
                     Icons.Rounded.AccessTime, "الصلاة", next?.label ?: "غير مفعّل",
                     if (next != null) clockOf(next.startAt) else "من الإعدادات",
-                    emerald, onPrayer
+                    emerald, onPrayer,
+                    image = sceneLandFor(nextPrayerName)
                 )
             }
             item {
@@ -613,13 +623,15 @@ private fun HomeScreen(
             item {
                 RailCard(
                     Icons.Rounded.Explore, "القبلة", "اتجاه الكعبة",
-                    "بوصلة دقيقة", Accent.qibla, onQibla
+                    "بوصلة دقيقة", Accent.qibla, onQibla,
+                    image = R.drawable.card_qibla
                 )
             }
             item {
                 RailCard(
                     Icons.Rounded.EmojiEvents, "الالتزام", "$streak يوم متتابع",
-                    "$total يوم إجمالاً", Accent.commit, onCommit
+                    "$total يوم إجمالاً", Accent.commit, onCommit,
+                    image = R.drawable.card_commitment
                 )
             }
         }
@@ -628,7 +640,8 @@ private fun HomeScreen(
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             CategoryTile(
                 Icons.Rounded.AccessTime, "المواقيت", "الصلوات الخمس وفترات الحماية",
-                emerald, onPrayer, Modifier.weight(1f)
+                emerald, onPrayer, Modifier.weight(1f),
+                image = sceneLandFor(nextPrayerName)
             )
             CategoryTile(
                 Icons.Rounded.MenuBook, "الأذكار", "صباح ومساء ونوم",
@@ -639,7 +652,8 @@ private fun HomeScreen(
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             CategoryTile(
                 Icons.Rounded.AutoStories, "القرآن الكريم", "المصحف كاملاً مع التفسير الميسر",
-                Accent.adhkar, onQuran, Modifier.weight(1f)
+                Accent.adhkar, onQuran, Modifier.weight(1f),
+                image = R.drawable.card_quran
             )
             CategoryTile(
                 Icons.Rounded.MenuBook, "الأدعية", "من حصن المسلم",
@@ -650,11 +664,13 @@ private fun HomeScreen(
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             CategoryTile(
                 Icons.Rounded.Explore, "القبلة", "اتجاه الكعبة من مكانك",
-                Accent.qibla, onQibla, Modifier.weight(1f)
+                Accent.qibla, onQibla, Modifier.weight(1f),
+                image = R.drawable.card_qibla
             )
             CategoryTile(
                 Icons.Rounded.EmojiEvents, "الالتزام", "سلسلة أيامك مع سكينة",
-                Accent.commit, onCommit, Modifier.weight(1f)
+                Accent.commit, onCommit, Modifier.weight(1f),
+                image = R.drawable.card_commitment
             )
         }
 
