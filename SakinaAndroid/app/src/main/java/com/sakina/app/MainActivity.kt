@@ -2007,7 +2007,7 @@ private fun CommitScreen(activity: MainActivity) {
         }
 
         // The two ends of the night, where the commitment itself lives.
-        Block(Accent.commit) {
+        Block(Accent.commit, art = R.drawable.scene_night) {
             Text(
                 "المجاهدة الليلية",
                 fontSize = 14.sp,
@@ -2666,6 +2666,52 @@ internal fun SnapshotGuide(dark: Boolean) {
     }
 }
 
+/** The night card as it now looks, for the harness to photograph. */
+@Composable
+internal fun SnapshotNightCard(dark: Boolean) {
+    val brand = brandFor(AppTheme.SAKINA, dark)
+    val colors = schemeFor(AppTheme.SAKINA, dark)
+    CompositionLocalProvider(
+        LocalLayoutDirection provides LayoutDirection.Rtl,
+        LocalBrand provides brand,
+        LocalDark provides dark
+    ) {
+        MaterialTheme(colorScheme = colors) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Block(Accent.commit, art = R.drawable.scene_night) {
+                    Text(
+                        "المجاهدة الليلية",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        "11:10 م — 4:20 ص",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        "اختار بدايتها ونهايتها. لو النهاية بعد منتصف الليل، سكينة تعرف ده لوحدها.",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        NightTimeButton("تبدأ", 23 * 60 + 10) {}
+                        NightTimeButton("تنتهي", 4 * 60 + 20) {}
+                    }
+                }
+            }
+        }
+    }
+}
+
 /**
  * The screenshot harness's way in: the new pieces composed with fixed sample
  * data and no Activity, so the JVM renderer can draw them and I can look at the
@@ -2746,7 +2792,44 @@ internal fun ScreenTitle(title: String, subtitle: String) {
 }
 
 @Composable
-private fun Block(accent: Color? = null, content: @Composable ColumnScope.() -> Unit) {
+private fun Block(accent: Color? = null, art: Int? = null, content: @Composable ColumnScope.() -> Unit) {
+    if (art != null) {
+        // A card with its own picture: the artwork rides the top of the card and
+        // fades into its surface, so the words below keep the theme's own colours
+        // and stay readable in both themes.
+        val shape = RoundedCornerShape(22.dp)
+        val surface = MaterialTheme.colorScheme.surface
+        Surface(
+            color = surface,
+            shape = shape,
+            tonalElevation = 2.dp,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column {
+                Box(Modifier.fillMaxWidth().height(104.dp)) {
+                    Image(
+                        painter = painterResource(art),
+                        contentDescription = null,
+                        modifier = Modifier.matchParentSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                    Box(
+                        Modifier.matchParentSize().background(
+                            Brush.verticalGradient(
+                                listOf(Color.Transparent, surface.copy(alpha = 0.92f))
+                            )
+                        )
+                    )
+                }
+                Column(
+                    Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(9.dp),
+                    content = content
+                )
+            }
+        }
+        return
+    }
     if (accent == null) {
         Surface(
             color = MaterialTheme.colorScheme.surface,

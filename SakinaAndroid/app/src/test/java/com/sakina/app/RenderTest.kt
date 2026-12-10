@@ -33,6 +33,16 @@ class RenderTest {
     }
 
     @Test
+    fun nightLight() {
+        paparazzi.snapshot(name = "night-light") { SnapshotNightCard(dark = false) }
+    }
+
+    @Test
+    fun nightDark() {
+        paparazzi.snapshot(name = "night-dark") { SnapshotNightCard(dark = true) }
+    }
+
+    @Test
     fun guideLight() {
         paparazzi.snapshot(name = "guide-light") { SnapshotGuide(dark = false) }
     }
