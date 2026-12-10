@@ -1686,7 +1686,30 @@ private fun CategoryChip(text: String, selected: Boolean, modifier: Modifier, on
 
 /** A section hero: its own colour, so no two tabs look the same. */
 @Composable
-private fun SectionHero(icon: ImageVector, title: String, note: String, accent: Color, big: String? = null) {
+private fun SectionHero(icon: ImageVector, title: String, note: String, accent: Color, big: String? = null, art: Int? = null) {
+    if (art != null) {
+        // A card with its own picture: the art rides the top of the card and fades
+        // into the surface, and the words keep the theme's own colours.
+        Block(accent = accent, art = art) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(46.dp).clip(CircleShape).background(accent.copy(alpha = Tint.chip)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    androidx.compose.material3.Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(23.dp))
+                }
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(title, color = MaterialTheme.colorScheme.onSurface, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                    Text(note, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                }
+                if (big != null) {
+                    Text(big, color = accent, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+        return
+    }
     GlassCard(Modifier.fillMaxWidth(), accent = accent) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
@@ -1843,14 +1866,35 @@ private fun CommitScreen(activity: MainActivity) {
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        SectionHero(Icons.Rounded.EmojiEvents, "الالتزام", "كل يوم حماية يُحتسب لك", Accent.commit, "$streak")
+        SectionHero(
+            Icons.Rounded.EmojiEvents, "الالتزام", "كل يوم حماية يُحتسب لك",
+            Accent.commit, "$streak", art = R.drawable.card_days
+        )
 
         Surface(
             color = Forest,
             shape = RoundedCornerShape(28.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
-            Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Box {
+                // Its own picture, the companion of the one above: the night skyline,
+                // laid under the green and covered by a scrim that deepens towards the
+                // words so the gold number keeps its contrast.
+                Image(
+                    painter = painterResource(R.drawable.card_streak),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    alpha = 0.55f,
+                    modifier = Modifier.matchParentSize()
+                )
+                Box(
+                    Modifier.matchParentSize().background(
+                        Brush.verticalGradient(
+                            listOf(Forest.copy(alpha = 0.88f), Forest.copy(alpha = 0.55f))
+                        )
+                    )
+                )
+                Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("السلسلة الحالية", fontSize = 12.sp, color = CreamSoft)
                 Text(
                     if (streak == 0) "لا سلسلة بعد" else "$streak يوم متواصل",
@@ -1868,6 +1912,7 @@ private fun CommitScreen(activity: MainActivity) {
                         Text("$best", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = CreamSoft)
                         Text("أطول سلسلة", fontSize = 10.sp, color = Mist)
                     }
+                }
                 }
             }
         }
