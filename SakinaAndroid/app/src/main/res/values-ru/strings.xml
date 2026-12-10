@@ -435,4 +435,16 @@
         <item quantity="many">Нужный звонок: %1$s минут</item>
         <item quantity="other">Нужный звонок: %1$s минуты</item>
     </plurals>
+    <string name="quran_page">Страница %1$s</string>
+    <string name="quran_juz">Часть %1$s</string>
+    <string name="quran_tafsir_title">Тафсир аята %1$s</string>
+    <string name="quran_sajda">۩ Аят земного поклона</string>
+    <string name="quran_tafsir_source">Облегчённый тафсир, аят %1$s</string>
+    <string name="quran_close">Закрыть</string>
+    <plurals name="quran_ayah_count">
+        <item quantity="one">%1$s аят</item>
+        <item quantity="few">%1$s аята</item>
+        <item quantity="many">%1$s аятов</item>
+        <item quantity="other">%1$s аята</item>
+    </plurals>
 </resources>

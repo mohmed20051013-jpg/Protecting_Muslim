@@ -427,4 +427,14 @@
         <item quantity="one">Necessary call: %1$s minute</item>
         <item quantity="other">Necessary call: %1$s minutes</item>
     </plurals>
+    <string name="quran_page">Page %1$s</string>
+    <string name="quran_juz">Part %1$s</string>
+    <string name="quran_tafsir_title">Tafsir of verse %1$s</string>
+    <string name="quran_sajda">۩ A prostration verse</string>
+    <string name="quran_tafsir_source">The easy tafsir, verse %1$s</string>
+    <string name="quran_close">Close</string>
+    <plurals name="quran_ayah_count">
+        <item quantity="one">%1$s verse</item>
+        <item quantity="other">%1$s verses</item>
+    </plurals>
 </resources>

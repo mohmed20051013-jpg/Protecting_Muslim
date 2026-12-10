@@ -439,4 +439,17 @@
         <item quantity="many">مكالمة ضرورية: %1$s دقيقة</item>
         <item quantity="other">مكالمة ضرورية: %1$s دقيقة</item>
     </plurals>
+    <string name="quran_page">صفحة %1$s</string>
+    <string name="quran_juz">الجزء %1$s</string>
+    <string name="quran_tafsir_title">تفسير الآية %1$s</string>
+    <string name="quran_sajda">۩ آية سجدة</string>
+    <string name="quran_tafsir_source">التفسير الميسر — الآية %1$s</string>
+    <string name="quran_close">إغلاق</string>
+    <plurals name="quran_ayah_count">
+        <item quantity="one">آية واحدة</item>
+        <item quantity="two">آيتان</item>
+        <item quantity="few">%1$s آيات</item>
+        <item quantity="many">%1$s آية</item>
+        <item quantity="other">%1$s آية</item>
+    </plurals>
 </resources>
