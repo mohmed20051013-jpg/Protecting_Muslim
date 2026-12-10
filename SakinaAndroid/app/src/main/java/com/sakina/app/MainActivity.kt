@@ -1655,6 +1655,11 @@ private fun CommitScreen(activity: MainActivity) {
     var nightStart by remember { mutableIntStateOf(Night.start(activity)) }
     var nightEnd by remember { mutableIntStateOf(Night.end(activity)) }
     var nightStatus by remember { mutableStateOf("") }
+    // His own record of the five prayers, kept on this phone only.
+    var logRefresh by remember { mutableIntStateOf(0) }
+    // One tap clears it; the same screen offers the way back for as long as he
+    // stays here, so a stray tap cannot cost him the record.
+    var clearedTo by remember { mutableStateOf<String?>(null) }
 
     Column(
         Modifier
@@ -1689,6 +1694,96 @@ private fun CommitScreen(activity: MainActivity) {
                         Text("$best", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = CreamSoft)
                         Text("أطول سلسلة", fontSize = 10.sp, color = Mist)
                     }
+                }
+            }
+        }
+
+        // The five prayers, marked by him, stored here and nowhere else. No
+        // colour turns red over a missed one, and an empty record says nothing
+        // rather than scolding him.
+        Block(Accent.prayer) {
+            Text(
+                "صلوات محفوظة",
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            val marked = remember(logRefresh, tick) { PrayerLog.of(activity, today) }
+            Text(
+                if (marked.isEmpty()) "لسه مفيش حاجة متسجلة. دوس على الصلاة اللي صليتها."
+                else "مسجل النهارده: " + marked.sorted().joinToString("، ") { PrayerLog.PRAYERS[it] },
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                PrayerLog.PRAYERS.forEachIndexed { index, name ->
+                    val on = index in marked
+                    Text(
+                        name.removePrefix("صلاة "),
+                        fontSize = 11.sp,
+                        fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
+                        color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(
+                                if (on) Accent.prayer
+                                else MaterialTheme.colorScheme.surfaceVariant
+                            )
+                            .clickable {
+                                PrayerLog.toggle(activity, today, index)
+                                logRefresh++
+                            }
+                            .padding(vertical = 9.dp),
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+            val week = remember(logRefresh, tick) { PrayerLog.recentCount(activity, 7, today) }
+            Text(
+                "آخر ٧ أيام: " + arabicDigits(week) + " من " + arabicDigits(35),
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                "السجل ده على الهاتف بس: مفيش حساب، مفيش إنترنت، مفيش نسخة على أي سيرفر. ومفيش يوم بيتحسب عليك غلط.",
+                fontSize = 10.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "مسح السجل",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable {
+                            clearedTo = PrayerLog.snapshot(activity)
+                            PrayerLog.clear(activity)
+                            logRefresh++
+                        }
+                        .padding(horizontal = 6.dp, vertical = 4.dp)
+                )
+                val back = clearedTo
+                if (back != null) {
+                    Text(
+                        "اتمسح · رجّعه",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable {
+                                PrayerLog.restore(activity, back)
+                                clearedTo = null
+                                logRefresh++
+                            }
+                            .padding(horizontal = 6.dp, vertical = 4.dp)
+                    )
                 }
             }
         }
@@ -1953,8 +2048,9 @@ private fun SettingsScreen(activity: MainActivity) {
 
         SettingSwitch(
             "الحماية وقت الصلاة",
-            "تبدأ قبل الأذان بـ" + ScheduleRules.DEFAULT_BEFORE_ADHAN_MIN + " دقائق وتنتهي بعده بـ" +
-                ScheduleRules.DEFAULT_AFTER_PRAYER_MIN + " دقيقة افتراضياً",
+            "تبدأ قبل الأذان بـ" + arabicDigits(prefs.getInt("before_adhan", ScheduleRules.DEFAULT_BEFORE_ADHAN_MIN)) +
+                " دقيقة وتنتهي بعده بـ" + arabicDigits(prefs.getInt("after_prayer", ScheduleRules.DEFAULT_AFTER_PRAYER_MIN)) +
+                " دقيقة حسب إعداداتك تحت",
             prayerEnabled
         ) {
             prayerEnabled = it

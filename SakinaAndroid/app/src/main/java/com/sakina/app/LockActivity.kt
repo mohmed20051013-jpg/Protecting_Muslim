@@ -162,10 +162,12 @@ class LockActivity : ComponentActivity() {
             // The picture follows the prayer the clock is in, so a night window
             // that crosses Fajr changes from night to dawn while it is up.
             var scene by remember { mutableIntStateOf(Scene.of(this@LockActivity)) }
+            var prayerNow by remember { mutableStateOf(Scene.name(this@LockActivity)) }
             LaunchedEffect(Unit) {
                 while (true) {
                     delay(30_000L)
                     scene = Scene.of(this@LockActivity)
+                    prayerNow = Scene.name(this@LockActivity)
                 }
             }
             // Set by the receiver when the lock comes back from an emergency pass.
@@ -248,6 +250,7 @@ class LockActivity : ComponentActivity() {
                         )
                     },
                     onOpenPin = { showPin = true; pin = ""; wrong = false },
+                    prayerNow = prayerNow,
                     cameBack = cameBack,
                     showPin = showPin,
                     pin = pin,
@@ -374,6 +377,7 @@ private fun LockScreen(
     onNextDhikr: () -> Unit,
     onEmergencyCall: () -> Unit,
     onOpenPin: () -> Unit,
+    prayerNow: String,
     cameBack: Boolean,
     showPin: Boolean,
     pin: String,
@@ -429,7 +433,8 @@ private fun LockScreen(
             Spacer(Modifier.height(10.dp))
             Text("سَكِينَة", color = LockCream, fontSize = 26.sp, fontWeight = FontWeight.Bold)
             Text(
-                if (night) "الهاتف في راحة، وأنت مع ربك" else "حان وقت الصلاة",
+                // Which prayer this window is for, not just "prayer time".
+                if (night) "الهاتف في راحة، وأنت مع ربك" else prayerNow + " · حان وقت الصلاة",
                 color = LockGold, fontSize = 18.sp, fontWeight = FontWeight.SemiBold
             )
             Spacer(Modifier.height(16.dp))

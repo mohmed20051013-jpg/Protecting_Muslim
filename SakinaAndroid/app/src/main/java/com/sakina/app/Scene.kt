@@ -14,20 +14,31 @@ import java.time.Instant
  */
 object Scene {
     /** The prayer the clock is inside right now, as the scene for the lock. */
-    fun of(context: Context, now: Long = System.currentTimeMillis()): Int {
+    fun of(context: Context, now: Long = System.currentTimeMillis()): Int =
+        segment(context, now).second
+
+    /**
+     * The name of the prayer the clock is inside right now, so the lock can say
+     * which prayer it is holding him for instead of only "prayer time".
+     */
+    fun name(context: Context, now: Long = System.currentTimeMillis()): String =
+        segment(context, now).first
+
+    private fun segment(context: Context, now: Long): Pair<String, Int> {
         PrayerCalendar.ensure(context)
         val local = Instant.ofEpochMilli(now).atZone(PrayerCalculator.zone)
         val times = PrayerCalendar.get(context, local.toLocalDate())
         val minute = local.hour * 60 + local.minute
         val events = listOf(
-            times.fajr to R.drawable.scene_fajr,
-            times.sunrise to R.drawable.scene_sunrise,
-            times.dhuhr to R.drawable.scene_dhuhr,
-            times.asr to R.drawable.scene_asr,
-            times.maghrib to R.drawable.scene_maghrib,
-            times.isha to R.drawable.scene_isha
+            Triple(times.fajr, "صلاة الفجر", R.drawable.scene_fajr),
+            Triple(times.sunrise, "الشروق", R.drawable.scene_sunrise),
+            Triple(times.dhuhr, "صلاة الظهر", R.drawable.scene_dhuhr),
+            Triple(times.asr, "صلاة العصر", R.drawable.scene_asr),
+            Triple(times.maghrib, "صلاة المغرب", R.drawable.scene_maghrib),
+            Triple(times.isha, "صلاة العشاء", R.drawable.scene_isha)
         )
         // Before Fajr the sky is still last night's Isha.
-        return events.lastOrNull { it.first <= minute }?.second ?: R.drawable.scene_isha
+        val current = events.lastOrNull { it.first <= minute } ?: events.last()
+        return current.second to current.third
     }
 }
