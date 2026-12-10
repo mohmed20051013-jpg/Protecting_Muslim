@@ -90,6 +90,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -117,6 +118,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.app.ActivityCompat
 import androidx.core.view.WindowCompat
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
 import java.util.Locale
@@ -1535,6 +1537,15 @@ private fun DuasScreen() {
     val all = remember { Duas.all() }
     val pager = rememberPagerState(pageCount = { all.size })
     val accent = Accent.dua
+    val scope = rememberCoroutineScope()
+    // Swiping through a hundred and thirty du'as to reach one is work, so a
+    // title search jumps straight to the page.
+    var query by rememberSaveable { mutableStateOf("") }
+    val matches = remember(query) {
+        val q = query.trim()
+        if (q.isEmpty()) emptyList()
+        else all.withIndex().filter { it.value.title.contains(q) }.take(6)
+    }
     Column(
         Modifier
             .fillMaxSize()
@@ -1543,6 +1554,42 @@ private fun DuasScreen() {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         ScreenTitle("الأدعية", "من حصن المسلم، كما وردت بلا تغيير")
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it.take(40) },
+            label = { Text("ابحث باسم الدعاء") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        if (query.isNotBlank()) {
+            if (matches.isEmpty()) {
+                Text(
+                    "مفيش دعاء بالاسم ده. جرّب كلمة من عنوانه.",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    matches.forEach { entry ->
+                        Text(
+                            entry.value.title,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(accent.copy(alpha = Tint.pill))
+                                .clickable {
+                                    query = ""
+                                    scope.launch { pager.animateScrollToPage(entry.index) }
+                                }
+                                .padding(horizontal = 12.dp, vertical = 10.dp)
+                        )
+                    }
+                }
+            }
+        }
         HorizontalPager(
             state = pager,
             pageSpacing = 14.dp,
