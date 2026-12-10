@@ -38,6 +38,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -246,7 +247,18 @@ internal fun QiblaScreen(activity: MainActivity) {
     // Two degrees either side: wide enough to settle on, narrow enough to mean it.
     // And never claimed on a compass we cannot trust.
     val onTarget = abs(turn) <= 2f && trustworthy
-    val needleAngle = (bearing - trueAzimuth).toFloat()
+    val needleTarget = (bearing - trueAzimuth).toFloat()
+    // The needle follows the sensor instead of jumping to each reading: the shown
+    // angle takes the shortest way round to the newest one. The sensor stays the
+    // truth; the animation only smooths how the needle gets there.
+    var needleShown by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(needleTarget) {
+        val delta = ((needleTarget - needleShown + 540f) % 360f) - 180f
+        val from = needleShown
+        animate(0f, 1f, animationSpec = tween(420, easing = LinearEasing)) { v, _ ->
+            needleShown = from + delta * v
+        }
+    }
 
     // When the sensor itself says it cannot be trusted, the movement guide opens
     // on its own, once per visit. After that it stays behind the tab.
@@ -293,7 +305,7 @@ internal fun QiblaScreen(activity: MainActivity) {
                     Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
                         QiblaDial(
                             roseRotation = -trueAzimuth.toFloat(),
-                            needleAngle = needleAngle,
+                            needleAngle = needleShown,
                             northAngle = -trueAzimuth.toFloat(),
                             trustworthy = trustworthy,
                             needleVisible = accuracy != CompassAccuracy.UNRELIABLE,

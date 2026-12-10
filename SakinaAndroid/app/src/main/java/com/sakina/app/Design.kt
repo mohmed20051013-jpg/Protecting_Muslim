@@ -117,8 +117,10 @@ object Accent {
     val focus: Color @Composable @ReadOnlyComposable
         get() = if (LocalDark.current) Color(0xFFE86FA0) else Color(0xFFA53A66)
     val focusDeep = Color(0xFF3A1226)
+    // Deep green, not purple: the app's palette is gold, green and cream, and he
+    // has flagged the purple three times. The gold does the accents on this screen.
     val qibla: Color @Composable @ReadOnlyComposable
-        get() = if (LocalDark.current) Color(0xFF8A6BF0) else Color(0xFF5636C0)
+        get() = if (LocalDark.current) Color(0xFF3FB98F) else Color(0xFF0E6249)
     val qiblaDeep = Color(0xFF1B1240)
     val commit: Color @Composable @ReadOnlyComposable
         get() = if (LocalDark.current) Color(0xFFF07A5A) else Color(0xFFB0402A)
