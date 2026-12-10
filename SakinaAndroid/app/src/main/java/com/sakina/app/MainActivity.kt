@@ -1441,7 +1441,7 @@ private fun AdhkarScreen() {
                     )
                     Spacer(Modifier.weight(1f))
                     Text(
-                        if (index == (if (hour in 4..14) 0 else 1)) "الوقت الحالي" else "",
+                        if (index == (if (hour in 4..14) 0 else 1)) "دلوقتي" else "",
                         color = accent,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold
@@ -2686,7 +2686,7 @@ internal fun SnapshotAdhkarHome(dark: Boolean) {
                             )
                             Spacer(Modifier.weight(1f))
                             Text(
-                                if (index == (if (hour in 4..14) 0 else 1)) "الوقت الحالي" else "",
+                                if (index == (if (hour in 4..14) 0 else 1)) "دلوقتي" else "",
                                 color = Accent.adhkar,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold
