@@ -590,4 +590,21 @@
     <string name="watch_title">سكينة تحرس المواعيد</string>
     <string name="watch_text">الحماية تبدأ في وقتها حتى لو رفض الهاتف المنبهات الدقيقة</string>
     <string name="clock_left">متبقّي</string>
+    <!-- The night window line, the key fields, and the app's own names. -->
+    <string name="night_line">من %1$s إلى %2$s</string>
+    <string name="night_line_after_midnight">من %1$s إلى %2$s (بعد منتصف الليل)</string>
+    <string name="onboard_key_field">المفتاح</string>
+    <string name="onboard_key_confirm">اكتب المفتاح تاني</string>
+    <string name="ready_open_settings">افتح الإعداد</string>
+    <string name="dialog_ok">تمام</string>
+    <string name="prayer_fetch_none">لسه محصلش تنزيل ناجح من السيرفر.</string>
+    <string name="prayer_fetched_at">آخر تنزيل ناجح: %1$s</string>
+    <string name="date_time_pattern">d MMM yyyy، h:mm a</string>
+    <string name="theme_sakina">سكينة</string>
+    <string name="theme_nile">نيل</string>
+    <string name="theme_ink">حبر</string>
+    <string name="theme_sand">رمل</string>
+    <string name="theme_auto">تلقائي</string>
+    <string name="theme_light">فاتح</string>
+    <string name="theme_dark">غامق</string>
 </resources>

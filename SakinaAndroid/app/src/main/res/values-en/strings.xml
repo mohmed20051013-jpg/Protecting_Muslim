@@ -573,4 +573,21 @@
     <string name="watch_title">Sakina is guarding the times</string>
     <string name="watch_text">Protection starts on time even if the phone refuses exact alarms</string>
     <string name="clock_left">left</string>
+    <!-- The night window line, the key fields, and the app's own names. -->
+    <string name="night_line">From %1$s to %2$s</string>
+    <string name="night_line_after_midnight">From %1$s to %2$s (after midnight)</string>
+    <string name="onboard_key_field">The key</string>
+    <string name="onboard_key_confirm">Type the key again</string>
+    <string name="ready_open_settings">Open settings</string>
+    <string name="dialog_ok">OK</string>
+    <string name="prayer_fetch_none">No successful download from the server yet.</string>
+    <string name="prayer_fetched_at">Last successful download: %1$s</string>
+    <string name="date_time_pattern">d MMM yyyy, h:mm a</string>
+    <string name="theme_sakina">Sakina</string>
+    <string name="theme_nile">Nile</string>
+    <string name="theme_ink">Ink</string>
+    <string name="theme_sand">Sand</string>
+    <string name="theme_auto">Auto</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
 </resources>

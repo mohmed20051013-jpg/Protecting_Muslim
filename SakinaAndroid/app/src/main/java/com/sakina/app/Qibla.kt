@@ -911,7 +911,7 @@ internal fun CalibrationGuide(onClose: () -> Unit) {
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(
-                            "موافق",
+                            stringResource(R.string.dialog_ok),
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFF20180A)

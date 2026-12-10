@@ -71,10 +71,11 @@ object PrayerTimesApi {
     /** One short line for the settings screen: when the download last worked. */
     fun lastFetchedLabel(context: Context): String {
         val at = fetchedAt(context)
-        if (at == 0L) return "لسه محصلش تنزيل ناجح من السيرفر."
+        if (at == 0L) return context.getString(R.string.prayer_fetch_none)
         val stamp = java.util.Date(at).toInstant().atZone(ZoneId.of(PrayerCalculator.zone.id))
-        val text = stamp.format(DateTimeFormatter.ofPattern("d MMM yyyy، h:mm a", Locale("ar")))
-        return "آخر تنزيل ناجح: " + text
+        val pattern = context.getString(R.string.date_time_pattern)
+        val text = stamp.format(DateTimeFormatter.ofPattern(pattern, Locale.getDefault()))
+        return context.getString(R.string.prayer_fetched_at, text)
     }
 
     /**

@@ -9,6 +9,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.Color
 
 /**
@@ -16,11 +17,11 @@ import androidx.compose.ui.graphics.Color
  * سكينة is the forest-and-gold identity, نيل is deep blue, حبر is charcoal,
  * رمل is warm sand.
  */
-enum class AppTheme(val label: String) {
-    SAKINA("سكينة"),
-    NILE("نيل"),
-    INK("حبر"),
-    SAND("رمل");
+enum class AppTheme(@StringRes val label: Int) {
+    SAKINA(R.string.theme_sakina),
+    NILE(R.string.theme_nile),
+    INK(R.string.theme_ink),
+    SAND(R.string.theme_sand);
 
     companion object {
         fun of(index: Int): AppTheme = values().getOrElse(index) { SAKINA }
@@ -45,10 +46,10 @@ data class Brand(
  * Day or night. تلقائي follows the phone; فاتح and غامق are his own choice and
  * override the phone from then on. تلقائي hands control back.
  */
-enum class ThemeMode(val label: String) {
-    AUTO("تلقائي"),
-    LIGHT("فاتح"),
-    DARK("غامق");
+enum class ThemeMode(@StringRes val label: Int) {
+    AUTO(R.string.theme_auto),
+    LIGHT(R.string.theme_light),
+    DARK(R.string.theme_dark);
 
     companion object {
         fun of(index: Int): ThemeMode = values().getOrElse(index) { AUTO }

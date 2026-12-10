@@ -277,7 +277,7 @@ internal fun SecretKeyFields(
     OutlinedTextField(
         value = key,
         onValueChange = onKey,
-        label = { Text("المفتاح") },
+        label = { Text(stringResource(R.string.onboard_key_field)) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
         visualTransformation = PasswordVisualTransformation(),
@@ -287,7 +287,7 @@ internal fun SecretKeyFields(
     OutlinedTextField(
         value = confirm,
         onValueChange = onConfirm,
-        label = { Text("أعد كتابة المفتاح") },
+        label = { Text(stringResource(R.string.onboard_key_confirm)) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
         visualTransformation = PasswordVisualTransformation(),

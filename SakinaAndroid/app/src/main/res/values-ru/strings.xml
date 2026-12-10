@@ -583,4 +583,21 @@
     <string name="watch_title">Sakina хранит времена</string>
     <string name="watch_text">Защита начнётся вовремя, даже если телефон отклоняет точные будильники</string>
     <string name="clock_left">осталось</string>
+    <!-- The night window line, the key fields, and the app's own names. -->
+    <string name="night_line">С %1$s до %2$s</string>
+    <string name="night_line_after_midnight">С %1$s до %2$s (после полуночи)</string>
+    <string name="onboard_key_field">Ключ</string>
+    <string name="onboard_key_confirm">Введите ключ ещё раз</string>
+    <string name="ready_open_settings">Открыть настройки</string>
+    <string name="dialog_ok">Хорошо</string>
+    <string name="prayer_fetch_none">Успешной загрузки с сервера ещё не было.</string>
+    <string name="prayer_fetched_at">Последняя успешная загрузка: %1$s</string>
+    <string name="date_time_pattern">d MMM yyyy, HH:mm</string>
+    <string name="theme_sakina">Сакина</string>
+    <string name="theme_nile">Нил</string>
+    <string name="theme_ink">Тушь</string>
+    <string name="theme_sand">Песок</string>
+    <string name="theme_auto">Авто</string>
+    <string name="theme_light">Светлая</string>
+    <string name="theme_dark">Тёмная</string>
 </resources>

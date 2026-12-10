@@ -566,7 +566,7 @@ internal fun ReadinessCard(
                             // can change it back. The badge above steps out when the
                             // card is done, so the card carries one done state, not two.
                             Text(
-                                if (item.done) stringResource(R.string.ready_badge_done) else "افتح الإعداد",
+                                if (item.done) stringResource(R.string.ready_badge_done) else stringResource(R.string.ready_open_settings),
                                 fontSize = 13.sp,
                                 fontWeight = if (item.done) FontWeight.SemiBold else FontWeight.Bold,
                                 color = if (item.done) MaterialTheme.colorScheme.onSurfaceVariant

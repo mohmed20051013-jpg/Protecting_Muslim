@@ -30,7 +30,7 @@ class AlarmReceiver : BroadcastReceiver() {
                 context.getString(
                     R.string.notif_night_session_body,
                     Night.GRACE_MIN,
-                    Night.line(Night.start(context), Night.end(context))
+                    Night.line(context, Night.start(context), Night.end(context))
                 ),
                 Intent(context, MainActivity::class.java),
                 7102,

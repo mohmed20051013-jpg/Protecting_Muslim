@@ -1912,6 +1912,7 @@ private fun CommitScreen(activity: MainActivity) {
 
 @Composable
 internal fun CommitContent(host: CommitHost, initialScroll: Int = 0) {
+    val ctx = LocalContext.current
     val now = rememberNow()
     val tick = now / 60_000L
     val streak = remember(tick) { host.streak() }
@@ -2102,7 +2103,7 @@ internal fun CommitContent(host: CommitHost, initialScroll: Int = 0) {
                 color = GoldBright
             )
             Text(
-                Night.line(nightStart, nightEnd),
+                Night.line(ctx, nightStart, nightEnd),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
@@ -2119,7 +2120,7 @@ internal fun CommitContent(host: CommitHost, initialScroll: Int = 0) {
                     } else {
                         nightStart = picked
                         host.writeNight(nightStart, nightEnd)
-                        nightStatus = host.text(R.string.settings_night_set, Night.line(nightStart, nightEnd))
+                        nightStatus = host.text(R.string.settings_night_set, Night.line(ctx, nightStart, nightEnd))
                     }
                 }
                 NightTimeButton(stringResource(R.string.settings_night_ends), nightEnd) { picked ->
@@ -2128,7 +2129,7 @@ internal fun CommitContent(host: CommitHost, initialScroll: Int = 0) {
                     } else {
                         nightEnd = picked
                         host.writeNight(nightStart, nightEnd)
-                        nightStatus = host.text(R.string.settings_night_set, Night.line(nightStart, nightEnd))
+                        nightStatus = host.text(R.string.settings_night_set, Night.line(ctx, nightStart, nightEnd))
                     }
                 }
             }
@@ -2356,7 +2357,7 @@ private fun SettingsScreen(activity: MainActivity) {
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AppTheme.values().forEach { option ->
-                    CategoryChip(option.label, themeIndex.intValue == option.ordinal, Modifier.weight(1f)) {
+                    CategoryChip(stringResource(option.label), themeIndex.intValue == option.ordinal, Modifier.weight(1f)) {
                         themeIndex.intValue = option.ordinal
                         ThemeStore.write(activity, option.ordinal)
                         status = activity.getString(R.string.settings_appearance_set, option.label)
@@ -2377,10 +2378,10 @@ private fun SettingsScreen(activity: MainActivity) {
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ThemeMode.values().forEach { option ->
-                    CategoryChip(option.label, themeMode.value == option, Modifier.weight(1f)) {
+                    CategoryChip(stringResource(option.label), themeMode.value == option, Modifier.weight(1f)) {
                         themeMode.value = option
                         ThemeStore.writeMode(activity, option.ordinal)
-                        status = activity.getString(R.string.settings_mode_set, option.label)
+                        status = activity.getString(R.string.settings_mode_set, activity.getString(option.label))
                     }
                 }
             }
@@ -2405,14 +2406,14 @@ private fun SettingsScreen(activity: MainActivity) {
             stringResource(
                 R.string.settings_night_note,
                 plainDigits(Night.GRACE_MIN),
-                Night.line(nightStart, nightEnd)
+                Night.line(activity, nightStart, nightEnd)
             ),
             nightEnabled
         ) {
             nightEnabled = it
             prefs.edit().putBoolean("night_enabled", it).apply()
             Scheduler.scheduleAll(activity)
-            status = if (it) activity.getString(R.string.settings_night_on, Night.line(nightStart, nightEnd))
+            status = if (it) activity.getString(R.string.settings_night_on, Night.line(activity, nightStart, nightEnd))
             else activity.getString(R.string.settings_night_off)
         }
 
@@ -2440,7 +2441,7 @@ private fun SettingsScreen(activity: MainActivity) {
                         nightStart = picked
                         Night.write(activity, nightStart, nightEnd)
                         Scheduler.scheduleAll(activity)
-                        status = activity.getString(R.string.settings_night_set, Night.line(nightStart, nightEnd))
+                        status = activity.getString(R.string.settings_night_set, Night.line(activity, nightStart, nightEnd))
                     }
                 }
                 NightTimeButton(stringResource(R.string.settings_night_ends), nightEnd) { picked ->
@@ -2450,12 +2451,12 @@ private fun SettingsScreen(activity: MainActivity) {
                         nightEnd = picked
                         Night.write(activity, nightStart, nightEnd)
                         Scheduler.scheduleAll(activity)
-                        status = activity.getString(R.string.settings_night_set, Night.line(nightStart, nightEnd))
+                        status = activity.getString(R.string.settings_night_set, Night.line(activity, nightStart, nightEnd))
                     }
                 }
             }
             Text(
-                Night.line(nightStart, nightEnd),
+                Night.line(activity, nightStart, nightEnd),
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
