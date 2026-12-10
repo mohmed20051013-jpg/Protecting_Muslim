@@ -585,16 +585,16 @@ private fun HomeScreen(
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     Pill(place, gold)
                     Text(
-                        next?.label ?: "لا فترة حماية",
+                        next?.label ?: stringResource(R.string.home_no_window),
                         color = MaterialTheme.colorScheme.onSurface,
                         fontSize = 19.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
                         when {
-                            next == null -> "فعّل الفترات من الإعدادات"
-                            running -> "الحماية جارية الآن"
-                            else -> "الحماية القادمة"
+                            next == null -> stringResource(R.string.home_enable_windows)
+                            running -> stringResource(R.string.home_window_running)
+                            else -> stringResource(R.string.home_window_next)
                         },
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 11.sp
@@ -623,86 +623,87 @@ private fun HomeScreen(
 
         PrayerStrip(times, minuteOfDay(now), onPrayer)
 
-        SectionTitle("اختصارات", "المواقيت", onPrayer)
+        SectionTitle(stringResource(R.string.home_shortcuts), stringResource(R.string.nav_prayer), onPrayer)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
                 RailCard(
-                    Icons.Rounded.AutoStories, "القرآن الكريم", "المصحف كاملاً",
-                    "مع التفسير الميسر", Accent.adhkar, onQuran,
+                    Icons.Rounded.AutoStories, stringResource(R.string.home_quran), stringResource(R.string.home_quran_sub),
+                    stringResource(R.string.home_quran_note), Accent.adhkar, onQuran,
                     image = R.drawable.card_quran
                 )
             }
             item {
                 RailCard(
-                    Icons.Rounded.AccessTime, "الصلاة", next?.label ?: "غير مفعّل",
-                    if (next != null) clockOf(next.startAt) else "من الإعدادات",
+                    Icons.Rounded.AccessTime, stringResource(R.string.home_prayer), next?.label ?: stringResource(R.string.home_off),
+                    if (next != null) clockOf(next.startAt) else stringResource(R.string.home_from_settings),
                     emerald, onPrayer,
                     image = sceneLandFor(nextPrayerName)
                 )
             }
             item {
                 RailCard(
-                    Icons.Rounded.MenuBook, "دعاء اليوم", dua.title,
-                    "حصن المسلم", Accent.dua, onDuas,
+                    Icons.Rounded.MenuBook, stringResource(R.string.home_dua_today), dua.title,
+                    stringResource(R.string.home_hisn), Accent.dua, onDuas,
                     image = R.drawable.card_dua
                 )
             }
             item {
                 RailCard(
-                    Icons.Rounded.Explore, "القبلة", "اتجاه الكعبة",
-                    "بوصلة دقيقة", Accent.qibla, onQibla,
+                    Icons.Rounded.Explore, stringResource(R.string.nav_qibla), stringResource(R.string.home_qibla_sub),
+                    stringResource(R.string.home_qibla_note), Accent.qibla, onQibla,
                     image = R.drawable.card_qibla
                 )
             }
             item {
                 RailCard(
-                    Icons.Rounded.EmojiEvents, "الالتزام", "$streak يوم متتابع",
-                    "$total يوم إجمالاً", Accent.commit, onCommit,
+                    Icons.Rounded.EmojiEvents, stringResource(R.string.nav_commit),
+                    stringResource(R.string.home_streak, streak),
+                    stringResource(R.string.home_total, total), Accent.commit, onCommit,
                     image = R.drawable.card_commitment
                 )
             }
         }
 
-        SectionTitle("أقسام")
+        SectionTitle(stringResource(R.string.home_sections))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             CategoryTile(
-                Icons.Rounded.AccessTime, "المواقيت", "الصلوات الخمس وفترات الحماية",
+                Icons.Rounded.AccessTime, stringResource(R.string.nav_prayer), stringResource(R.string.home_prayer_note),
                 emerald, onPrayer, Modifier.weight(1f),
                 image = sceneLandFor(nextPrayerName)
             )
             CategoryTile(
-                Icons.Rounded.MenuBook, "الأذكار", "صباح ومساء ونوم",
+                Icons.Rounded.MenuBook, stringResource(R.string.nav_adhkar), stringResource(R.string.home_adhkar_note),
                 Accent.adhkar, onAdhkar, Modifier.weight(1f),
                 image = R.drawable.card_adhkar
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             CategoryTile(
-                Icons.Rounded.AutoStories, "القرآن الكريم", "المصحف كاملاً مع التفسير الميسر",
+                Icons.Rounded.AutoStories, stringResource(R.string.home_quran), stringResource(R.string.home_quran_note2),
                 Accent.adhkar, onQuran, Modifier.weight(1f),
                 image = R.drawable.card_quran
             )
             CategoryTile(
-                Icons.Rounded.MenuBook, "الأدعية", "من حصن المسلم",
+                Icons.Rounded.MenuBook, stringResource(R.string.nav_duas), stringResource(R.string.home_duas_note),
                 Accent.dua, onDuas, Modifier.weight(1f),
                 image = R.drawable.card_dua
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             CategoryTile(
-                Icons.Rounded.Explore, "القبلة", "اتجاه الكعبة من مكانك",
+                Icons.Rounded.Explore, stringResource(R.string.nav_qibla), stringResource(R.string.home_qibla_note2),
                 Accent.qibla, onQibla, Modifier.weight(1f),
                 image = R.drawable.card_qibla
             )
             CategoryTile(
-                Icons.Rounded.EmojiEvents, "الالتزام", "سلسلة أيامك مع سكينة",
+                Icons.Rounded.EmojiEvents, stringResource(R.string.nav_commit), stringResource(R.string.home_commit_note),
                 Accent.commit, onCommit, Modifier.weight(1f),
                 image = R.drawable.card_commitment
             )
         }
 
         Text(
-            "سكينة " + appVersion(activity) + " · الحساب فلكي على الجهاز دون إنترنت",
+            stringResource(R.string.home_footer, appVersion(activity)),
             fontSize = 10.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
