@@ -1988,6 +1988,24 @@ private fun SettingsScreen(activity: MainActivity) {
     ) {
         SectionHero(Icons.Rounded.Settings, "الإعدادات", "الحماية، المفتاح، وصلاحيات النظام", Accent.settings)
 
+        // His answer to whatever he just tapped, at the top of the screen where
+        // he can see it. It used to sit at the very bottom of a long scroll, so
+        // a switch near the top confirmed itself somewhere off screen.
+        if (status.isNotBlank()) {
+            Surface(
+                color = Leaf.copy(alpha = 0.16f),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    status,
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
+                )
+            }
+        }
+
         var showReady by remember { mutableStateOf(false) }
         // The readiness sheet is a screen of its own inside settings, so back
         // closes it before it leaves the settings screen.
@@ -2304,9 +2322,6 @@ private fun SettingsScreen(activity: MainActivity) {
             }
         }
 
-        if (status.isNotBlank()) {
-            Text(status, fontSize = 12.sp, color = Leaf)
-        }
         // The footer said 1.2.0 for six versions because it was typed by hand.
         // It now reads the version the phone actually installed.
         val versionName = remember {
