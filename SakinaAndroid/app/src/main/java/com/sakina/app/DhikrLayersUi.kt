@@ -398,7 +398,7 @@ internal fun SnapshotDhikrReal(arabic: String) {
  * repeatable. Nothing about the layout or the wording is copied here.
  */
 @androidx.compose.runtime.Composable
-internal fun SnapshotCommit() {
+internal fun SnapshotCommit(scroll: Int = 0) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val host = object : CommitHost {
         override fun streak() = 5
@@ -425,7 +425,7 @@ internal fun SnapshotCommit() {
         com.sakina.app.LocalDark provides false
     ) {
         MaterialTheme(colorScheme = com.sakina.app.schemeFor(theme, false)) {
-            CommitContent(host)
+            CommitContent(host, scroll)
         }
     }
 }

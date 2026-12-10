@@ -1896,7 +1896,7 @@ private fun CommitScreen(activity: MainActivity) {
 }
 
 @Composable
-internal fun CommitContent(host: CommitHost) {
+internal fun CommitContent(host: CommitHost, initialScroll: Int = 0) {
     val now = rememberNow()
     val tick = now / 60_000L
     val streak = remember(tick) { host.streak() }
@@ -1918,7 +1918,7 @@ internal fun CommitContent(host: CommitHost) {
     Column(
         Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(rememberScrollState(initialScroll))
             .statusBarsPadding()
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)

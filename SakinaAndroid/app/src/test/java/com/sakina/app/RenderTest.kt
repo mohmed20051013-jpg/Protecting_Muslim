@@ -206,4 +206,10 @@ class RenderTest {
     fun mockPhones() {
         paparazzi.snapshot(name = "mock-phones") { SnapshotMockPhones() }
     }
+
+    @Test
+    fun adCommitmentLower() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "ar"))
+        paparazzi.snapshot(name = "ad-commitment-lower") { SnapshotCommit(scroll = 1150) }
+    }
 }
