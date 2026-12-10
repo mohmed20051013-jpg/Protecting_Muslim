@@ -2755,18 +2755,8 @@ internal fun SnapshotCompass(dark: Boolean, onTarget: Boolean = false) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                // A soft contact shadow, so the Kaaba has weight under it rather
-                // than floating above the dial.
-                Box(
-                    Modifier
-                        .size(width = 54.dp, height = 10.dp)
-                        .background(
-                            Brush.radialGradient(
-                                listOf(Color.Black.copy(alpha = 0.35f), Color.Transparent)
-                            ),
-                            CircleShape
-                        )
-                )
+                // No shadow here: the real screen draws the Kaaba with none, and a
+                // shadow above the mark read as a stray dot on the ring.
                 Image(
                     painter = painterResource(R.drawable.kaaba_mark),
                     contentDescription = null,

@@ -385,7 +385,7 @@ class LockActivity : ComponentActivity() {
 }
 
 @Composable
-private fun LockScreen(
+internal fun LockScreen(
     night: Boolean,
     scene: Int,
     remaining: Long,
@@ -557,4 +557,45 @@ private fun formatRemaining(milliseconds: Long): String {
     val remainder = seconds % 60L
     return if (hours > 0) String.format(Locale.US, "%02d:%02d:%02d", hours, minutes, remainder)
     else String.format(Locale.US, "%02d:%02d", minutes, remainder)
+}
+
+/**
+ * The lock screen as the harness photographs it: the app's own LockScreen composable
+ * in the same brand and the same dark scheme the activity builds, with the countdown
+ * running. The remaining time is a fixed number because a render has no saved window;
+ * the dhikr, the scene and the wording are the app's own.
+ */
+@Composable
+internal fun SnapshotLockScreen() {
+    val brand = brandFor(AppTheme.SAKINA, dark = true)
+    val adhkar = Adhkar.forLock(false)
+    CompositionLocalProvider(LocalBrand provides brand) {
+        MaterialTheme(
+            colorScheme = androidx.compose.material3.darkColorScheme(
+                primary = brand.accentBright,
+                background = brand.deeper,
+                surface = brand.deep,
+                onSurface = brand.soft,
+                onBackground = brand.soft
+            )
+        ) {
+            LockScreen(
+                night = false,
+                scene = R.drawable.scene_land_fajr,
+                remaining = 22L * 60L * 1000L + 40L * 1000L,
+                dhikr = adhkar.first(),
+                onNextDhikr = {},
+                onEmergencyCall = {},
+                onOpenPin = {},
+                prayerNow = "الفجر",
+                cameBack = false,
+                showPin = false,
+                pin = "",
+                wrong = false,
+                onPinChange = {},
+                onPinDismiss = {},
+                onPinConfirm = {}
+            )
+        }
+    }
 }

@@ -140,6 +140,12 @@ class RenderTest {
     }
 
     @Test
+    fun adLock() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "ar"))
+        paparazzi.snapshot(name = "ad-lock") { SnapshotLockScreen() }
+    }
+
+    @Test
     fun adAdhkar() {
         paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "ar"))
         paparazzi.snapshot(name = "ad-adhkar") { SnapshotAdhkarHome(false) }
