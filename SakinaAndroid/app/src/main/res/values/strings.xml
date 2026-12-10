@@ -355,4 +355,23 @@
     <string name="greeting">السلام عليكم</string>
     <string name="secret_title">اختر مفتاحك السري</string>
     <string name="secret_body">هو وحده الذي يفتح شاشة الحماية إن احتجت. لا يوجد مفتاح افتراضي، ولا يمكن قراءته بعد الحفظ، فلا تنسه.</string>
+    <string name="qibla_title">القبلة</string>
+    <string name="qibla_subtitle">اتجاه الكعبة من %1$s</string>
+    <string name="qibla_degrees">%1$s درجة</string>
+    <string name="qibla_from_north">من الشمال</string>
+    <string name="qibla_from_magnetic">من الشمال المغناطيسي</string>
+    <string name="qibla_aligned">تم</string>
+    <string name="qibla_turn_right">وجّه هاتفك نحو اليمين</string>
+    <string name="qibla_turn_left">وجّه هاتفك نحو اليسار</string>
+    <string name="qibla_tolerance">يُحتسب الاتجاه صحيحًا داخل ±2°</string>
+    <string name="qibla_close">إغلاق</string>
+    <string name="qibla_acc_high">دقة البوصلة: عالية</string>
+    <string name="qibla_acc_medium">دقة البوصلة: متوسطة</string>
+    <string name="qibla_acc_low">دقة البوصلة: ضعيفة</string>
+    <string name="qibla_acc_unreliable">دقة البوصلة: غير موثوقة</string>
+    <string name="qibla_north_true">الشمال الحقيقي</string>
+    <string name="qibla_north_magnetic">المغناطيسي</string>
+    <string name="qibla_how_title">كيف تستخدم البوصلة</string>
+    <string name="qibla_legend_kaaba">الذهبي: إبرة الكعبة</string>
+    <string name="qibla_dial_fixed">القرص ثابت، والإبرة هي التي تتحرك</string>
 </resources>

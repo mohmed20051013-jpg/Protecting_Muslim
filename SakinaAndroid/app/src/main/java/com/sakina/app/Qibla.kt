@@ -68,6 +68,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.draw.rotate
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -282,7 +283,7 @@ internal fun QiblaScreen(activity: MainActivity) {
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        ScreenTitle("القبلة", "اتجاه الكعبة من " + place.label)
+        ScreenTitle(stringResource(R.string.qibla_title), stringResource(R.string.qibla_subtitle, place.label))
 
         GlassCard(
             Modifier.fillMaxWidth(),
@@ -338,7 +339,7 @@ internal fun QiblaScreen(activity: MainActivity) {
                     // Without a compass the number is the whole answer, so it is
                     // the loud one on that screen.
                     Text(
-                        Qibla.degreesText(shownBearing) + " درجة",
+                        stringResource(R.string.qibla_degrees, Qibla.degreesText(shownBearing)),
                         fontSize = 40.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
@@ -354,7 +355,7 @@ internal fun QiblaScreen(activity: MainActivity) {
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    if (showTrueNorth) "من الشمال" else "من الشمال المغناطيسي",
+                    if (showTrueNorth) stringResource(R.string.qibla_from_north) else stringResource(R.string.qibla_from_magnetic),
                     fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -372,11 +373,11 @@ internal fun QiblaScreen(activity: MainActivity) {
                             "قراءة البوصلة غير موثوقة الآن، فمش هنرسم إبرة. حرّك الهاتف على شكل رقم 8 في الهوا شوية، واستنى ثانية، وابعد عن أي معدن أو مغناطيس."
                         accuracy == CompassAccuracy.LOW ->
                             "دقة البوصلة ضعيفة. حرّك الهاتف على شكل رقم 8 في الهوا، وابعد عن المعادن والأجهزة، ثم استنى الدقة تتحسن."
-                        aligned -> "تم"
+                        aligned -> stringResource(R.string.qibla_aligned)
                         // The real difference between where the phone points and
                         // the bearing, not a fixed sentence.
-                        turn > 0f -> "وجّه هاتفك نحو اليمين"
-                        else -> "وجّه هاتفك نحو اليسار"
+                        turn > 0f -> stringResource(R.string.qibla_turn_right)
+                        else -> stringResource(R.string.qibla_turn_left)
                     },
                     fontSize = when {
                         aligned -> 42.sp
@@ -401,7 +402,7 @@ internal fun QiblaScreen(activity: MainActivity) {
                 // code: the needle counts as on target inside two degrees.
                 if (hasCompass && trustworthy && !aligned) {
                     Text(
-                        "يُحتسب الاتجاه صحيحًا داخل ±2°",
+                        stringResource(R.string.qibla_tolerance),
                         fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
@@ -447,8 +448,8 @@ internal fun QiblaScreen(activity: MainActivity) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Text("الذهبي: إبرة الكعبة", fontSize = 11.sp, color = LocalBrand.current.amber)
-                    Text("القرص ثابت، والإبرة هي اللي بتتحرك", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.qibla_legend_kaaba), fontSize = 11.sp, color = LocalBrand.current.amber)
+                    Text(stringResource(R.string.qibla_dial_fixed), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -470,10 +471,10 @@ internal fun QiblaScreen(activity: MainActivity) {
 @Composable
 private fun AccuracyChip(accuracy: CompassAccuracy) {
     val (text, colour) = when (accuracy) {
-        CompassAccuracy.HIGH -> "دقة البوصلة: عالية" to Leaf
-        CompassAccuracy.MEDIUM -> "دقة البوصلة: متوسطة" to MaterialTheme.colorScheme.onSurfaceVariant
-        CompassAccuracy.LOW -> "دقة البوصلة: ضعيفة" to MaterialTheme.colorScheme.secondary
-        CompassAccuracy.UNRELIABLE -> "دقة البوصلة: غير موثوقة" to MaterialTheme.colorScheme.secondary
+        CompassAccuracy.HIGH -> stringResource(R.string.qibla_acc_high) to Leaf
+        CompassAccuracy.MEDIUM -> stringResource(R.string.qibla_acc_medium) to MaterialTheme.colorScheme.onSurfaceVariant
+        CompassAccuracy.LOW -> stringResource(R.string.qibla_acc_low) to MaterialTheme.colorScheme.secondary
+        CompassAccuracy.UNRELIABLE -> stringResource(R.string.qibla_acc_unreliable) to MaterialTheme.colorScheme.secondary
     }
     Surface(color = colour.copy(alpha = 0.16f), shape = RoundedCornerShape(50)) {
         Text(
@@ -497,8 +498,8 @@ private fun CompassOptions(showTrueNorth: Boolean, declination: Float, onSwitch:
                 .padding(4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            NorthOption("الشمال الحقيقي", showTrueNorth, Modifier.weight(1f)) { onSwitch(true) }
-            NorthOption("المغناطيسي", !showTrueNorth, Modifier.weight(1f)) { onSwitch(false) }
+            NorthOption(stringResource(R.string.qibla_north_true), showTrueNorth, Modifier.weight(1f)) { onSwitch(true) }
+            NorthOption(stringResource(R.string.qibla_north_magnetic), !showTrueNorth, Modifier.weight(1f)) { onSwitch(false) }
         }
         Text(
             "الفرق بين الشمالين عند مكانك " + Qibla.degreesText(abs(declination).toDouble()) +
@@ -536,7 +537,7 @@ private fun HelpCard(onClose: () -> Unit) {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Text("إزاي تستخدم البوصلة", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            Text(stringResource(R.string.qibla_how_title), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
             listOf(
                 "حط الهاتف أفقي على إيدك، بعيد عن أي حديد أو مغناطيس.",
                 "لف بجسمك لحد ما إبرة الكعبة تبقى في أعلى الدائرة جوه العلامة، وساعتها بتظهر علامة صح في النص. الخط تحت الدائرة بيقولك تلف يمين ولا شمال.",
@@ -546,7 +547,7 @@ private fun HelpCard(onClose: () -> Unit) {
                 Text("• " + line, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface)
             }
             Text(
-                "إغلاق",
+                stringResource(R.string.qibla_close),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 color = Accent.qibla,

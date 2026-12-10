@@ -352,4 +352,23 @@
     <string name="greeting">Мир вам</string>
     <string name="secret_title">Выберите секретный ключ</string>
     <string name="secret_body">Только он открывает экран защиты, если понадобится. Ключа по умолчанию нет, и после сохранения его нельзя прочитать, поэтому не забудьте его.</string>
+    <string name="qibla_title">Кибла</string>
+    <string name="qibla_subtitle">Направление на Каабу из %1$s</string>
+    <string name="qibla_degrees">%1$s градусов</string>
+    <string name="qibla_from_north">от севера</string>
+    <string name="qibla_from_magnetic">от магнитного севера</string>
+    <string name="qibla_aligned">Готово</string>
+    <string name="qibla_turn_right">Поверните телефон вправо</string>
+    <string name="qibla_turn_left">Поверните телефон влево</string>
+    <string name="qibla_tolerance">Направление считается верным в пределах ±2°</string>
+    <string name="qibla_close">Закрыть</string>
+    <string name="qibla_acc_high">Точность компаса: высокая</string>
+    <string name="qibla_acc_medium">Точность компаса: средняя</string>
+    <string name="qibla_acc_low">Точность компаса: низкая</string>
+    <string name="qibla_acc_unreliable">Точность компаса: ненадёжная</string>
+    <string name="qibla_north_true">Истинный север</string>
+    <string name="qibla_north_magnetic">Магнитный</string>
+    <string name="qibla_how_title">Как пользоваться компасом</string>
+    <string name="qibla_legend_kaaba">Золотое: стрелка на Каабу</string>
+    <string name="qibla_dial_fixed">Циферблат неподвижен, движется только стрелка</string>
 </resources>

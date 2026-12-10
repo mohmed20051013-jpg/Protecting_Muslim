@@ -346,4 +346,23 @@
     <string name="greeting">Peace be upon you</string>
     <string name="secret_title">Choose your secret key</string>
     <string name="secret_body">It alone opens the protection screen if you need it. There is no default key, and it cannot be read back once saved, so do not forget it.</string>
+    <string name="qibla_title">Qibla</string>
+    <string name="qibla_subtitle">The direction of the Kaaba from %1$s</string>
+    <string name="qibla_degrees">%1$s degrees</string>
+    <string name="qibla_from_north">from north</string>
+    <string name="qibla_from_magnetic">from magnetic north</string>
+    <string name="qibla_aligned">Done</string>
+    <string name="qibla_turn_right">Turn your phone to the right</string>
+    <string name="qibla_turn_left">Turn your phone to the left</string>
+    <string name="qibla_tolerance">The direction counts as right within ±2°</string>
+    <string name="qibla_close">Close</string>
+    <string name="qibla_acc_high">Compass accuracy: high</string>
+    <string name="qibla_acc_medium">Compass accuracy: medium</string>
+    <string name="qibla_acc_low">Compass accuracy: low</string>
+    <string name="qibla_acc_unreliable">Compass accuracy: unreliable</string>
+    <string name="qibla_north_true">True north</string>
+    <string name="qibla_north_magnetic">Magnetic</string>
+    <string name="qibla_how_title">How to use the compass</string>
+    <string name="qibla_legend_kaaba">Gold: the Kaaba needle</string>
+    <string name="qibla_dial_fixed">The dial stays still; only the needle moves</string>
 </resources>
