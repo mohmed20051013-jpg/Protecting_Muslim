@@ -2302,8 +2302,15 @@ private fun SettingsScreen(activity: MainActivity) {
         if (status.isNotBlank()) {
             Text(status, fontSize = 12.sp, color = Leaf)
         }
+        // The footer said 1.2.0 for six versions because it was typed by hand.
+        // It now reads the version the phone actually installed.
+        val versionName = remember {
+            runCatching {
+                activity.packageManager.getPackageInfo(activity.packageName, 0).versionName
+            }.getOrNull().orEmpty()
+        }
         Text(
-            "سكينة 1.2.0 · Android 8 وما بعده",
+            "سكينة " + versionName + " · Android 8 وما بعده",
             fontSize = 11.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.fillMaxWidth(),
