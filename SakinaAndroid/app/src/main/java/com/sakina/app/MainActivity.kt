@@ -37,6 +37,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Box
@@ -2389,6 +2390,53 @@ private fun SettingsScreen(activity: MainActivity) {
     }
 }
 
+/** Just the compass, so the Kaaba and the dial can be judged at the size they appear. */
+@Composable
+internal fun SnapshotCompass(dark: Boolean, onTarget: Boolean = false) {
+    val brand = brandFor(AppTheme.SAKINA, dark)
+    val colors = schemeFor(AppTheme.SAKINA, dark)
+    CompositionLocalProvider(
+        LocalLayoutDirection provides LayoutDirection.Rtl,
+        LocalBrand provides brand,
+        LocalDark provides dark
+    ) {
+        MaterialTheme(colorScheme = colors) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background)
+                    .padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.kaaba_mark),
+                    contentDescription = null,
+                    modifier = Modifier.height(if (onTarget) 80.dp else 70.dp),
+                    contentScale = ContentScale.Fit
+                )
+                Spacer(Modifier.height(10.dp))
+                Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
+                    QiblaDial(
+                        roseRotation = -35f,
+                        needleAngle = if (onTarget) 0f else 40f,
+                        northAngle = -35f,
+                        trustworthy = true,
+                        needleVisible = true,
+                        onTarget = onTarget
+                    )
+                }
+                Text(
+                    if (onTarget) "تم" else "وجّه هاتفك نحو اليمين",
+                    color = if (onTarget) Accent.ok else MaterialTheme.colorScheme.onSurface,
+                    fontSize = if (onTarget) 34.sp else 22.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+    }
+}
+
 /**
  * The screenshot harness's way in: the new pieces composed with fixed sample
  * data and no Activity, so the JVM renderer can draw them and I can look at the
@@ -2435,6 +2483,26 @@ internal fun SnapshotGallery(dark: Boolean) {
                     big = true,
                     slot = "snapshot"
                 )
+                // The compass as he will see it: the Kaaba in front of the dial,
+                // the needle swinging to it, here 40 degrees off.
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Image(
+                        painter = painterResource(R.drawable.kaaba_mark),
+                        contentDescription = null,
+                        modifier = Modifier.height(48.dp),
+                        contentScale = ContentScale.Fit
+                    )
+                    Box(Modifier.fillMaxWidth(0.86f).aspectRatio(1f)) {
+                        QiblaDial(
+                            roseRotation = -35f,
+                            needleAngle = 40f,
+                            northAngle = -35f,
+                            trustworthy = true,
+                            needleVisible = true,
+                            onTarget = false
+                        )
+                    }
+                }
             }
         }
     }

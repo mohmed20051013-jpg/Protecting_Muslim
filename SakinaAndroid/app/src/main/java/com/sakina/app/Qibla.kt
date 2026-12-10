@@ -8,6 +8,7 @@ import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -56,6 +57,11 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.draw.rotate
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Locale
@@ -218,6 +224,17 @@ internal fun QiblaScreen(activity: MainActivity) {
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 if (hasCompass) {
+                    // The Kaaba is not on the dial: it stands in front of it, at the
+                    // top, and he turns until the needle comes to it.
+                    Image(
+                        painter = painterResource(R.drawable.kaaba_mark),
+                        contentDescription = "الكعبة",
+                        modifier = Modifier.height(if (onTarget && trustworthy) 76.dp else 66.dp),
+                        contentScale = ContentScale.Fit
+                    )
+                    // Air between the Kaaba and the rim, so it stands in front of
+                    // the instrument instead of looking like part of it.
+                    Spacer(Modifier.height(8.dp))
                     Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
                         QiblaDial(
                             roseRotation = -trueAzimuth.toFloat(),
@@ -465,8 +482,16 @@ private fun CornerButton(
  * and a green north marker. It turns with the phone, so the needle only sits at
  * the top when the phone is really facing the Kaaba.
  */
+/**
+ * The dial, built the way he asked for it: the face is a picture of a real brass
+ * instrument with an enamelled rose and engraved degrees, the needle is its own
+ * picture on a cut-out background, and the Kaaba is a third picture that sits
+ * outside the ring at the top. Only the motion is code: the face turns with the
+ * phone, the needle swings to the bearing, and when the needle reaches the Kaaba
+ * the green check appears. Nothing is drawn as a stock shape.
+ */
 @Composable
-private fun QiblaDial(
+internal fun QiblaDial(
     roseRotation: Float,
     needleAngle: Float,
     northAngle: Float,
@@ -474,149 +499,51 @@ private fun QiblaDial(
     needleVisible: Boolean,
     onTarget: Boolean
 ) {
-    val measurer = rememberTextMeasurer()
     val brand = LocalBrand.current
-    // Three colours with three meanings: violet is the instrument, amber is the
-    // qibla, teal is north. Nothing here is decorative only.
-    val rose = Accent.qibla
-    val roseSoft = rose.copy(alpha = 0.65f)
-    val ink = MaterialTheme.colorScheme.onSurfaceVariant
-    val faint = ink.copy(alpha = 0.18f)
-    val north = brand.accentBright
     val ok = Accent.ok
-    val needleTop = if (trustworthy) brand.amber else ink.copy(alpha = 0.50f)
-    val needleBottom = if (trustworthy) Accent.dua else ink.copy(alpha = 0.32f)
-    val disc = MaterialTheme.colorScheme.background.copy(alpha = 0.50f)
     val surface = MaterialTheme.colorScheme.background
-
-    Canvas(Modifier.fillMaxSize()) {
-        val radius = size.minDimension / 2f
-        val centre = Offset(size.width / 2f, size.height / 2f)
-
-        drawCircle(color = disc, radius = radius - 1f, center = centre)
-        drawCircle(color = roseSoft, radius = radius - 2f, center = centre, style = Stroke(width = 2.5f))
-        drawCircle(color = ink.copy(alpha = 0.30f), radius = radius - 13f, center = centre, style = Stroke(width = 1f))
-        drawCircle(color = faint, radius = radius * 0.74f, center = centre, style = Stroke(width = 1.5f))
-        drawCircle(color = faint, radius = radius * 0.52f, center = centre, style = Stroke(width = 1f))
-
-        // The target window at the top is exactly the tolerance: plus or minus
-        // two degrees. A wider, fainter band shows the approach.
-        drawArc(
-            color = faint,
-            startAngle = -9f,
-            sweepAngle = 18f,
-            useCenter = false,
-            topLeft = Offset(centre.x - radius + 10f, centre.y - radius + 10f),
-            size = androidx.compose.ui.geometry.Size(2 * (radius - 10f), 2 * (radius - 10f)),
-            style = Stroke(width = 2f, cap = StrokeCap.Round)
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        val dial = maxWidth
+        // The needle picture is 700 tall with its pivot screw at 55% from the top,
+        // so it is shifted up by that 5% to turn around the dial's centre instead
+        // of around its own middle.
+        val needleHeight = dial * 0.92f
+        Image(
+            painter = painterResource(R.drawable.compass_face),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize().rotate(roseRotation),
+            contentScale = ContentScale.Fit
         )
-        drawArc(
-            color = if (onTarget) north else roseSoft,
-            startAngle = -2f,
-            sweepAngle = 4f,
-            useCenter = false,
-            topLeft = Offset(centre.x - radius + 6f, centre.y - radius + 6f),
-            size = androidx.compose.ui.geometry.Size(2 * (radius - 6f), 2 * (radius - 6f)),
-            style = Stroke(width = 6f, cap = StrokeCap.Round)
-        )
-
-        rotate(degrees = roseRotation, pivot = centre) {
-            // Fine ticks: every 2 degrees, longer every 10, longest every 30.
-            for (i in 0 until 180) {
-                val degrees = i * 2f
-                val angle = Math.toRadians(degrees.toDouble())
-                val outer = radius - 15f
-                val inner = when {
-                    i % 15 == 0 -> radius - 31f
-                    i % 5 == 0 -> radius - 25f
-                    else -> radius - 20f
-                }
-                drawLine(
-                    color = when {
-                        i % 15 == 0 -> roseSoft
-                        i % 5 == 0 -> ink.copy(alpha = 0.42f)
-                        else -> faint
-                    },
-                    start = Offset(centre.x + (sin(angle) * outer).toFloat(), centre.y - (cos(angle) * outer).toFloat()),
-                    end = Offset(centre.x + (sin(angle) * inner).toFloat(), centre.y - (cos(angle) * inner).toFloat()),
-                    strokeWidth = if (i % 15 == 0) 2.4f else 1f,
-                    cap = StrokeCap.Round
-                )
-            }
-
-            // The cardinal letters, in the order the reference uses them.
-            listOf("N" to 0f, "E" to 90f, "S" to 180f, "W" to 270f).forEach { (letter, degrees) ->
-                val angle = Math.toRadians(degrees.toDouble())
-                val at = radius - 44f
-                val x = centre.x + (sin(angle) * at).toFloat()
-                val y = centre.y - (cos(angle) * at).toFloat()
-                val layout = measurer.measure(
-                    letter,
-                    TextStyle(
-                        color = if (letter == "N") north else rose,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                )
-                drawText(layout, topLeft = Offset(x - layout.size.width / 2f, y - layout.size.height / 2f))
-            }
-
-            // The medallion: a ring of small diamonds and dots, then an eight-point star.
-            for (i in 0 until 24) {
-                val angle = Math.toRadians((i * 15f).toDouble())
-                val at = radius * 0.63f
-                val x = centre.x + (sin(angle) * at).toFloat()
-                val y = centre.y - (cos(angle) * at).toFloat()
-                if (i % 2 == 0) {
-                    drawDiamond(Offset(x, y), radius * 0.018f, roseSoft)
-                } else {
-                    drawCircle(color = faint, radius = radius * 0.008f, center = Offset(x, y))
-                }
-            }
-            drawStar(centre, radius * 0.30f, radius * 0.14f, faint, 8)
-            drawCircle(color = roseSoft, radius = radius * 0.06f, center = centre, style = Stroke(width = 1.2f))
-        }
-
-        // The north marker rides the rim, in green.
-        val northAt = radius - 9f
-        val northRad = Math.toRadians(northAngle.toDouble())
-        val nx = centre.x + (sin(northRad) * northAt).toFloat()
-        val ny = centre.y - (cos(northRad) * northAt).toFloat()
-        drawCircle(color = north, radius = 5.5f, center = Offset(nx, ny))
-
-        // The needle and the Kaaba marker, both at the bearing of the Kaaba.
-        val needleRad = Math.toRadians(needleAngle.toDouble())
-        val tip = Offset(
-            centre.x + (sin(needleRad) * radius * 0.64f).toFloat(),
-            centre.y - (cos(needleRad) * radius * 0.64f).toFloat()
-        )
-        // The round end of the teardrop sits on the hub, so the needle reads as one
-        // shape instead of a blade with a ball behind it.
-        val tail = centre
         if (needleVisible) {
-            drawNeedle(centre, tip, tail, radius, needleTop, needleBottom, trustworthy, surface)
+            Image(
+                painter = painterResource(R.drawable.compass_needle),
+                contentDescription = null,
+                modifier = Modifier
+                    .height(needleHeight)
+                    .offset(y = -(needleHeight * 0.05f))
+                    .rotate(needleAngle),
+                contentScale = ContentScale.Fit
+            )
         }
-
-        val kaabaAt = radius * 0.85f
-        val kx = centre.x + (sin(needleRad) * kaabaAt).toFloat()
-        val ky = centre.y - (cos(needleRad) * kaabaAt).toFloat()
-        drawKaaba(Offset(kx, ky), radius * 0.045f, needleTop, surface)
-
-        if (onTarget && needleVisible) {
-            // Aligned: a big green check in the middle of the dial. Nothing turns
-            // red when he is off it; the check simply appears when he is on it.
-            val mark = radius * 0.19f
-            drawCircle(color = surface, radius = mark, center = centre)
-            drawCircle(color = ok.copy(alpha = 0.55f), radius = mark, center = centre, style = Stroke(width = 3f))
-            val w = mark * 0.66f
-            val a = Offset(centre.x - w * 0.60f, centre.y + w * 0.06f)
-            val b = Offset(centre.x - w * 0.12f, centre.y + w * 0.50f)
-            val c = Offset(centre.x + w * 0.62f, centre.y - w * 0.48f)
-            drawLine(color = ok, start = a, end = b, strokeWidth = mark * 0.26f, cap = StrokeCap.Round)
-            drawLine(color = ok, start = b, end = c, strokeWidth = mark * 0.26f, cap = StrokeCap.Round)
-        } else {
-            drawCircle(color = surface, radius = radius * 0.045f, center = centre)
-            drawCircle(color = needleTop, radius = radius * 0.045f, center = centre, style = Stroke(width = 1.8f))
+        Canvas(Modifier.fillMaxSize()) {
+            val radius = size.minDimension / 2f
+            val centre = Offset(size.width / 2f, size.height / 2f)
+            if (onTarget && needleVisible) {
+                // On target is the needle at the Kaaba, and the green check says so.
+                val mark = radius * 0.17f
+                drawCircle(color = surface.copy(alpha = 0.92f), radius = mark, center = centre)
+                drawCircle(color = ok.copy(alpha = 0.55f), radius = mark, center = centre, style = Stroke(width = 3f))
+                val w = mark * 0.66f
+                val a = Offset(centre.x - w * 0.60f, centre.y + w * 0.06f)
+                val b = Offset(centre.x - w * 0.12f, centre.y + w * 0.50f)
+                val c = Offset(centre.x + w * 0.62f, centre.y - w * 0.48f)
+                drawLine(color = ok, start = a, end = b, strokeWidth = mark * 0.26f, cap = StrokeCap.Round)
+                drawLine(color = ok, start = b, end = c, strokeWidth = mark * 0.26f, cap = StrokeCap.Round)
+            } else if (!trustworthy) {
+                // An unreliable sensor gets no needle and no claim: the face is
+                // shown, dimmed, and the words underneath explain why.
+                drawCircle(color = surface.copy(alpha = 0.55f), radius = radius, center = centre)
+            }
         }
     }
 }

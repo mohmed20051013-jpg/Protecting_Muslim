@@ -13,12 +13,27 @@ class RenderTest {
     )
 
     @Test
-    fun newPiecesDark() {
+    fun piecesDark() {
         paparazzi.snapshot(name = "pieces-dark") { SnapshotGallery(dark = true) }
     }
 
     @Test
-    fun newPiecesLight() {
+    fun piecesLight() {
         paparazzi.snapshot(name = "pieces-light") { SnapshotGallery(dark = false) }
+    }
+
+    @Test
+    fun compassDark() {
+        paparazzi.snapshot(name = "compass-dark") { SnapshotCompass(dark = true) }
+    }
+
+    @Test
+    fun compassLight() {
+        paparazzi.snapshot(name = "compass-light") { SnapshotCompass(dark = false) }
+    }
+
+    @Test
+    fun compassOnTarget() {
+        paparazzi.snapshot(name = "compass-on") { SnapshotCompass(dark = true, onTarget = true) }
     }
 }
