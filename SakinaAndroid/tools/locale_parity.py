@@ -32,6 +32,28 @@ def plurals_without_other(path):
         if 'quantity="other"' not in body
     )
 
+LANG_KT = os.path.join(os.path.dirname(__file__), "..", "app", "src", "main", "java", "com", "sakina", "app", "Lang.kt")
+ENTRY = re.compile(r'^\s*([A-Z][A-Z0-9_]*)\("([a-zA-Z-]+)"', re.M)
+OFFERED = re.compile(r'val offered[^=]*=\s*listOf\(([^)]*)\)')
+
+def folder_for(tag):
+    """values-ar for ar, values-ar-rEG for ar-EG: what Android needs to resolve a tag."""
+    parts = tag.split("-")
+    if len(parts) == 1:
+        return "values-" + parts[0].lower()
+    return "values-" + parts[0].lower() + "-r" + parts[1].upper()
+
+def offered_locales():
+    """The languages the picker offers, read from Lang.kt: (tag, folder) pairs."""
+    with open(LANG_KT, encoding="utf-8") as handle:
+        text = handle.read()
+    tags = {name: tag for name, tag in ENTRY.findall(text)}
+    match = OFFERED.search(text)
+    if not match:
+        return None
+    names = [n.strip() for n in match.group(1).split(",") if n.strip()]
+    return [(tags.get(n, "?"), folder_for(tags[n])) for n in names if n in tags]
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--res", default=os.path.join(os.path.dirname(__file__), "..", "app", "src", "main", "res"))
@@ -72,7 +94,20 @@ def main():
     if problems:
         print(f"locale parity: {problems} locale(s) incomplete", file=sys.stderr)
         return 1
-    print(f"locale parity: ok ({len(base)} strings, every locale complete)")
+    # A language in the picker with no folder of its own silently serves another
+    # language: فصحى was reading مصري because values-ar did not exist.
+    offered = offered_locales()
+    if offered is None:
+        print("locale parity: could not read the offered languages from Lang.kt", file=sys.stderr)
+        return 1
+    for tag, folder in offered:
+        if not os.path.isdir(os.path.join(args.res, folder)):
+            print(f"locale parity: {tag} is offered in the picker but {folder}/ does not exist", file=sys.stderr)
+            problems += 1
+    if problems:
+        return 1
+    print(f"locale parity: ok ({len(base)} strings, every locale complete, {len(offered)} offered: "
+          + ", ".join(tag for tag, _ in offered) + ")")
     return 0
 
 if __name__ == "__main__":
