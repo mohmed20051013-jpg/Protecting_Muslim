@@ -322,4 +322,13 @@
     <string name="exit_stay">Остаться</string>
     <string name="prayer_times_today">Время на сегодня</string>
     <string name="tomorrow">завтра</string>
+    <string name="dhikr_back">Назад</string>
+    <string name="dhikr_position">%1$s из %2$s</string>
+    <string name="dhikr_done_title">Пусть Аллах наградит вас</string>
+    <string name="dhikr_finished">Вы закончили %1$s. Можно вернуться к азкарам.</string>
+    <string name="dhikr_back_to_list">Назад к азкарам</string>
+    <string name="dhikr_done">Готово</string>
+    <string name="dhikr_tap_next">Нажмите в любом месте для следующего зикра</string>
+    <string name="dhikr_tap_each">Осталось %1$s из %2$s. Нажимайте в любом месте с каждым.</string>
+    <string name="dhikr_tap_finish">Нажмите в любом месте, когда закончите</string>
 </resources>

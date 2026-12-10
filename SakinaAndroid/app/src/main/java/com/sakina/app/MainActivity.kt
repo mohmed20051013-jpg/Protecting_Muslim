@@ -1580,7 +1580,7 @@ private fun DhikrPage(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        "رجوع",
+                        stringResource(R.string.dhikr_back),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
                         color = accent,
@@ -1591,7 +1591,7 @@ private fun DhikrPage(
                     )
                     Spacer(Modifier.weight(1f))
                     Text(
-                        plainDigits(index + 1) + " من " + plainDigits(items.size),
+                        stringResource(R.string.dhikr_position, plainDigits(index + 1), plainDigits(items.size)),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1612,14 +1612,14 @@ private fun DhikrPage(
                 ) {
                     if (finished) {
                         Text(
-                            "بارك الله فيك",
+                            stringResource(R.string.dhikr_done_title),
                             fontSize = 26.sp,
                             fontWeight = FontWeight.Bold,
                             color = Accent.ok,
                             textAlign = TextAlign.Center
                         )
                         Text(
-                            "خلصت " + title + ". تقدر ترجع للأذكار.",
+                            stringResource(R.string.dhikr_finished, title),
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
@@ -1630,7 +1630,7 @@ private fun DhikrPage(
                             modifier = Modifier.fillMaxWidth().height(48.dp).clickable { onBack() }
                         ) {
                             Box(contentAlignment = Alignment.Center) {
-                                Text("رجوع للأذكار", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color(0xFF20180A))
+                                Text(stringResource(R.string.dhikr_back_to_list), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color(0xFF20180A))
                             }
                         }
                     } else {
@@ -1641,7 +1641,7 @@ private fun DhikrPage(
                             stroke = 7f
                         ) {
                             Text(
-                                if (done) "تم" else plainDigits(left),
+                                if (done) stringResource(R.string.dhikr_done) else plainDigits(left),
                                 fontSize = 22.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = if (done) Accent.ok else MaterialTheme.colorScheme.onSurface
@@ -1649,9 +1649,9 @@ private fun DhikrPage(
                         }
                         Text(
                             when {
-                                done -> "اضغط في أي مكان للذكر اللي بعده"
-                                target > 1 -> "فاضل " + plainDigits(left) + " من " + plainDigits(target) + ". اضغط في أي مكان مع كل مرة."
-                                else -> "اضغط في أي مكان لما تخلصه"
+                                done -> stringResource(R.string.dhikr_tap_next)
+                                target > 1 -> stringResource(R.string.dhikr_tap_each, plainDigits(left), plainDigits(target))
+                                else -> stringResource(R.string.dhikr_tap_finish)
                             },
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,

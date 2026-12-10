@@ -318,4 +318,13 @@
     <string name="exit_stay">Stay</string>
     <string name="prayer_times_today">Today\'s times</string>
     <string name="tomorrow">tomorrow</string>
+    <string name="dhikr_back">Back</string>
+    <string name="dhikr_position">%1$s of %2$s</string>
+    <string name="dhikr_done_title">May Allah reward you</string>
+    <string name="dhikr_finished">You have finished %1$s. You can go back to the adhkar.</string>
+    <string name="dhikr_back_to_list">Back to the adhkar</string>
+    <string name="dhikr_done">Done</string>
+    <string name="dhikr_tap_next">Tap anywhere for the next dhikr</string>
+    <string name="dhikr_tap_each">%1$s of %2$s left. Tap anywhere with each one.</string>
+    <string name="dhikr_tap_finish">Tap anywhere when you finish it</string>
 </resources>

@@ -324,4 +324,13 @@
     <string name="exit_stay">رجوع</string>
     <string name="prayer_times_today">مواقيت اليوم</string>
     <string name="tomorrow">غدًا</string>
+    <string name="dhikr_back">رجوع</string>
+    <string name="dhikr_position">%1$s من %2$s</string>
+    <string name="dhikr_done_title">بارك الله فيك</string>
+    <string name="dhikr_finished">أتممت %1$s. يمكنك الرجوع إلى الأذكار.</string>
+    <string name="dhikr_back_to_list">رجوع إلى الأذكار</string>
+    <string name="dhikr_done">تم</string>
+    <string name="dhikr_tap_next">اضغط في أي مكان للذكر التالي</string>
+    <string name="dhikr_tap_each">بقي %1$s من %2$s. اضغط في أي مكان مع كل مرة.</string>
+    <string name="dhikr_tap_finish">اضغط في أي مكان عند الانتهاء</string>
 </resources>

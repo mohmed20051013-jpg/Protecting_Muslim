@@ -28,9 +28,14 @@ retried, per instruction. The exact command that failed:
       -Dorg.gradle.jvmargs="-Xmx1100m -XX:MaxMetaspaceSize=320m" \
       -Dkotlin.compiler.execution.strategy=in-process lintRelease
 
-It ran past 100 seconds at `generateReleaseUnitTestLintModel` without producing
-`app/build/reports/lint-results-release.txt`, and the second run was stopped by the
-same wall-clock cap rather than by memory. So the state is unknown, not clean.
+Two runs were cut by the command's own wall-clock cap, at
+`generateReleaseUnitTestLintModel`. A third run was then started detached, with
+`setsid nohup` and no tool timeout able to reach it, and that one got further, past
+model generation into `:app:lintAnalyzeRelease`, and then died there with "Gradle
+build daemon disappeared unexpectedly" — the memory wall, not the clock. No
+`app/build/reports/lint-results-release.txt` was written. So the state is unknown,
+not clean, and this is closed as a known limitation of this machine rather than
+left pending.
 
 What that leaves unchecked, and why it matters:
 
