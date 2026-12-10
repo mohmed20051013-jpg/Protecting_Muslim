@@ -95,8 +95,18 @@ object QuranData {
         context.assets.open(path).bufferedReader().use { it.readText() }
 }
 
-/** ٧ instead of 7, so a number sits inside Arabic text without breaking it. */
-fun arabicDigits(value: Int): String {
-    val digits = "٠١٢٣٤٥٦٧٨٩"
-    return value.toString().map { digits[it - '0'] }.joinToString("")
-}
+/**
+ * Ordinary digits: he reads every number in the app as a number, so times,
+ * counters, degrees and page numbers are 7, not ٧. Arabic-Indic digits appear
+ * only inside the scripture and dhikr text itself, which is quoted, not formatted.
+ */
+fun plainDigits(value: Int): String = value.toString()
+
+/** Whatever digits he types, Arabic-Indic or not, compared as ordinary digits. */
+fun normalizeDigits(text: String): String = text.map { c ->
+    when (c) {
+        in '\u0660'..'\u0669' -> '0' + (c - '\u0660')
+        in '\u06F0'..'\u06F9' -> '0' + (c - '\u06F0')
+        else -> c
+    }
+}.joinToString("")

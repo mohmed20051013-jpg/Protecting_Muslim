@@ -33,6 +33,16 @@ class RenderTest {
     }
 
     @Test
+    fun guideLight() {
+        paparazzi.snapshot(name = "guide-light") { SnapshotGuide(dark = false) }
+    }
+
+    @Test
+    fun guideDark() {
+        paparazzi.snapshot(name = "guide-dark") { SnapshotGuide(dark = true) }
+    }
+
+    @Test
     fun compassOnTarget() {
         paparazzi.snapshot(name = "compass-on") { SnapshotCompass(dark = true, onTarget = true) }
     }

@@ -1403,7 +1403,7 @@ private fun AdhkarScreen() {
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        arabicDigits(pair.second.items.size) + " ذكر",
+                        plainDigits(pair.second.items.size) + " ذكر",
                         color = accent,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold
@@ -1469,7 +1469,7 @@ private fun AdhkarScreen() {
                 )
                 Spacer(Modifier.weight(1f))
                 Text(
-                    arabicDigits(open + 1) + " من " + arabicDigits(list.size),
+                    plainDigits(open + 1) + " من " + plainDigits(list.size),
                     fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1505,7 +1505,7 @@ private fun AdhkarScreen() {
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                arabicDigits(index + 1),
+                                plainDigits(index + 1),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = accent
@@ -1521,7 +1521,7 @@ private fun AdhkarScreen() {
                             if (dhikr.repeat > 1) {
                                 Spacer(Modifier.width(8.dp))
                                 Text(
-                                    "×" + arabicDigits(dhikr.repeat),
+                                    "×" + plainDigits(dhikr.repeat),
                                     fontSize = 11.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -1794,7 +1794,7 @@ private fun CommitScreen(activity: MainActivity) {
             val week = remember(logRefresh, tick) { PrayerLog.recentCount(activity, 7, today) }
             if (!PrayerLog.isEmpty(activity)) {
                 Text(
-                    "آخر ٧ أيام: " + arabicDigits(week) + " صلاة مسجلة",
+                    "آخر ٧ أيام: " + plainDigits(week) + " صلاة مسجلة",
                     fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1942,7 +1942,7 @@ private fun CommitScreen(activity: MainActivity) {
                 color = MaterialTheme.colorScheme.primary
             )
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                listOf(3 to "٣ أيام", 7 to "٧ أيام", 30 to "٣٠ يوماً", 100 to "١٠٠ يوم").forEach { (days, label) ->
+                listOf(3 to "3 أيام", 7 to "7 أيام", 30 to "30 يوماً", 100 to "100 يوم").forEach { (days, label) ->
                     val earned = best >= days
                     Column(
                         Modifier.weight(1f),
@@ -2120,8 +2120,8 @@ private fun SettingsScreen(activity: MainActivity) {
 
         SettingSwitch(
             "الحماية وقت الصلاة",
-            "تبدأ قبل الأذان بـ" + arabicDigits(prefs.getInt("before_adhan", ScheduleRules.DEFAULT_BEFORE_ADHAN_MIN)) +
-                " دقيقة وتنتهي بعده بـ" + arabicDigits(prefs.getInt("after_prayer", ScheduleRules.DEFAULT_AFTER_PRAYER_MIN)) +
+            "تبدأ قبل الأذان بـ" + plainDigits(prefs.getInt("before_adhan", ScheduleRules.DEFAULT_BEFORE_ADHAN_MIN)) +
+                " دقيقة وتنتهي بعده بـ" + plainDigits(prefs.getInt("after_prayer", ScheduleRules.DEFAULT_AFTER_PRAYER_MIN)) +
                 " دقيقة حسب إعداداتك تحت",
             prayerEnabled
         ) {
@@ -2132,7 +2132,7 @@ private fun SettingsScreen(activity: MainActivity) {
         }
         SettingSwitch(
             "المجاهدة الليلية",
-            "تنبيه هادئ قبلها بـ " + arabicDigits(Night.GRACE_MIN) + " دقيقة، ثم الحماية " +
+            "تنبيه هادئ قبلها بـ " + plainDigits(Night.GRACE_MIN) + " دقيقة، ثم الحماية " +
                 Night.line(nightStart, nightEnd),
             nightEnabled
         ) {
@@ -2440,10 +2440,10 @@ internal fun SnapshotCompass(dark: Boolean, onTarget: Boolean = false) {
                 // The three sizes he specified, at the sizes the screen uses: the
                 // degree small, the guidance large, "تم" largest and green.
                 Text(
-                    "١٣٩ درجة",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    "139 درجة",
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
                     if (onTarget) "تم" else "وجّه هاتفك نحو اليمين",
@@ -2451,6 +2451,52 @@ internal fun SnapshotCompass(dark: Boolean, onTarget: Boolean = false) {
                     fontSize = if (onTarget) 42.sp else 26.sp,
                     fontWeight = FontWeight.Bold
                 )
+                Spacer(Modifier.height(10.dp))
+                // The nudge as it sits on the real screen: under the dial, quiet.
+                CalibrationTab(onOpen = {})
+            }
+        }
+    }
+}
+
+/**
+ * The calibration guide over a dial, so the scrim and the oval button can be
+ * judged in both themes before anything reaches a phone.
+ */
+@Composable
+internal fun SnapshotGuide(dark: Boolean) {
+    val brand = brandFor(AppTheme.SAKINA, dark)
+    val colors = schemeFor(AppTheme.SAKINA, dark)
+    CompositionLocalProvider(
+        LocalLayoutDirection provides LayoutDirection.Rtl,
+        LocalBrand provides brand,
+        LocalDark provides dark
+    ) {
+        MaterialTheme(colorScheme = colors) {
+            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                Column(
+                    Modifier.fillMaxSize().padding(18.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
+                        QiblaDial(
+                            roseRotation = -35f,
+                            needleAngle = 40f,
+                            northAngle = -35f,
+                            trustworthy = true,
+                            needleVisible = true,
+                            onTarget = false
+                        )
+                    }
+                    Text(
+                        "139 درجة",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+                CalibrationGuide(onClose = {})
             }
         }
     }
@@ -2481,7 +2527,7 @@ internal fun SnapshotGallery(dark: Boolean) {
                 PrayerLandscapeCard(
                     title = "الصلاة الحالية",
                     name = "العصر",
-                    timeLabel = "٣:٤٢ م",
+                    timeLabel = "3:42 م",
                     note = "وقتها الآن",
                     fraction = 0.42f,
                     remaining = null,
@@ -2490,7 +2536,7 @@ internal fun SnapshotGallery(dark: Boolean) {
                 PrayerLandscapeCard(
                     title = "الصلاة القادمة",
                     name = "الفجر",
-                    timeLabel = "٥:١٢ ص",
+                    timeLabel = "5:12 ص",
                     note = "بكرة",
                     fraction = 0.7f,
                     remaining = 3 * 3_600_000L + 25 * 60_000L,
@@ -2636,7 +2682,7 @@ private fun DhikrCard(
                         stroke = 6f
                     ) {
                         Text(
-                            if (done) "تم" else arabicDigits(left),
+                            if (done) "تم" else plainDigits(left),
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
                             color = if (done) Accent.ok else MaterialTheme.colorScheme.onSurface
@@ -2644,8 +2690,8 @@ private fun DhikrCard(
                     }
                 }
                 Text(
-                    if (done) "خلصت العدد " + arabicDigits(target) + " مرة. اضغط لو عايز تعيده."
-                    else "فاضل " + arabicDigits(left) + " من " + arabicDigits(target) + ". اضغط على العدد مع كل مرة.",
+                    if (done) "خلصت العدد " + plainDigits(target) + " مرة. اضغط لو عايز تعيده."
+                    else "فاضل " + plainDigits(left) + " من " + plainDigits(target) + ". اضغط على العدد مع كل مرة.",
                     fontSize = 11.sp,
                     color = if (done) Accent.ok else MaterialTheme.colorScheme.onSurfaceVariant
                 )

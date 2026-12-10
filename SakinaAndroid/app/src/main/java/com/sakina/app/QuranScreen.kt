@@ -87,7 +87,7 @@ private fun SurahList(onOpen: (Int) -> Unit) {
         else surahs.filter { surah ->
             surah.nameAr.contains(q) ||
                 surah.number.toString() == q ||
-                arabicDigits(surah.number) == q
+                plainDigits(surah.number) == normalizeDigits(q)
         }
     }
     Column(
@@ -97,7 +97,7 @@ private fun SurahList(onOpen: (Int) -> Unit) {
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        ScreenTitle("القرآن الكريم", "١١٤ سورة · النص كاملاً، والتفسير عند الطلب")
+        ScreenTitle("القرآن الكريم", "114 سورة · النص كاملاً، والتفسير عند الطلب")
         val lastNumber = remember(surahs) {
             context.getSharedPreferences("sakina", android.content.Context.MODE_PRIVATE)
                 .getInt("quran_last_surah", 0)
@@ -133,7 +133,7 @@ private fun SurahList(onOpen: (Int) -> Unit) {
         )
         if (shown.isEmpty()) {
             Text(
-                "مفيش سورة بالاسم أو الرقم ده. جرّب جزء من الاسم أو رقم من ١ إلى ١١٤.",
+                "مفيش سورة بالاسم أو الرقم ده. جرّب جزء من الاسم أو رقم من 1 إلى 114.",
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -169,13 +169,13 @@ private fun SurahRow(surah: SurahInfo, onClick: () -> Unit) {
                 .background(accent.copy(alpha = 0.20f)),
             contentAlignment = Alignment.Center
         ) {
-            Text(arabicDigits(surah.number), color = accent, fontSize = 13.sp)
+            Text(plainDigits(surah.number), color = accent, fontSize = 13.sp)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(surah.nameAr, color = MaterialTheme.colorScheme.onSurface, fontSize = 17.sp)
             Text(
                 (if (surah.meccan) "مكية" else "مدنية") + " · " +
-                    arabicDigits(surah.ayahCount) + " آية · صفحة " + arabicDigits(surah.pageStart),
+                    plainDigits(surah.ayahCount) + " آية · صفحة " + plainDigits(surah.pageStart),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 11.sp
             )
@@ -228,8 +228,8 @@ private fun SurahReader(number: Int, onBack: () -> Unit) {
                 if (loaded != null) {
                     Text(
                         (if (loaded.info.meccan) "مكية" else "مدنية") + " · " +
-                            arabicDigits(loaded.info.ayahCount) + " آية · الجزء " +
-                            arabicDigits(loaded.ayahs.first().juz),
+                            plainDigits(loaded.info.ayahCount) + " آية · الجزء " +
+                            plainDigits(loaded.ayahs.first().juz),
                         fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -267,7 +267,7 @@ private fun SurahReader(number: Int, onBack: () -> Unit) {
                     loaded.ayahs.forEach { ayah ->
                         if (page != 0 && ayah.page != page) {
                             Text(
-                                "صفحة " + arabicDigits(ayah.page),
+                                "صفحة " + plainDigits(ayah.page),
                                 fontSize = 10.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
@@ -306,7 +306,7 @@ private fun SurahReader(number: Int, onBack: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        "تفسير الآية " + arabicDigits(chosen.n),
+                        "تفسير الآية " + plainDigits(chosen.n),
                         color = Accent.dua,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold
@@ -344,7 +344,7 @@ private fun AyahLine(ayah: Ayah, accent: Color, isSelected: Boolean, onClick: ()
             contentAlignment = Alignment.Center
         ) {
             Text(
-                arabicDigits(ayah.n),
+                plainDigits(ayah.n),
                 fontSize = 11.sp,
                 color = if (isSelected) MaterialTheme.colorScheme.onPrimary else accent
             )
@@ -370,7 +370,7 @@ private fun TafsirPanel(ayah: Ayah, onClose: () -> Unit, modifier: Modifier = Mo
     GlassCard(modifier, accent = Accent.dua, shape = RoundedCornerShape(24.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "التفسير الميسر — الآية " + arabicDigits(ayah.n),
+                "التفسير الميسر — الآية " + plainDigits(ayah.n),
                 fontSize = 12.sp,
                 color = Accent.dua,
                 modifier = Modifier.weight(1f)

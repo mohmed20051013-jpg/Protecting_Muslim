@@ -36,6 +36,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -100,9 +101,9 @@ object Qibla {
 
     /** "139.76" with Arabic-Indic digits, the way the owner writes numbers. */
     fun degreesText(value: Double): String {
-        val text = String.format(Locale.US, "%.2f", value)
-        val digits = "٠١٢٣٤٥٦٧٨٩"
-        return text.map { if (it.isDigit()) digits[it - '0'] else it }.joinToString("")
+        // Ordinary digits: he reads this as a number, not as scripture, and asked
+        // for 139 درجة, not ١٣٩.
+        return String.format(Locale.US, "%.0f", value)
     }
 }
 
@@ -121,10 +122,16 @@ internal fun QiblaScreen(activity: MainActivity) {
     var showTrueNorth by remember { mutableStateOf(prefs.getBoolean("qibla_true_north", true)) }
     var showOptions by remember { mutableStateOf(false) }
     var showHelp by remember { mutableStateOf(false) }
+    var showGuide by remember { mutableStateOf(false) }
+    // The movement nudge stops for good once he says he has done it.
+    var calibrated by remember { mutableStateOf(prefs.getBoolean("qibla_calibrated", false)) }
+    var guideOffered by remember { mutableStateOf(false) }
+    var sensorSeen by remember { mutableStateOf(false) }
     // An open help card or compass option closes on back instead of the app.
-    BackHandler(enabled = showHelp || showOptions) {
+    BackHandler(enabled = showHelp || showOptions || showGuide) {
         showHelp = false
         showOptions = false
+        showGuide = false
     }
 
     DisposableEffect(Unit) {
@@ -147,6 +154,7 @@ internal fun QiblaScreen(activity: MainActivity) {
                 private val orientation = FloatArray(3)
 
                 override fun onSensorChanged(event: SensorEvent) {
+                    sensorSeen = true
                     SensorManager.getRotationMatrixFromVector(matrix, event.values)
                     SensorManager.getOrientation(matrix, orientation)
                     azimuth = ((Math.toDegrees(orientation[0].toDouble()).toFloat()) + 360f) % 360f
@@ -168,6 +176,7 @@ internal fun QiblaScreen(activity: MainActivity) {
                 private val orientation = FloatArray(3)
 
                 override fun onSensorChanged(event: SensorEvent) {
+                    sensorSeen = true
                     if (event.sensor.type == Sensor.TYPE_ACCELEROMETER) {
                         lastGravity = event.values.clone()
                     } else {
@@ -203,6 +212,16 @@ internal fun QiblaScreen(activity: MainActivity) {
     val onTarget = abs(turn) <= 2f && trustworthy
     val needleAngle = (bearing - trueAzimuth).toFloat()
 
+    // When the sensor itself says it cannot be trusted, the movement guide opens
+    // on its own, once per visit. After that it stays behind the tab.
+    LaunchedEffect(accuracy, sensorSeen) {
+        if (sensorSeen && hasCompass && !guideOffered && accuracy == CompassAccuracy.UNRELIABLE) {
+            guideOffered = true
+            showGuide = true
+        }
+    }
+
+    Box(Modifier.fillMaxSize()) {
     Column(
         Modifier
             .fillMaxSize()
@@ -278,9 +297,9 @@ internal fun QiblaScreen(activity: MainActivity) {
                 // reads the guidance line, so the number stays small.
                 Text(
                     Qibla.degreesText(shownBearing) + " درجة",
-                    fontSize = if (hasCompass) 14.sp else 18.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    fontSize = if (hasCompass) 15.sp else 18.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
                     if (showTrueNorth) "من الشمال" else "من الشمال المغناطيسي",
@@ -330,6 +349,12 @@ internal fun QiblaScreen(activity: MainActivity) {
                     AccuracyChip(accuracy)
                 }
 
+                // The quiet nudge: a picture of the movement and one line, under
+                // the dial, until he says he has done it.
+                if (hasCompass && !calibrated) {
+                    CalibrationTab(onOpen = { showGuide = true })
+                }
+
                 if (showOptions && hasCompass) {
                     CompassOptions(
                         showTrueNorth = showTrueNorth,
@@ -365,6 +390,17 @@ internal fun QiblaScreen(activity: MainActivity) {
             }
         }
         Spacer(Modifier.height(4.dp))
+    }
+
+        // The guide sits over the screen, never inside the dial, so the instrument
+        // keeps its size and its place while he reads.
+        if (showGuide) {
+            CalibrationGuide(onClose = {
+                showGuide = false
+                calibrated = true
+                prefs.edit().putBoolean("qibla_calibrated", true).apply()
+            })
+        }
     }
 }
 
@@ -643,4 +679,114 @@ private fun DrawScope.drawKaaba(at: Offset, half: Float, gold: Color, dark: Colo
         topLeft = Offset(at.x + half * 0.18f, top + half * 1.08f),
         size = androidx.compose.ui.geometry.Size(half * 0.36f, half * 0.6f)
     )
+}
+
+/**
+ * The small tab under the dial: a picture of the figure-eight movement, one line
+ * and a way in. It is a tab, not a wall, so the dial stays the thing he uses, and
+ * it disappears once he has done the movement.
+ */
+@Composable
+internal fun CalibrationTab(onOpen: () -> Unit) {
+    Surface(
+        color = Accent.qibla.copy(alpha = 0.10f),
+        shape = RoundedCornerShape(50),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Accent.qibla.copy(alpha = 0.38f)),
+        modifier = Modifier.fillMaxWidth().clickable { onOpen() }
+    ) {
+        Row(
+            Modifier.padding(start = 7.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Image(
+                painter = painterResource(R.drawable.guide_compass),
+                contentDescription = null,
+                modifier = Modifier.size(46.dp).clip(CircleShape),
+                contentScale = ContentScale.Crop
+            )
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    "البوصلة محتاجة حركة رقم ٨",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    "صورة توضّح الحركة، وإزاي تتأكد إن الاتجاه صح",
+                    fontSize = 10.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Text("إزاي؟", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Accent.qibla)
+        }
+    }
+}
+
+/**
+ * The guide itself: one picture of the movement, the two things that actually
+ * break a phone compass, and one oval action that closes it and hands him back
+ * to the dial.
+ */
+@Composable
+internal fun CalibrationGuide(onClose: () -> Unit) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.58f))
+            .clickable(enabled = false) {},
+        contentAlignment = Alignment.Center
+    ) {
+        Surface(
+            color = MaterialTheme.colorScheme.surface,
+            shape = RoundedCornerShape(28.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+        ) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+                Text(
+                    "تنشيط بوصلة الهاتف",
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Image(
+                    painter = painterResource(R.drawable.guide_compass),
+                    contentDescription = "حرّك الهاتف على شكل رقم ٨",
+                    modifier = Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(18.dp)),
+                    contentScale = ContentScale.Crop
+                )
+                listOf(
+                    "امسك الهاتف أفقي، ولفّه في الهوا على شكل رقم ٨ مرتين أو تلاتة. الحركة دي بتظبط البوصلة من جوه.",
+                    "لو الاتجاه لسه غلط، اتأكد إن إذن الموقع مفعّل لسكينة من إعدادات الأندرويد، لأن سكينة بتاخد مكانك منه.",
+                    "ابعد عن الحديد والكابلات والموبايلات التانية، البوصلة بتتأثر بأي مغناطيس قريب.",
+                    "بعد الحركة استنى ثانية، وشوف شريط الدقة تحت الدائرة: «عالية» معناها إن القراءة اتظبطت."
+                ).forEachIndexed { i, line ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Text(
+                            plainDigits(i + 1) + ".",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Accent.qibla
+                        )
+                        Text(
+                            line,
+                            fontSize = 12.sp,
+                            lineHeight = 19.sp,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+                // One clear action, oval, as he asked: it closes the guide.
+                Surface(
+                    color = Accent.qibla,
+                    shape = RoundedCornerShape(50),
+                    modifier = Modifier.fillMaxWidth().height(48.dp).clickable { onClose() }
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text("موافق", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color(0xFFF7F1E1))
+                    }
+                }
+            }
+        }
+    }
 }

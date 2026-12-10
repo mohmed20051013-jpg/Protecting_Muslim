@@ -35,7 +35,7 @@ object Night {
     /** Equal ends would be an empty window or a whole day, so they are refused. */
     fun valid(start: Int, end: Int): Boolean = start != end
 
-    /** "١١:١٠ م" — the way he writes a clock time. */
+    /** "11:10 م" — ordinary digits, the way he writes a clock time. */
     fun clock(minute: Int): String {
         val of = ((minute % 1440) + 1440) % 1440
         val hour24 = of / 60
@@ -46,8 +46,8 @@ object Night {
             else -> hour24
         }
         val suffix = if (hour24 < 12) "ص" else "م"
-        val tail = if (mins < 10) "٠" + arabicDigits(mins) else arabicDigits(mins)
-        return arabicDigits(hour12) + ":" + tail + " " + suffix
+        val tail = if (mins < 10) "٠" + plainDigits(mins) else plainDigits(mins)
+        return plainDigits(hour12) + ":" + tail + " " + suffix
     }
 
     /** One line he can read back after saving. */
