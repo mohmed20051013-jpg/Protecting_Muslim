@@ -1540,13 +1540,20 @@ private fun PrayerScreen(activity: MainActivity) {
 @Composable
 @OptIn(ExperimentalFoundationApi::class)
 private fun AdhkarScreen() {
-    var tab by remember { mutableIntStateOf(0) }
-    val accents = Accent.categories
+    val hour = remember { java.time.LocalTime.now(PrayerCalculator.zone).hour }
+    // Morning and evening are two separate sections that are never merged into
+    // one list, and the app opens on the one that belongs to this hour.
+    val shared = Adhkar.categories.first { it.title.contains("الصباح") }
+    val sections = listOf("أذكار الصباح" to shared, "أذكار المساء" to shared)
+    val others = Adhkar.categories.filter { !it.title.contains("الصباح") }
+    var section by rememberSaveable { mutableIntStateOf(if (hour in 4..14) 0 else 1) }
+    var otherIndex by rememberSaveable { mutableIntStateOf(-1) }
+    var open by rememberSaveable { mutableIntStateOf(-1) }
+    val list = if (otherIndex >= 0) others[otherIndex].items else sections[section].second.items
+    val title = if (otherIndex >= 0) others[otherIndex].title else sections[section].first
+    val accent = Accent.adhkar
     val view = LocalView.current
-    // The categories fill the screen, so the adhkar they open used to appear far
-    // below the fold and the tap looked like it did nothing. The list is brought
-    // into view instead.
-    val bring = remember { BringIntoViewRequester() }
+
     Column(
         Modifier
             .fillMaxSize()
@@ -1556,71 +1563,161 @@ private fun AdhkarScreen() {
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         ScreenTitle("الأذكار", "من حصن المسلم، كما وردت بلا تغيير")
-        // A colour per category, so the screen reads as a set of places, not a list.
-        Adhkar.categories.chunked(2).forEachIndexed { rowIndex, pair ->
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                pair.forEachIndexed { columnIndex, category ->
-                    val index = rowIndex * 2 + columnIndex
-                    val accent = accents[index % accents.size]
-                    val selected = tab == index
-                    PressableCard(
-                        accent = accent,
-                        onClick = {
-                            Haptics.select(view)
-                            tab = index
-                        },
-                        modifier = Modifier.weight(1f).height(104.dp),
-                        shape = RoundedCornerShape(22.dp),
-                        padding = 14.dp
-                    ) {
-                        Text(
-                            category.title,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            "${category.items.size} ذكر",
-                            color = accent,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Spacer(Modifier.weight(1f))
-                        if (selected) {
-                            Text(
-                                "مفتوح",
-                                color = accent,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
+
+        // The two halves of the day, each with its own counts.
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            sections.forEachIndexed { index, pair ->
+                val chosen = otherIndex < 0 && section == index
+                PressableCard(
+                    accent = if (chosen) accent else MaterialTheme.colorScheme.onSurfaceVariant,
+                    onClick = {
+                        Haptics.select(view)
+                        section = index
+                        otherIndex = -1
+                        open = -1
+                    },
+                    modifier = Modifier.weight(1f).height(104.dp),
+                    shape = RoundedCornerShape(22.dp),
+                    padding = 14.dp
+                ) {
+                    Text(
+                        pair.first,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        arabicDigits(pair.second.items.size) + " ذكر",
+                        color = accent,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        if (index == (if (hour in 4..14) 0 else 1)) "وقت دلوقتي" else "",
+                        color = accent,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
 
-        AnimatedContent(
-            targetState = tab,
-            transitionSpec = {
-                (fadeIn(tween(260)) + slideInHorizontally(tween(300)) { it / 8 })
-                    .togetherWith(fadeOut(tween(160)))
-            },
-            label = "adhkar"
-        ) { current ->
-            val accent = accents[current % accents.size]
-            LaunchedEffect(current) { bring.bringIntoView() }
-            Column(
-                Modifier.bringIntoViewRequester(bring),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Adhkar.categories[current].items.forEach { DhikrCard(it, accent) }
+        // Everything else stays one tap away, never mixed into the two sections.
+        Text("أذكار المناسبات", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            others.chunked(2).forEachIndexed { rowIndex, pair ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    pair.forEachIndexed { columnIndex, category ->
+                        val index = rowIndex * 2 + columnIndex
+                        val chosen = otherIndex == index
+                        Surface(
+                            color = if (chosen) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.surface,
+                            shape = RoundedCornerShape(14.dp),
+                            tonalElevation = if (chosen) 0.dp else 1.dp,
+                            modifier = Modifier.weight(1f).clickable {
+                                Haptics.select(view)
+                                otherIndex = index
+                                open = -1
+                            }
+                        ) {
+                            Text(
+                                category.title,
+                                fontSize = 12.sp,
+                                fontWeight = if (chosen) FontWeight.Bold else FontWeight.Medium,
+                                color = if (chosen) MaterialTheme.colorScheme.onPrimary
+                                else MaterialTheme.colorScheme.onSurface,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 11.dp)
+                            )
+                        }
+                    }
+                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+        }
+
+        if (open >= 0 && open < list.size) {
+            // One dhikr on a page of its own, with the way through the section.
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "رجوع للقائمة",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = accent,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable { open = -1 }
+                        .padding(horizontal = 6.dp, vertical = 6.dp)
+                )
+                Spacer(Modifier.weight(1f))
+                Text(
+                    arabicDigits(open + 1) + " من " + arabicDigits(list.size),
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Text(title, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = accent)
+            DhikrCard(list[open], accent, big = true, slot = "adhkar/" + title + "/" + open)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedButton(
+                    onClick = { if (open > 0) open -= 1 },
+                    enabled = open > 0,
+                    modifier = Modifier.weight(1f)
+                ) { Text("اللي قبله") }
+                Button(
+                    onClick = { if (open < list.size - 1) open += 1 },
+                    enabled = open < list.size - 1,
+                    modifier = Modifier.weight(1f)
+                ) { Text("اللي بعده") }
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                list.forEachIndexed { index, dhikr ->
+                    Surface(
+                        color = MaterialTheme.colorScheme.surface,
+                        shape = RoundedCornerShape(18.dp),
+                        tonalElevation = 1.dp,
+                        modifier = Modifier.fillMaxWidth().clickable {
+                            Haptics.tap(view)
+                            open = index
+                        }
+                    ) {
+                        Row(
+                            Modifier.padding(horizontal = 14.dp, vertical = 13.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                arabicDigits(index + 1),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = accent
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Text(
+                                dhikr.text,
+                                fontSize = 13.sp,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 2,
+                                modifier = Modifier.weight(1f)
+                            )
+                            if (dhikr.repeat > 1) {
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    "×" + arabicDigits(dhikr.repeat),
+                                    fontSize = 11.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
         Text(
-            "المصدر: حصن المسلم، سعيد بن علي بن وهف القحطاني، من الموقع الرسمي " +
-                Adhkar.categories[tab.coerceIn(0, Adhkar.categories.size - 1)].source,
+            "المصدر: حصن المسلم، سعيد بن علي بن وهف القحطاني، من الموقع الرسمي " + shared.source,
             fontSize = 11.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -2542,18 +2639,23 @@ private fun StatusLine(label: String, value: String, ok: Boolean) {
 }
 
 @Composable
-private fun DhikrCard(dhikr: Adhkar.Dhikr, accent: Color = Accent.adhkar) {
+private fun DhikrCard(
+    dhikr: Adhkar.Dhikr,
+    accent: Color = Accent.adhkar,
+    big: Boolean = false,
+    slot: String = ""
+) {
     val target = dhikr.repeat.coerceAtLeast(1)
     // The count runs down to zero the way a tally is kept by hand: ٣٣، ٣٢، ٣١،
     // and when it reaches zero it says so instead of running into negatives.
-    var left by rememberSaveable(dhikr.text) { mutableIntStateOf(target) }
+    var left by rememberSaveable(dhikr.text + slot) { mutableIntStateOf(target) }
     val done = left <= 0
     val view = LocalView.current
     GlassCard(Modifier.fillMaxWidth(), accent = accent) {
         Text(
             dhikr.text,
-            fontSize = 18.sp,
-            lineHeight = 32.sp,
+            fontSize = if (big) 23.sp else 18.sp,
+            lineHeight = if (big) 44.sp else 32.sp,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Start
         )
