@@ -394,4 +394,16 @@
     <string name="onboard_3_body">لا حساب ولا إعلانات ولا تتبّع. اسم مدينتك يُرسل مرة للتنزيل، ثم لا شيء.</string>
     <string name="onboard_4_title">لا تُغلق هاتفك أبداً</string>
     <string name="onboard_4_body">المكالمات والطوارئ تبقى متاحة، والوقت ينتهي وحده، والخروج بمفتاحك السري وحده.</string>
+    <string name="admin_on">مسؤول الجهاز: مفعّل</string>
+    <string name="admin_title">مسؤول الجهاز</string>
+    <string name="admin_body_on">تم. سكينة تقدر تحمي وقت الصلاة وتقفل الشاشة، ومن غيره الحماية أضعف.</string>
+    <string name="admin_body_off">بيه سكينة تقدر تقفل الشاشة في وقت الصلاة، وتمنع غلقها من الإعدادات. المكالمات والطوارئ تفضل متاحة في كل الأحوال، والوقت بينتهي لوحده.</string>
+    <string name="admin_explanation">سكينة تستخدم مسؤول الجهاز لوضع الحماية اللي تختاره أنت. المكالمات تبقى متاحة والوقت بينتهي لوحده.</string>
+    <string name="admin_button">تفعيل مسؤول الجهاز</string>
+    <string name="admin_miui_note">على شاومي (MIUI) النظام بيطلع رسالة تحذير، اقبلها. لو الرسالة مختفتش، افتح الإعدادات ← كلمة المرور والأمان ← مسؤولو الجهاز ← سكينة.</string>
+    <string name="admin_rejected">لو لسه مكتوب مش مفعّل، يبقى النظام رفض الطلب؛ جرّب من الإعدادات في نفس المسار اللي فوق.</string>
+    <string name="admin_nothing">مفيش حاجة تتعمل هنا.</string>
+    <string name="key_error_short">المفتاح 4 أرقام على الأقل.</string>
+    <string name="key_error_mismatch">المفتاحان غير متطابقين.</string>
+    <string name="key_save">احفظ المفتاح وابدأ</string>
 </resources>

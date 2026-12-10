@@ -135,16 +135,16 @@ internal fun OnboardingScreen(onStart: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    if (adminActive) "مسؤول الجهاز: مفعّل" else "مسؤول الجهاز",
+                    if (adminActive) stringResource(R.string.admin_on) else stringResource(R.string.admin_title),
                     color = CreamSoft,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
                     if (adminActive) {
-                        "تم. سكينة تقدر تحمي وقت الصلاة وتقفل الشاشة، ومن غيره الحماية أضعف."
+                        stringResource(R.string.admin_body_on)
                     } else {
-                        "بيه سكينة تقدر تقفل الشاشة في وقت الصلاة، وتمنع غلقها من الإعدادات. المكالمات والطوارئ تفضل متاحة في كل الأحوال، والوقت بينتهي لوحده."
+                        stringResource(R.string.admin_body_off)
                     },
                     color = Mist,
                     fontSize = 12.sp,
@@ -158,7 +158,7 @@ internal fun OnboardingScreen(onStart: () -> Unit) {
                                 .putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, admin)
                                 .putExtra(
                                     DevicePolicyManager.EXTRA_ADD_EXPLANATION,
-                                    "سكينة تستخدم مسؤول الجهاز لوضع الحماية اللي تختاره أنت. المكالمات تبقى متاحة والوقت بينتهي لوحده."
+                                    context.getString(R.string.admin_explanation)
                                 )
                             runCatching { context.startActivity(request) }
                         },
@@ -168,31 +168,31 @@ internal fun OnboardingScreen(onStart: () -> Unit) {
                         ),
                         modifier = Modifier.fillMaxWidth().height(48.dp)
                     ) {
-                        Text("تفعيل مسؤول الجهاز", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.admin_button), fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     }
                     Text(
-                        "على شاومي (MIUI) النظام بيطلع رسالة تحذير، اقبلها. لو الرسالة مختفتش، افتح الإعدادات ← كلمة المرور والأمان ← مسؤولو الجهاز ← سكينة.",
+                        stringResource(R.string.admin_miui_note),
                         color = Mist,
                         fontSize = 11.sp,
                         lineHeight = 18.sp
                     )
                     if (adminTried && !adminActive) {
                         Text(
-                            "لو لسه مكتوب مش مفعّل، يبقى النظام رفض الطلب؛ جرّب من الإعدادات في نفس المسار اللي فوق.",
+                            stringResource(R.string.admin_rejected),
                             color = WarmAmber,
                             fontSize = 11.sp,
                             lineHeight = 18.sp
                         )
                     }
                 } else {
-                    Text("مفيش حاجة تتعمل هنا.", color = Mist, fontSize = 11.sp)
+                    Text(stringResource(R.string.admin_nothing), color = Mist, fontSize = 11.sp)
                 }
             }
 
             Spacer(Modifier.height(4.dp))
-            Text("اختر مفتاحك السري", color = CreamSoft, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.secret_title), color = CreamSoft, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             Text(
-                "هو وحده الذي يفتح شاشة الحماية إن احتجت. لا يوجد مفتاح افتراضي، ولا يمكن قراءته بعد الحفظ، فلا تنسه.",
+                stringResource(R.string.secret_body),
                 color = Mist,
                 fontSize = 12.sp,
                 lineHeight = 20.sp
@@ -209,8 +209,8 @@ internal fun OnboardingScreen(onStart: () -> Unit) {
             Button(
                 onClick = {
                     when {
-                        key.length < 4 -> error = "المفتاح 4 أرقام على الأقل."
-                        key != confirm -> error = "المفتاحان غير متطابقين."
+                        key.length < 4 -> error = context.getString(R.string.key_error_short)
+                        key != confirm -> error = context.getString(R.string.key_error_mismatch)
                         else -> {
                             SecretKey.save(context, key)
                             onStart()
@@ -226,7 +226,7 @@ internal fun OnboardingScreen(onStart: () -> Unit) {
                 ),
                 modifier = Modifier.fillMaxWidth().height(52.dp)
             ) {
-                Text("احفظ المفتاح وابدأ", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.key_save), fontSize = 16.sp, fontWeight = FontWeight.Bold)
             }
         }
     }

@@ -383,4 +383,16 @@
     <string name="onboard_3_body">No account, no ads, no tracking. Your city name is sent once for the download, then nothing.</string>
     <string name="onboard_4_title">Your phone is never bricked</string>
     <string name="onboard_4_body">Calls and emergencies stay reachable, the window ends on its own, and only your secret key lets you out.</string>
+    <string name="admin_on">Device admin: on</string>
+    <string name="admin_title">Device admin</string>
+    <string name="admin_body_on">Done. Sakina can protect prayer time and lock the screen; without it the protection is weaker.</string>
+    <string name="admin_body_off">With it, Sakina can lock the screen at prayer time and stop it being closed from the settings. Calls and emergencies stay reachable in every case, and the window ends on its own.</string>
+    <string name="admin_explanation">Sakina uses device admin for the protection you choose yourself. Calls stay reachable and the window ends on its own.</string>
+    <string name="admin_button">Turn on device admin</string>
+    <string name="admin_miui_note">On Xiaomi (MIUI) the system shows a warning; accept it. If the warning does not appear, open Settings → Passwords and security → Device admin apps → Sakina.</string>
+    <string name="admin_rejected">If it still says it is not on, the system refused the request; try from Settings on the same path.</string>
+    <string name="admin_nothing">There is nothing to do here.</string>
+    <string name="key_error_short">The key must be at least 4 digits.</string>
+    <string name="key_error_mismatch">The two keys do not match.</string>
+    <string name="key_save">Save the key and start</string>
 </resources>
