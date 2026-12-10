@@ -1598,14 +1598,11 @@ private fun DhikrPage(
                 }
                 Text(title, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = accent)
                 Spacer(Modifier.weight(1f))
-                Text(
-                    dhikr.text,
-                    fontSize = 23.sp,
-                    lineHeight = 44.sp,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().weight(3f, fill = false).verticalScroll(rememberScrollState())
-                )
+                Column(
+                    Modifier.fillMaxWidth().weight(3f, fill = false).verticalScroll(rememberScrollState())
+                ) {
+                    DhikrBody(dhikr.text, accent, big = true, align = TextAlign.Center)
+                }
                 Spacer(Modifier.weight(1f))
                 Column(
                     Modifier.fillMaxWidth(),
@@ -3177,13 +3174,9 @@ private fun DhikrCard(
     val done = left <= 0
     val view = LocalView.current
     GlassCard(Modifier.fillMaxWidth(), accent = accent) {
-        Text(
-            dhikr.text,
-            fontSize = if (big) 23.sp else 18.sp,
-            lineHeight = if (big) 44.sp else 32.sp,
-            color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Start
-        )
+        // Arabic for an Arabic reader; for anyone else the sourced pronunciation and
+        // meaning first, with the Arabic kept verbatim behind its own chevron.
+        DhikrBody(dhikr.text, accent, big)
         if (dhikr.repeat > 1) {
             Spacer(Modifier.height(12.dp))
             Row(

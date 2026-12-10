@@ -118,6 +118,11 @@ class RenderTest {
     }
 
     @Test
+    fun dhikrLayers() {
+        paparazzi.snapshot(name = "dhikr-layers") { SnapshotDhikrLayers() }
+    }
+
+    @Test
     fun mockPhones() {
         paparazzi.snapshot(name = "mock-phones") { SnapshotMockPhones() }
     }

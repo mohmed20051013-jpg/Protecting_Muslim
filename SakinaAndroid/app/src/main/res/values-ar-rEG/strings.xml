@@ -186,4 +186,7 @@
     <string name="adhkar_evening_note">اثنان وعشرون ذكرًا من صفحة أذكار المساء، بنصها وعددها وترتيبها كما هي.</string>
     <string name="adhkar_morning_note">الصيغة الصباحية كما وردت في المصدر.</string>
     <string name="adhkar_occasions">أذكار المناسبات</string>
+    <string name="dhikr_pronunciation">إزاي تنطقه</string>
+    <string name="dhikr_meaning">المعنى</string>
+    <string name="dhikr_arabic_text">النص العربي</string>
 </resources>

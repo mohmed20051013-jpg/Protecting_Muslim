@@ -184,4 +184,7 @@
     <string name="adhkar_evening_note">Двадцать два зикра со страницы вечерних зикров, с их текстом, числом и порядком без изменений.</string>
     <string name="adhkar_morning_note">Утренняя редакция, как в источнике.</string>
     <string name="adhkar_occasions">Зикры по случаю</string>
+    <string name="dhikr_pronunciation">Как произносится</string>
+    <string name="dhikr_meaning">Значение</string>
+    <string name="dhikr_arabic_text">Арабский текст</string>
 </resources>

@@ -184,4 +184,7 @@
     <string name="adhkar_evening_note">Twenty-two dhikr from the evening adhkar page, with their text, count and order exactly as they are.</string>
     <string name="adhkar_morning_note">The morning wording as it came in the source.</string>
     <string name="adhkar_occasions">Occasion dhikr</string>
+    <string name="dhikr_pronunciation">How it is said</string>
+    <string name="dhikr_meaning">Meaning</string>
+    <string name="dhikr_arabic_text">Arabic text</string>
 </resources>
