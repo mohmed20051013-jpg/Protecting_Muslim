@@ -87,6 +87,10 @@ class LockActivity : ComponentActivity() {
     private var pinGraceUntil = 0L
     @Volatile private var exiting = false
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase.inLang())
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT >= 27) {

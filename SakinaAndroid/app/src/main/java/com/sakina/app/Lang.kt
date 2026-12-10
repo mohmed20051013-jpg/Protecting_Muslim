@@ -1,0 +1,163 @@
+package com.sakina.app
+
+import android.content.Context
+import android.content.res.Configuration
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.util.Locale
+
+/**
+ * The eleven languages the app offers. Arabic is the default until the reader picks
+ * one, and the picker is the only place that asks.
+ *
+ * The label of each language is written in that language, which is why these names
+ * are literals here and not in the resource files: a German reader looking for his
+ * own language should not have to read it in Arabic.
+ */
+enum class Lang(val tag: String, val label: String, val rtl: Boolean) {
+    AR("ar", "العربية", true),
+    EN("en", "English", false),
+    TR("tr", "Türkçe", false),
+    ID("id", "Bahasa Indonesia", false),
+    UR("ur", "اردو", true),
+    FR("fr", "Français", false),
+    DE("de", "Deutsch", false),
+    RU("ru", "Русский", false),
+    ZH("zh", "中文", false),
+    UZ("uz", "O'zbekcha", false),
+    FA("fa", "فارسی", true);
+
+    val locale: Locale get() = Locale.forLanguageTag(tag)
+}
+
+object LangStore {
+    private const val PREFS = "sakina"
+    private const val KEY = "lang"
+
+    /** The language the reader chose, or null before he has chosen one. */
+    fun chosen(context: Context): Lang? =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString(KEY, null)
+            ?.let { tag -> Lang.entries.firstOrNull { it.tag == tag } }
+
+    fun set(context: Context, lang: Lang) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putString(KEY, lang.tag).apply()
+    }
+
+    fun current(context: Context): Lang = chosen(context) ?: Lang.AR
+}
+
+/**
+ * A context that reads its strings in the chosen language. Applied to every activity
+ * before it inflates anything, so the whole screen, its direction and the system
+ * dialogs it opens all come up in one language.
+ */
+fun Context.inLang(): Context {
+    val lang = LangStore.current(this)
+    val config = Configuration(resources.configuration)
+    Locale.setDefault(lang.locale)
+    config.setLocale(lang.locale)
+    config.setLayoutDirection(lang.locale)
+    return createConfigurationContext(config)
+}
+
+/**
+ * First launch asks once. Arabic is offered first because it is the default, and the
+ * choice is remembered; it can be changed later from the settings screen.
+ */
+@Composable
+internal fun LanguageScreen(onPick: (Lang) -> Unit) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Brush.verticalGradient(listOf(Forest, Ink)))
+    ) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            androidx.compose.foundation.Image(
+                painter = androidx.compose.ui.res.painterResource(R.drawable.sakina_mark),
+                contentDescription = null,
+                modifier = Modifier.size(64.dp).clip(RoundedCornerShape(21.dp))
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                stringResource(R.string.lang_title),
+                color = CreamSoft,
+                fontSize = 26.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                stringResource(R.string.lang_subtitle),
+                color = GoldBright,
+                fontSize = 13.sp
+            )
+            Spacer(Modifier.height(10.dp))
+            Lang.entries.forEach { lang ->
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.06f))
+                        .clickable { onPick(lang) }
+                        .padding(horizontal = 18.dp, vertical = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        lang.label,
+                        color = CreamSoft,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (lang == Lang.AR) {
+                        Icon(
+                            Icons.Rounded.CheckCircle,
+                            contentDescription = null,
+                            tint = GoldBright,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Renders the language screen for the snapshot tests. */
+@Composable
+internal fun SnapshotLanguage() {
+    MaterialTheme { LanguageScreen {} }
+}

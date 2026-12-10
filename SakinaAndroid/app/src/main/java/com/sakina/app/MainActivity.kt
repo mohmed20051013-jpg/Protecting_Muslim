@@ -152,6 +152,11 @@ private fun screenFrom(intent: Intent?): Screen = when (intent?.getStringExtra("
 }
 
 class MainActivity : ComponentActivity() {
+    /** The whole activity comes up in the language the reader chose, direction included. */
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase.inLang())
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT >= 33) {
@@ -287,6 +292,20 @@ private fun SakinaApp(activity: MainActivity) {
                     containerColor = MaterialTheme.colorScheme.surface,
                     shape = RoundedCornerShape(24.dp)
                 )
+            }
+            var lang by remember { mutableStateOf(LangStore.chosen(activity)) }
+            if (lang == null) {
+                CompositionLocalProvider(
+                    LocalBrand provides brandFor(chosen, true),
+                    LocalDark provides true
+                ) {
+                    LanguageScreen { picked ->
+                        LangStore.set(activity, picked)
+                        lang = picked
+                        activity.recreate()
+                    }
+                }
+                return@MaterialTheme
             }
             var onboarded by remember {
                 val saved = activity.getSharedPreferences("sakina", Context.MODE_PRIVATE).getBoolean("onboarded", false)
