@@ -37,6 +37,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -46,6 +52,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -699,12 +707,28 @@ internal fun CalibrationTab(onOpen: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Image(
-                painter = painterResource(R.drawable.guide_compass),
-                contentDescription = null,
-                modifier = Modifier.size(46.dp).clip(CircleShape),
-                contentScale = ContentScale.Crop
+            // The movement itself, in motion: a gold ٨ traced round a phone. A
+            // still cannot show a movement as clearly as the movement does.
+            val loop = rememberInfiniteTransition(label = "calibration")
+            val trace by loop.animateFloat(
+                initialValue = 0f,
+                targetValue = 1f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(2600, easing = LinearEasing),
+                    repeatMode = RepeatMode.Restart
+                ),
+                label = "trace"
             )
+            Box(
+                Modifier.size(48.dp).clip(CircleShape).background(Accent.prayerDeep),
+                contentAlignment = Alignment.Center
+            ) {
+                CalibrationTrace(
+                    progress = trace,
+                    phoneOutline = true,
+                    modifier = Modifier.fillMaxSize().padding(5.dp)
+                )
+            }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     "البوصلة محتاجة حركة رقم ٨",
@@ -733,7 +757,9 @@ internal fun CalibrationGuide(onClose: () -> Unit) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.58f))
+            // The app's own deep green rather than a grey system scrim, so the
+            // guide reads as part of the app.
+            .background(Accent.prayerDeep.copy(alpha = 0.62f))
             .clickable(enabled = false) {},
         contentAlignment = Alignment.Center
     ) {
@@ -742,24 +768,37 @@ internal fun CalibrationGuide(onClose: () -> Unit) {
             shape = RoundedCornerShape(28.dp),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
         ) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+            Column(
+                Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(11.dp)
+            ) {
                 Text(
                     "تنشيط بوصلة الهاتف",
                     fontSize = 17.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
                 )
-                Image(
-                    painter = painterResource(R.drawable.guide_compass),
-                    contentDescription = "حرّك الهاتف على شكل رقم ٨",
-                    modifier = Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(18.dp)),
-                    contentScale = ContentScale.Crop
-                )
+                // The picture is the instruction: the phone in the hand sits at the
+                // crossing of a real figure eight, and the gold trace shows the way
+                // round. The words only back it up.
+                Box(
+                    Modifier.fillMaxWidth().height(210.dp).clip(RoundedCornerShape(20.dp))
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.guide_compass),
+                        contentDescription = "حرّك الهاتف على شكل رقم ٨",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                    CalibrationTrace(
+                        progress = 1f,
+                        phoneOutline = false,
+                        modifier = Modifier.fillMaxSize().padding(6.dp)
+                    )
+                }
                 listOf(
-                    "امسك الهاتف أفقي، ولفّه في الهوا على شكل رقم ٨ مرتين أو تلاتة. الحركة دي بتظبط البوصلة من جوه.",
-                    "لو الاتجاه لسه غلط، اتأكد إن إذن الموقع مفعّل لسكينة من إعدادات الأندرويد، لأن سكينة بتاخد مكانك منه.",
-                    "ابعد عن الحديد والكابلات والموبايلات التانية، البوصلة بتتأثر بأي مغناطيس قريب.",
-                    "بعد الحركة استنى ثانية، وشوف شريط الدقة تحت الدائرة: «عالية» معناها إن القراءة اتظبطت."
+                    "لفّ الهاتف في إيدك على شكل ٨ مرتين أو تلاتة.",
+                    "لو الاتجاه لسه غلط، اتأكد إن إذن الموقع مفعّل لسكينة."
                 ).forEachIndexed { i, line ->
                     Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         Text(
@@ -777,16 +816,88 @@ internal fun CalibrationGuide(onClose: () -> Unit) {
                     }
                 }
                 // One clear action, oval, as he asked: it closes the guide.
+                // Gold in both themes, as he asked for the controls, with dark ink
+                // on it because gold is a light surface.
                 Surface(
-                    color = Accent.qibla,
+                    color = PlateGold,
                     shape = RoundedCornerShape(50),
-                    modifier = Modifier.fillMaxWidth().height(48.dp).clickable { onClose() }
+                    modifier = Modifier.fillMaxWidth().height(50.dp).clickable { onClose() }
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Text("موافق", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color(0xFFF7F1E1))
+                        Text(
+                            "موافق",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF20180A)
+                        )
                     }
                 }
             }
         }
+    }
+}
+
+/**
+ * The figure eight itself: two loops that cross in the middle, drawn in code so
+ * the geometry is exact, with an arrowhead showing the way round and the trace
+ * following a progress so it can be animated. The phone sits at the crossing.
+ */
+@Composable
+internal fun CalibrationTrace(progress: Float, modifier: Modifier = Modifier, phoneOutline: Boolean = false) {
+    val gold = Color(0xFFE8C27A)
+    Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        if (phoneOutline) {
+            // A phone at the crossing point, so the loops are round the device.
+            val pw = w * 0.26f
+            val ph = h * 0.50f
+            drawRoundRect(
+                color = gold.copy(alpha = 0.85f),
+                topLeft = Offset(w / 2f - pw / 2f, h / 2f - ph / 2f),
+                size = Size(pw, ph),
+                cornerRadius = CornerRadius(pw * 0.20f, pw * 0.20f),
+                style = Stroke(width = w * 0.045f)
+            )
+        }
+        // A lemniscate: the crossing is real, not two circles touching.
+        val steps = 260
+        val cx = w / 2f
+        val cy = h / 2f
+        val a = w * 0.42f
+        val b = h * 0.38f
+        val points = (0..steps).map { i ->
+            val t = i * 2.0 * Math.PI / steps
+            val d = 1.0 + sin(t) * sin(t)
+            Offset(
+                (cx + (a * cos(t) / d)).toFloat(),
+                (cy + (b * sin(t) * cos(t) / d)).toFloat()
+            )
+        }
+        val head = ((progress.coerceIn(0f, 1f)) * steps).toInt().coerceIn(1, steps)
+        val path = Path().apply {
+            moveTo(points[0].x, points[0].y)
+            for (i in 1..head) lineTo(points[i].x, points[i].y)
+        }
+        drawPath(path, gold.copy(alpha = 0.25f), style = Stroke(width = w * 0.075f, cap = StrokeCap.Round))
+        drawPath(path, gold, style = Stroke(width = w * 0.030f, cap = StrokeCap.Round))
+        // Arrowhead along the direction of travel at the head of the trace.
+        val tip = points[head]
+        val behind = points[(head - 3).coerceAtLeast(0)]
+        val dx = tip.x - behind.x
+        val dy = tip.y - behind.y
+        val len = kotlin.math.hypot(dx, dy).coerceAtLeast(0.001f)
+        val ux = dx / len
+        val uy = dy / len
+        val wing = w * 0.055f
+        val left = Offset(tip.x - ux * wing - uy * wing * 0.8f, tip.y - uy * wing + ux * wing * 0.8f)
+        val right = Offset(tip.x - ux * wing + uy * wing * 0.8f, tip.y - uy * wing - ux * wing * 0.8f)
+        val arrow = Path().apply {
+            moveTo(tip.x, tip.y)
+            lineTo(left.x, left.y)
+            lineTo(right.x, right.y)
+            close()
+        }
+        drawPath(arrow, gold)
     }
 }

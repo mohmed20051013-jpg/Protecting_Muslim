@@ -869,7 +869,7 @@ private fun PrayerStrip(times: PrayerCalculator.Times, nowMinute: Int, onOpen: (
  * bright gold is deeper in the light theme, where it measured 3.5:1 on those
  * plates, so this one is fixed and bright in both.
  */
-private val PlateGold = Color(0xFFF0D79B)
+internal val PlateGold = Color(0xFFF0D79B)
 
 /** The prayer tab opens on the one prayer that matters now: its name and its ring. */
 /** The landscape picture that belongs to each prayer, cut from its own scene. */
@@ -1359,12 +1359,19 @@ private fun AdhkarScreen() {
     // Morning and evening are two separate sections that are never merged into
     // one list, and the app opens on the one that belongs to this hour.
     val shared = Adhkar.categories.first { it.title.contains("الصباح") }
-    val sections = listOf("أذكار الصباح" to shared, "أذكار المساء" to shared)
+    // Morning and evening are not the same list any more. The source prints the
+    // morning wording as the text and the evening wording in brackets, so the
+    // evening section carries that wording; what has no time in it is said at
+    // both times and stays as it is.
+    val eveningItems = shared.items.mapIndexed { index, dhikr ->
+        AdhkarEvening.byIndex[index]?.let { dhikr.copy(text = it) } ?: dhikr
+    }
+    val sections = listOf("أذكار الصباح" to shared.items, "أذكار المساء" to eveningItems)
     val others = Adhkar.categories.filter { !it.title.contains("الصباح") }
     var section by rememberSaveable { mutableIntStateOf(if (hour in 4..14) 0 else 1) }
     var otherIndex by rememberSaveable { mutableIntStateOf(-1) }
     var open by rememberSaveable { mutableIntStateOf(-1) }
-    val list = if (otherIndex >= 0) others[otherIndex].items else sections[section].second.items
+    val list = if (otherIndex >= 0) others[otherIndex].items else sections[section].second
     val title = if (otherIndex >= 0) others[otherIndex].title else sections[section].first
     val accent = Accent.adhkar
     val view = LocalView.current
@@ -1403,7 +1410,7 @@ private fun AdhkarScreen() {
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        plainDigits(pair.second.items.size) + " ذكر",
+                        plainDigits(pair.second.size) + " ذكر",
                         color = accent,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold
@@ -1417,6 +1424,24 @@ private fun AdhkarScreen() {
                     )
                 }
             }
+        }
+
+        // The section he is in stays named at the top of the list, not only in
+        // the tab, so the two never blur into one.
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(
+                title,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                if (otherIndex < 0 && section == 1)
+                    "الصيغة المسائية في الذكر نفسه: «أمسينا» مكان «أصبحنا»، و«الليلة» مكان «اليوم»."
+                else "الصيغة الصباحية كما وردت في المصدر.",
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
 
         // Everything else stays one tap away, never mixed into the two sections.
