@@ -939,17 +939,18 @@ private fun PrayerLandscapeCard(
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop
         )
-        // The picture is on the left, the words on the right, so the scrim runs
-        // from clear on the left to deep on the right in both themes.
+        // The words sit on the right of the card in this RTL layout, so the scrim
+        // is deepest on the right and clears towards the picture on the left.
+        // The screenshot harness is what settled which side that is.
         Box(
             Modifier
                 .fillMaxSize()
                 .background(
                     Brush.horizontalGradient(
                         listOf(
-                            Ink.copy(alpha = 0.15f),
-                            Ink.copy(alpha = 0.62f),
-                            Ink.copy(alpha = 0.93f)
+                            Ink.copy(alpha = 0.10f),
+                            Ink.copy(alpha = 0.55f),
+                            Ink.copy(alpha = 0.95f)
                         )
                     )
                 )
@@ -2362,6 +2363,57 @@ private fun SettingsScreen(activity: MainActivity) {
             textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(4.dp))
+    }
+}
+
+/**
+ * The screenshot harness's way in: the new pieces composed with fixed sample
+ * data and no Activity, so the JVM renderer can draw them and I can look at the
+ * result before anything reaches a phone.
+ */
+@Composable
+internal fun SnapshotGallery(dark: Boolean) {
+    val brand = brandFor(AppTheme.SAKINA, dark)
+    val colors = schemeFor(AppTheme.SAKINA, dark)
+    CompositionLocalProvider(
+        LocalLayoutDirection provides LayoutDirection.Rtl,
+        LocalBrand provides brand,
+        LocalDark provides dark
+    ) {
+        MaterialTheme(colorScheme = colors) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                PrayerLandscapeCard(
+                    title = "الصلاة الحالية",
+                    name = "العصر",
+                    timeLabel = "٣:٤٢ م",
+                    note = "وقتها الآن",
+                    fraction = 0.42f,
+                    remaining = null,
+                    accent = Accent.prayer
+                )
+                PrayerLandscapeCard(
+                    title = "الصلاة القادمة",
+                    name = "الفجر",
+                    timeLabel = "٥:١٢ ص",
+                    note = "بكرة",
+                    fraction = 0.7f,
+                    remaining = 3 * 3_600_000L + 25 * 60_000L,
+                    accent = GoldBright
+                )
+                DhikrCard(
+                    Adhkar.categories.first().items.first(),
+                    Accent.adhkar,
+                    big = true,
+                    slot = "snapshot"
+                )
+            }
+        }
     }
 }
 
