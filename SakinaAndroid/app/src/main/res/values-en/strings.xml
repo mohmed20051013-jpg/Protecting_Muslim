@@ -131,4 +131,7 @@
     <string name="home_qibla_note2">The Kaaba\'s direction from where you are</string>
     <string name="home_commit_note">Your chain of days with Sakina</string>
     <string name="home_footer">Sakina %1$s · calculated on the device, without internet</string>
+    <string name="admin_desc">Lets Sakina prepare the restricted focus mode on the device when its owner turns on device administration.</string>
+    <string name="lang_title">Choose the app language</string>
+    <string name="lang_subtitle">Screens and explanations follow your language</string>
 </resources>
