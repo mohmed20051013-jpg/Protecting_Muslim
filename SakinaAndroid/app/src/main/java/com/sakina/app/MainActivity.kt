@@ -2031,7 +2031,7 @@ private fun CommitScreen(activity: MainActivity) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                NightTimeButton("تبدأ", nightStart) { picked ->
+                NightTimeButton(stringResource(R.string.settings_night_starts), nightStart) { picked ->
                     if (!Night.valid(picked, nightEnd)) {
                         nightStatus = "مش هينفع: النهاية هي نفس البداية، فالوقت هيبقى فاضي."
                     } else {
@@ -2041,7 +2041,7 @@ private fun CommitScreen(activity: MainActivity) {
                         nightStatus = "المجاهدة الليلية: " + Night.line(nightStart, nightEnd)
                     }
                 }
-                NightTimeButton("تنتهي", nightEnd) { picked ->
+                NightTimeButton(stringResource(R.string.settings_night_ends), nightEnd) { picked ->
                     if (!Night.valid(nightStart, picked)) {
                         nightStatus = "مش هينفع: النهاية هي نفس البداية، فالوقت هيبقى فاضي."
                     } else {
@@ -2312,16 +2312,19 @@ private fun SettingsScreen(activity: MainActivity) {
             status = activity.getString(if (it) R.string.settings_prayer_on else R.string.settings_prayer_off)
         }
         SettingSwitch(
-            "المجاهدة الليلية",
-            "تنبيه هادئ قبلها بـ " + plainDigits(Night.GRACE_MIN) + " دقيقة، ثم الحماية " +
-                Night.line(nightStart, nightEnd),
+            stringResource(R.string.settings_night_vigil),
+            stringResource(
+                R.string.settings_night_note,
+                plainDigits(Night.GRACE_MIN),
+                Night.line(nightStart, nightEnd)
+            ),
             nightEnabled
         ) {
             nightEnabled = it
             prefs.edit().putBoolean("night_enabled", it).apply()
             Scheduler.scheduleAll(activity)
-            status = if (it) "تم تشغيل المجاهدة الليلية، " + Night.line(nightStart, nightEnd)
-            else "تم إيقاف المجاهدة الليلية."
+            status = if (it) activity.getString(R.string.settings_night_on, Night.line(nightStart, nightEnd))
+            else activity.getString(R.string.settings_night_off)
         }
 
         // The two ends are his. A night window normally crosses midnight, so the
@@ -2329,31 +2332,36 @@ private fun SettingsScreen(activity: MainActivity) {
         // tomorrow morning, and equal times are refused out loud instead of
         // quietly producing an empty window.
         Block(Accent.commit) {
-            Text("وقت المجاهدة الليلية", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
             Text(
-                "اختار بدايتها ونهايتها. لو النهاية بعد منتصف الليل، سكينة تعرف ده لوحدها.",
+                stringResource(R.string.settings_night_time),
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Text(
+                stringResource(R.string.settings_night_time_note),
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                NightTimeButton("تبدأ", nightStart) { picked ->
+                NightTimeButton(stringResource(R.string.settings_night_starts), nightStart) { picked ->
                     if (!Night.valid(picked, nightEnd)) {
-                        status = "مش هينفع: النهاية هي نفس البداية، فالوقت هيبقى فاضي. اختار وقت تاني."
+                        status = activity.getString(R.string.settings_night_same)
                     } else {
                         nightStart = picked
                         Night.write(activity, nightStart, nightEnd)
                         Scheduler.scheduleAll(activity)
-                        status = "المجاهدة الليلية: " + Night.line(nightStart, nightEnd)
+                        status = activity.getString(R.string.settings_night_set, Night.line(nightStart, nightEnd))
                     }
                 }
-                NightTimeButton("تنتهي", nightEnd) { picked ->
+                NightTimeButton(stringResource(R.string.settings_night_ends), nightEnd) { picked ->
                     if (!Night.valid(nightStart, picked)) {
-                        status = "مش هينفع: النهاية هي نفس البداية، فالوقت هيبقى فاضي. اختار وقت تاني."
+                        status = activity.getString(R.string.settings_night_same)
                     } else {
                         nightEnd = picked
                         Night.write(activity, nightStart, nightEnd)
                         Scheduler.scheduleAll(activity)
-                        status = "المجاهدة الليلية: " + Night.line(nightStart, nightEnd)
+                        status = activity.getString(R.string.settings_night_set, Night.line(nightStart, nightEnd))
                     }
                 }
             }
@@ -2366,46 +2374,57 @@ private fun SettingsScreen(activity: MainActivity) {
         }
 
         Block(Accent.settings) {
-            Text("تذكير قبل الأذان", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
             Text(
-                if (remind == 0) "لا يوجد تذكير إضافي الآن."
-                else "تنبيه هادئ قبل الأذان بـ $remind دقيقة، لا يأخذ الشاشة.",
+                stringResource(R.string.settings_remind),
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Text(
+                if (remind == 0) stringResource(R.string.settings_remind_none)
+                else stringResource(R.string.settings_remind_note, plainDigits(remind)),
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(0, 10, 15, 20).forEach { minutes ->
                     CategoryChip(
-                        if (minutes == 0) "بدون" else "$minutes د",
+                        if (minutes == 0) stringResource(R.string.settings_remind_chip_none)
+                        else stringResource(R.string.settings_remind_chip_min, plainDigits(minutes)),
                         remind == minutes,
                         Modifier.weight(1f)
                     ) {
                         remind = minutes
                         prefs.edit().putInt("remind_before", minutes).apply()
                         Scheduler.scheduleAll(activity)
-                        status = if (minutes == 0) "أُوقف التذكير قبل الأذان."
-                        else "تذكير قبل الأذان بـ $minutes دقيقة."
+                        status = if (minutes == 0) activity.getString(R.string.settings_remind_off)
+                        else activity.getString(R.string.settings_remind_on, plainDigits(minutes))
                     }
                 }
             }
         }
 
         Block(Accent.settings) {
-            Text("تخصيص وقت الصلاة", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-            NumberSetting("قبل الأذان بدقائق", before) { before = it }
-            NumberSetting("من الأذان إلى الإقامة", iqama) { iqama = it }
-            NumberSetting("مدة الصلاة بالدقائق", duration) { duration = it }
-            NumberSetting("بعد الصلاة بالدقائق", after) { after = it }
+            Text(
+                stringResource(R.string.settings_durations),
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            NumberSetting(stringResource(R.string.settings_duration_before), before) { before = it }
+            NumberSetting(stringResource(R.string.settings_duration_iqama), iqama) { iqama = it }
+            NumberSetting(stringResource(R.string.settings_duration_prayer), duration) { duration = it }
+            NumberSetting(stringResource(R.string.settings_duration_after), after) { after = it }
             Button(
                 onClick = {
                     val values = listOf(before, iqama, duration, after).map { it.toIntOrNull() }
                     if (values.any { it == null || it !in 0..180 }) {
-                        status = "أدخل أرقاماً من 0 إلى 180 دقيقة."
+                        status = activity.getString(R.string.settings_durations_bad)
                     } else if (values.sumOf { it!! } < 1) {
                         // All four at zero would make a window that opens and shuts
                         // in the same minute, so the lock would never appear and
                         // nothing would say why.
-                        status = "مش هينفع: كل المدد صفر، فوقت الحماية هيبقى صفر دقيقة ومش هتقفل حاجة."
+                        status = activity.getString(R.string.settings_durations_zero)
                     } else {
                         prefs.edit()
                             .putInt("before_adhan", values[0]!!)
@@ -2414,11 +2433,11 @@ private fun SettingsScreen(activity: MainActivity) {
                             .putInt("after_prayer", values[3]!!)
                             .apply()
                         Scheduler.scheduleAll(activity)
-                        status = "حُفظت المدد وأُعيدت جدولة المواعيد."
+                        status = activity.getString(R.string.settings_durations_saved)
                     }
                 },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("حفظ مدد الصلاة") }
+            ) { Text(stringResource(R.string.settings_durations_save)) }
         }
 
         Block(Accent.settings) {
