@@ -2204,7 +2204,12 @@ private fun SettingsScreen(activity: MainActivity) {
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        SectionHero(Icons.Rounded.Settings, "الإعدادات", "الحماية، المفتاح، وصلاحيات النظام", Accent.settings)
+        SectionHero(
+            Icons.Rounded.Settings,
+            stringResource(R.string.settings_hero_title),
+            stringResource(R.string.settings_hero_sub),
+            Accent.settings
+        )
 
         // His answer to whatever he just tapped, at the top of the screen where
         // he can see it. It used to sit at the very bottom of a long scroll, so
@@ -2239,7 +2244,7 @@ private fun SettingsScreen(activity: MainActivity) {
             modifier = Modifier.fillMaxWidth().clickable { showReady = true }
         ) {
             Text(
-                "فحص جاهزية الهاتف",
+                stringResource(R.string.settings_readiness),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onPrimary,
@@ -2249,9 +2254,14 @@ private fun SettingsScreen(activity: MainActivity) {
         }
 
         Block(Accent.settings) {
-            Text("المظهر", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
             Text(
-                "أربعة أشكال، كل منها بلون نهاري ولون ليلي.",
+                stringResource(R.string.settings_appearance),
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Text(
+                stringResource(R.string.settings_appearance_note),
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -2260,19 +2270,19 @@ private fun SettingsScreen(activity: MainActivity) {
                     CategoryChip(option.label, themeIndex.intValue == option.ordinal, Modifier.weight(1f)) {
                         themeIndex.intValue = option.ordinal
                         ThemeStore.write(activity, option.ordinal)
-                        status = "المظهر: " + option.label + "."
+                        status = activity.getString(R.string.settings_appearance_set, option.label)
                     }
                 }
             }
             Text(
-                "النهار والليل",
+                stringResource(R.string.settings_daynight),
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(top = 6.dp)
             )
             Text(
-                "تلقائي يتبع إعداد الهاتف. اختيارك هنا يغلب الهاتف من بعده، وتلقائي يرجّعله التحكم.",
+                stringResource(R.string.settings_daynight_note),
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -2281,23 +2291,25 @@ private fun SettingsScreen(activity: MainActivity) {
                     CategoryChip(option.label, themeMode.value == option, Modifier.weight(1f)) {
                         themeMode.value = option
                         ThemeStore.writeMode(activity, option.ordinal)
-                        status = "الوضع: " + option.label + "."
+                        status = activity.getString(R.string.settings_mode_set, option.label)
                     }
                 }
             }
         }
 
         SettingSwitch(
-            "الحماية وقت الصلاة",
-            "تبدأ قبل الأذان بـ" + plainDigits(prefs.getInt("before_adhan", ScheduleRules.DEFAULT_BEFORE_ADHAN_MIN)) +
-                " دقيقة وتنتهي بعده بـ" + plainDigits(prefs.getInt("after_prayer", ScheduleRules.DEFAULT_AFTER_PRAYER_MIN)) +
-                " دقيقة حسب إعداداتك تحت",
+            stringResource(R.string.settings_prayer_protection),
+            stringResource(
+                R.string.settings_prayer_protection_note,
+                plainDigits(prefs.getInt("before_adhan", ScheduleRules.DEFAULT_BEFORE_ADHAN_MIN)),
+                plainDigits(prefs.getInt("after_prayer", ScheduleRules.DEFAULT_AFTER_PRAYER_MIN))
+            ),
             prayerEnabled
         ) {
             prayerEnabled = it
             prefs.edit().putBoolean("prayer_enabled", it).apply()
             Scheduler.scheduleAll(activity)
-            status = if (it) "تم تشغيل حماية الصلاة." else "تم إيقاف حماية الصلاة."
+            status = activity.getString(if (it) R.string.settings_prayer_on else R.string.settings_prayer_off)
         }
         SettingSwitch(
             "المجاهدة الليلية",

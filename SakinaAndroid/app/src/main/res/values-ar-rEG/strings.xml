@@ -189,4 +189,17 @@
     <string name="dhikr_pronunciation">إزاي تنطقه</string>
     <string name="dhikr_meaning">المعنى</string>
     <string name="dhikr_arabic_text">النص العربي</string>
+    <string name="settings_hero_title">الإعدادات</string>
+    <string name="settings_hero_sub">الحماية، المفتاح، وصلاحيات النظام</string>
+    <string name="settings_readiness">افحص جاهزية الموبايل</string>
+    <string name="settings_appearance">المظهر</string>
+    <string name="settings_appearance_note">أربع أشكال، كل واحد بلون نهاري وبلون ليلي.</string>
+    <string name="settings_appearance_set">المظهر: %1$s.</string>
+    <string name="settings_daynight">النهار والليل</string>
+    <string name="settings_daynight_note">تلقائي بيمشي على إعداد الموبايل. اختيارك هنا بيغلب الموبايل بعد كده، وتلقائي بيرجّعله التحكم.</string>
+    <string name="settings_mode_set">الوضع: %1$s.</string>
+    <string name="settings_prayer_protection">الحماية وقت الصلاة</string>
+    <string name="settings_prayer_protection_note">بتبدأ قبل الأذان بـ%1$s دقيقة وبتنتهي بعده بـ%2$s دقيقة، حسب إعداداتك تحت</string>
+    <string name="settings_prayer_on">حماية الصلاة اشتغلت.</string>
+    <string name="settings_prayer_off">حماية الصلاة اتوقفت.</string>
 </resources>

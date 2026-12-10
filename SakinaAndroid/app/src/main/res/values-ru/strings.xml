@@ -187,4 +187,17 @@
     <string name="dhikr_pronunciation">Как произносится</string>
     <string name="dhikr_meaning">Значение</string>
     <string name="dhikr_arabic_text">Арабский текст</string>
+    <string name="settings_hero_title">Настройки</string>
+    <string name="settings_hero_sub">Защита, ключ и системные разрешения</string>
+    <string name="settings_readiness">Проверить готовность телефона</string>
+    <string name="settings_appearance">Оформление</string>
+    <string name="settings_appearance_note">Четыре облика, у каждого дневной и ночной цвет.</string>
+    <string name="settings_appearance_set">Оформление: %1$s.</string>
+    <string name="settings_daynight">День и ночь</string>
+    <string name="settings_daynight_note">Автоматически следует настройке телефона. Ваш выбор здесь главнее настройки телефона, а автоматический режим возвращает управление ему.</string>
+    <string name="settings_mode_set">Режим: %1$s.</string>
+    <string name="settings_prayer_protection">Защита во время намаза</string>
+    <string name="settings_prayer_protection_note">Начинается за %1$s мин до азана и заканчивается через %2$s мин после него, по вашим настройкам ниже</string>
+    <string name="settings_prayer_on">Защита намаза включена.</string>
+    <string name="settings_prayer_off">Защита намаза выключена.</string>
 </resources>

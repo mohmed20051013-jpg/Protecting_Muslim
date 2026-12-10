@@ -187,4 +187,17 @@
     <string name="dhikr_pronunciation">How it is said</string>
     <string name="dhikr_meaning">Meaning</string>
     <string name="dhikr_arabic_text">Arabic text</string>
+    <string name="settings_hero_title">Settings</string>
+    <string name="settings_hero_sub">Protection, the key and system permissions</string>
+    <string name="settings_readiness">Check the phone\'s readiness</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_appearance_note">Four looks, each with a daylight colour and a night colour.</string>
+    <string name="settings_appearance_set">Appearance: %1$s.</string>
+    <string name="settings_daynight">Daylight and night</string>
+    <string name="settings_daynight_note">Automatic follows the phone. Your choice here overrides the phone from then on, and automatic hands control back to it.</string>
+    <string name="settings_mode_set">Mode: %1$s.</string>
+    <string name="settings_prayer_protection">Protection at prayer time</string>
+    <string name="settings_prayer_protection_note">It starts %1$s minutes before the adhan and ends %2$s minutes after it, by your settings below</string>
+    <string name="settings_prayer_on">Prayer protection is on.</string>
+    <string name="settings_prayer_off">Prayer protection is off.</string>
 </resources>
