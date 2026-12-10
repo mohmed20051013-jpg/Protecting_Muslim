@@ -1,0 +1,15 @@
+<resources>
+    <!-- Android 12+ paints its own launch screen from the app icon. Same navy plate
+         and the same emblem as the launcher icon, so nothing flashes green first. -->
+    <style name="Theme.Sakina" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#47765B</item>
+        <item name="android:navigationBarColor">#173D32</item>
+        <item name="android:statusBarColor">#173D32</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowBackground">#0F2A22</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:windowSplashScreenBackground">#1C2F4F</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+    </style>
+</resources>

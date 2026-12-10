@@ -1,0 +1,8 @@
+.gradle/
+build/
+local.properties
+SakinaAndroid/.gradle/
+SakinaAndroid/build/
+SakinaAndroid/app/build/
+*.iml
+.idea/
