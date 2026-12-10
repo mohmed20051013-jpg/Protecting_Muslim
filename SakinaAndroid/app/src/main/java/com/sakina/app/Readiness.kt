@@ -63,6 +63,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -255,31 +256,23 @@ internal data class AltName(val vendor: String, val name: String, val where: Str
  * the phone corrects them in one edit and one re-render.
  */
 internal data class Guide(
-    val diagram: Int,
-    val steps: List<String>,
-    val vendorHint: String?,
+    val kind: String,
+    val steps: List<Int>,
+    val vendorHint: Int?,
     val alternatives: List<AltName>
 )
 
 internal object Guides {
     private val all: Map<String, Guide> = mapOf(
         "key" to Guide(
-            R.drawable.guide_key,
-            listOf(
-                "اضغط «افتح الإعداد» تحت؛ هتفتح صفحة الإعدادات جوه سكينة.",
-                "تحت «المفتاح السري» اكتب 4 أرقام على الأقل تحبها.",
-                "دوس «حفظ المفتاح»، وارجع هنا."
-            ),
+            "key",
+            listOf(R.string.guide_key_s1, R.string.guide_key_s2, R.string.guide_key_s3),
             null,
             emptyList()
         ),
         "notifications" to Guide(
-            R.drawable.guide_notifications,
-            listOf(
-                "هتفتح شاشة إشعارات سكينة.",
-                "شغّل مفتاح «الإشعارات» من فوق.",
-                "لو سألك «السماح بالإشعارات؟»، دوس «سماح»."
-            ),
+            "notifications",
+            listOf(R.string.guide_notif_s1, R.string.guide_notif_s2, R.string.guide_notif_s3),
             null,
             listOf(
                 AltName("أندرويد الأصلي", "الإشعارات", "الإعدادات ثم التطبيقات ثم سكينة ثم الإشعارات"),
@@ -290,13 +283,9 @@ internal object Guides {
             )
         ),
         "exact" to Guide(
-            R.drawable.guide_exact,
-            listOf(
-                "هتفتح شاشة «التنبيهات والتذكيرات».",
-                "شغّل «السماح بالتنبيهات الدقيقة»، أو دوس «السماح».",
-                "ارجع هنا، والكارت هيقول «تم»."
-            ),
-            "على شاومي الاسم غالباً «التنبيهات والتذكيرات» جوه صفحة التطبيق نفسها.",
+            "exact",
+            listOf(R.string.guide_exact_s1, R.string.guide_exact_s2, R.string.guide_exact_s3),
+            R.string.guide_exact_hint,
             listOf(
                 AltName("أندرويد الأصلي", "التنبيهات والتذكيرات", "الإعدادات ثم التطبيقات ثم سكينة ثم التنبيهات والتذكيرات"),
                 AltName("شاومي (MIUI وHyperOS)", "التنبيهات والتذكيرات أو المنبهات والتذكيرات", "إدارة التطبيقات ثم سكينة ثم التنبيهات والتذكيرات"),
@@ -306,16 +295,9 @@ internal object Guides {
             )
         ),
         "fullscreen" to Guide(
-            // The same settings screen carries both switches, so both cards show
-            // the one picture: the ring is on الإشعارات, the dashed mark is on
-            // الإشعارات المنبثقة.
-            R.drawable.guide_notifications,
-            listOf(
-                "هتفتح صفحة سكينة في إعدادات الموبايل.",
-                "دوس على «إشعارات ملء الشاشة» (في بعض الهواتف تحت «التطبيقات الخاصة»).",
-                "شغّل المفتاح، وارجع هنا."
-            ),
-            "لو مش لاقيها بالاسم ده على شاومي، دوّر جوه «إشعارات» التطبيق على «الإشعارات المنبثقة».",
+            "fullscreen",
+            listOf(R.string.guide_full_s1, R.string.guide_full_s2, R.string.guide_full_s3),
+            R.string.guide_full_hint,
             listOf(
                 AltName("أندرويد 14 وما بعده", "إشعارات ملء الشاشة", "الإعدادات ثم التطبيقات ثم التطبيقات الخاصة ثم إشعارات ملء الشاشة"),
                 AltName("شاومي (MIUI وHyperOS)", "الإشعارات المنبثقة", "إدارة التطبيقات ثم سكينة ثم الإشعارات"),
@@ -325,13 +307,9 @@ internal object Guides {
             )
         ),
         "battery" to Guide(
-            R.drawable.guide_battery,
-            listOf(
-                "هتفتح شاشة البطارية.",
-                "اختار «بدون قيود» (اسمها في سامسونج «غير مقيد»).",
-                "لو ظهرت نافذة تأكيد، دوس «سماح»."
-            ),
-            "على شاومي: «موفر البطارية» ثم «بدون قيود»، وفعّل «التشغيل التلقائي» لو موجودة.",
+            "battery",
+            listOf(R.string.guide_battery_s1, R.string.guide_battery_s2, R.string.guide_battery_s3),
+            R.string.guide_battery_hint,
             listOf(
                 AltName("أندرويد الأصلي", "بدون قيود", "الإعدادات ثم التطبيقات ثم سكينة ثم البطارية"),
                 AltName("شاومي (MIUI وHyperOS)", "بدون قيود", "إدارة التطبيقات ثم سكينة ثم موفر البطارية (أو «البطارية» في HyperOS)"),
@@ -341,13 +319,9 @@ internal object Guides {
             )
         ),
         "pinning" to Guide(
-            R.drawable.guide_pinning,
-            listOf(
-                "هتفتح إعدادات الموبايل. دوّر على «قفل المهام».",
-                "شغّله. الأندرويد الأصلي اسمه «تثبيت الشاشة».",
-                "أول قفل هيظهرلك سؤال «تثبيت التطبيق؟»، دوس «تثبيت»."
-            ),
-            "على شاومي الاسم «قفل المهام»، وغالباً تحت «كلمات المرور والأمان».",
+            "pinning",
+            listOf(R.string.guide_pin_s1, R.string.guide_pin_s2, R.string.guide_pin_s3),
+            R.string.guide_pin_hint,
             listOf(
                 AltName("أندرويد الأصلي", "تثبيت الشاشة", "الإعدادات ثم الأمان ثم تثبيت الشاشة"),
                 AltName("شاومي (MIUI وHyperOS)", "قفل المهام", "الإعدادات ثم كلمات المرور والأمان ثم قفل المهام"),
@@ -409,11 +383,11 @@ internal fun ReadinessCard(
                             ) {
                                 Text(
                                     when {
-                                        item.rejected -> "مرفوض"
-                                        item.unverifiable -> "أول قفل"
-                                        item.byWord -> "بكلمتك"
-                                        item.done -> "تم"
-                                        else -> "مطلوب"
+                                        item.rejected -> stringResource(R.string.ready_badge_rejected)
+                                        item.unverifiable -> stringResource(R.string.ready_badge_first_lock)
+                                        item.byWord -> stringResource(R.string.ready_badge_by_word)
+                                        item.done -> stringResource(R.string.ready_badge_done)
+                                        else -> stringResource(R.string.ready_badge_required)
                                     },
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
@@ -434,8 +408,8 @@ internal fun ReadinessCard(
                         if (tried && !item.done && !item.unverifiable) {
                             Text(
                                 if (guide != null && guide.alternatives.isNotEmpty())
-                                    "لسه مقفول. لو الشاشة اللي فتحت عندك مختلفة عن الصورة، دوس «مش لاقيها؟» تحت."
-                                else "لسه مش محفوظ. كمّل الخطوات اللي تحت وارجع.",
+                                    stringResource(R.string.ready_note_locked_alt)
+                                else stringResource(R.string.ready_note_locked),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = accent
@@ -443,8 +417,8 @@ internal fun ReadinessCard(
                         }
 
                         if (guide != null) {
-                            // The pictures are phone screenshots, so they are shown
-                            // as a phone: portrait, centred, nothing stretched.
+                            // The picture is drawn, not shipped: a mock phone screen whose
+                            // every word comes from the resources, so it follows the language.
                             Box(
                                 Modifier
                                     .fillMaxWidth()
@@ -453,14 +427,11 @@ internal fun ReadinessCard(
                                     .padding(vertical = 12.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Image(
-                                    painter = painterResource(guide.diagram),
-                                    contentDescription = "صورة توضّح المكان اللي تدوس عليه",
-                                    contentScale = ContentScale.Fit,
+                                MockPhone(
+                                    kind = guide.kind,
                                     modifier = Modifier
                                         .height(360.dp)
                                         .aspectRatio(9f / 16f)
-                                        .clip(RoundedCornerShape(16.dp))
                                 )
                             }
 
@@ -471,7 +442,7 @@ internal fun ReadinessCard(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    if (open) "إخفاء الخطوات" else "إزاي؟",
+                                    if (open) stringResource(R.string.ready_hide_steps) else stringResource(R.string.ready_how),
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = accent
@@ -485,7 +456,7 @@ internal fun ReadinessCard(
                                 )
                                 Spacer(Modifier.weight(1f))
                                 Text(
-                                    "${guide.steps.size} خطوات",
+                                    stringResource(R.string.ready_steps_count, guide.steps.size),
                                     fontSize = 11.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -515,7 +486,7 @@ internal fun ReadinessCard(
                                             }
                                             Spacer(Modifier.width(8.dp))
                                             Text(
-                                                step,
+                                                stringResource(step),
                                                 fontSize = 12.sp,
                                                 color = MaterialTheme.colorScheme.onSurface,
                                                 modifier = Modifier.weight(1f)
@@ -529,7 +500,7 @@ internal fun ReadinessCard(
                                             modifier = Modifier.fillMaxWidth()
                                         ) {
                                             Text(
-                                                guide.vendorHint,
+                                                stringResource(guide.vendorHint),
                                                 fontSize = 12.sp,
                                                 color = MaterialTheme.colorScheme.onSurface,
                                                 modifier = Modifier.padding(12.dp)
@@ -597,7 +568,7 @@ internal fun ReadinessCard(
                             // can change it back. The badge above steps out when the
                             // card is done, so the card carries one done state, not two.
                             Text(
-                                if (item.done) "تم" else "افتح الإعداد",
+                                if (item.done) stringResource(R.string.ready_badge_done) else "افتح الإعداد",
                                 fontSize = 13.sp,
                                 fontWeight = if (item.done) FontWeight.SemiBold else FontWeight.Bold,
                                 color = if (item.done) MaterialTheme.colorScheme.onSurfaceVariant
@@ -705,7 +676,7 @@ internal fun ReadinessScreen(activity: Activity, onClose: () -> Unit) {
                 )
             }
             Text(
-                "المكالمات والطوارئ تبقى متاحة دائماً، والوقت ينتهي وحده، ويمكنك الخروج بالمفتاح السري.",
+                stringResource(R.string.ready_footer),
                 fontSize = 11.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -745,9 +716,9 @@ private fun AltNamesScreen(title: String, accent: Color, alternatives: List<AltN
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        ScreenTitle("مش لاقيها؟", title)
+        ScreenTitle(stringResource(R.string.ready_alt_title), title)
         Text(
-            "الأسماء بتختلف من هاتف لهاتف. الاسم اللي في الكارت هو اللي على أغلب الأجهزة، ولو مش موجود عندك دوّر على الأسماء اللي تحت.",
+            stringResource(R.string.ready_alt_body),
             fontSize = 12.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -766,7 +737,7 @@ private fun AltNamesScreen(title: String, accent: Color, alternatives: List<AltN
             modifier = Modifier.fillMaxWidth().clickable { onBack() }
         ) {
             Text(
-                "رجوع",
+                stringResource(R.string.ready_back),
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onPrimary,

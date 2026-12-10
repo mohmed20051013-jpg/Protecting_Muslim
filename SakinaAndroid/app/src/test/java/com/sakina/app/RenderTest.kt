@@ -116,4 +116,9 @@ class RenderTest {
     fun languagePicker() {
         paparazzi.snapshot(name = "language-picker") { SnapshotLanguage() }
     }
+
+    @Test
+    fun mockPhones() {
+        paparazzi.snapshot(name = "mock-phones") { SnapshotMockPhones() }
+    }
 }
