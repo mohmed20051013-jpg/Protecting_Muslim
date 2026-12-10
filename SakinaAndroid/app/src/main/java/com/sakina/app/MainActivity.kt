@@ -96,7 +96,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -573,20 +575,14 @@ private fun HomeScreen(
                     }
                 }
                 Spacer(Modifier.width(8.dp))
-                HeroRing(progress, gold, diameter = 126.dp, stroke = 11f) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            if (next == null) "—" else shortSpan(if (running) next.endAt - now else next.startAt - now),
-                            color = MaterialTheme.colorScheme.onSurface,
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            if (running) "متبقي" else "قادم",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 10.sp
-                        )
-                    }
+                if (next == null) {
+                    Text("—", color = MaterialTheme.colorScheme.onSurface, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                } else {
+                    WaitingClock(
+                        remaining = if (running) next.endAt - now else next.startAt - now,
+                        fraction = progress,
+                        accent = gold
+                    )
                 }
             }
         }
@@ -596,7 +592,8 @@ private fun HomeScreen(
             item {
                 RailCard(
                     Icons.Rounded.AutoStories, "القرآن الكريم", "المصحف كاملاً",
-                    "مع التفسير الميسر", Accent.adhkar, onQuran
+                    "مع التفسير الميسر", Accent.adhkar, onQuran,
+                    image = R.drawable.card_quran
                 )
             }
             item {
@@ -609,7 +606,8 @@ private fun HomeScreen(
             item {
                 RailCard(
                     Icons.Rounded.MenuBook, "دعاء اليوم", dua.title,
-                    "حصن المسلم", Accent.dua, onDuas
+                    "حصن المسلم", Accent.dua, onDuas,
+                    image = R.drawable.card_dua
                 )
             }
             item {
@@ -634,7 +632,8 @@ private fun HomeScreen(
             )
             CategoryTile(
                 Icons.Rounded.MenuBook, "الأذكار", "صباح ومساء ونوم",
-                Accent.adhkar, onAdhkar, Modifier.weight(1f)
+                Accent.adhkar, onAdhkar, Modifier.weight(1f),
+                image = R.drawable.card_adhkar
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -644,7 +643,8 @@ private fun HomeScreen(
             )
             CategoryTile(
                 Icons.Rounded.MenuBook, "الأدعية", "من حصن المسلم",
-                Accent.dua, onDuas, Modifier.weight(1f)
+                Accent.dua, onDuas, Modifier.weight(1f),
+                image = R.drawable.card_dua
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -916,9 +916,11 @@ private fun ThinBar(fraction: Float) {
 @Composable
 private fun PrayerStrip(times: PrayerCalculator.Times, nowMinute: Int, onOpen: () -> Unit) {
     val entries = dayPrayers(times).filter { !it.sunrise }
-    // After Isha nothing is left today. Highlighting Fajr there made the card
-    // look as if the morning had already come.
-    val nextIndex = entries.indexOfFirst { it.minute > nowMinute }
+    // After Isha the next prayer is Fajr, but at tomorrow's Fajr time. The card
+    // says so instead of claiming the day has no times left.
+    val found = entries.indexOfFirst { it.minute > nowMinute }
+    val nextIndex = if (found < 0) 0 else found
+    val nextIsTomorrow = found < 0
     Surface(
         color = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(26.dp),
@@ -927,7 +929,7 @@ private fun PrayerStrip(times: PrayerCalculator.Times, nowMinute: Int, onOpen: (
     ) {
         Column(Modifier.padding(vertical = 16.dp, horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
-                if (nextIndex < 0) "مواقيت اليوم خلصت، والفجر بعد منتصف الليل" else "مواقيت اليوم",
+                "مواقيت اليوم",
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
@@ -962,6 +964,15 @@ private fun PrayerStrip(times: PrayerCalculator.Times, nowMinute: Int, onOpen: (
                             color = if (active) MaterialTheme.colorScheme.primary
                             else MaterialTheme.colorScheme.onSurface
                         )
+                        // Fajr after Isha is tomorrow's Fajr, and says so.
+                        if (active && nextIsTomorrow) {
+                            Text(
+                                "بكرة",
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = GoldBright
+                            )
+                        }
                     }
                 }
             }
@@ -1047,55 +1058,165 @@ private fun HonestyCard() {
 
 /** The prayer tab opens on the one prayer that matters now: its name and its ring. */
 @Composable
-private fun PrayerHero(times: PrayerCalculator.Times, now: Long, place: String) {
+/** The landscape picture that belongs to each prayer, cut from its own scene. */
+private fun sceneLandFor(name: String): Int = when (name) {
+    "الفجر" -> R.drawable.scene_land_fajr
+    "الشروق" -> R.drawable.scene_land_sunrise
+    "الظهر" -> R.drawable.scene_land_dhuhr
+    "العصر" -> R.drawable.scene_land_asr
+    "المغرب" -> R.drawable.scene_land_maghrib
+    else -> R.drawable.scene_land_isha
+}
+
+/**
+ * The waiting clock: the remaining time as the loud thing, in Arabic-Indic
+ * digits over a hairline that closes as the wait runs out. No bare ring, no
+ * mm:ss on a circle.
+ */
+@Composable
+private fun WaitingClock(remaining: Long, fraction: Float, accent: Color) {
+    val left = remaining.coerceAtLeast(0L)
+    val hours = (left / 3_600_000L).toInt()
+    val minutes = ((left % 3_600_000L) / 60_000L).toInt()
+    val seconds = ((left % 60_000L) / 1000L).toInt()
+    val shown = if (hours > 0) arabicDigits(hours) + ":" + arabicDigits(minutes).padStart(2, '٠')
+    else arabicDigits(minutes).padStart(2, '٠') + ":" + arabicDigits(seconds).padStart(2, '٠')
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text("متبقّي", color = accent.copy(alpha = 0.75f), fontSize = 9.sp, letterSpacing = 3.sp)
+        Text(
+            shown,
+            color = accent,
+            fontSize = 27.sp,
+            fontWeight = FontWeight.Light,
+            letterSpacing = 1.sp
+        )
+        Canvas(Modifier.width(74.dp).height(3.dp)) {
+            drawRoundRect(color = accent.copy(alpha = 0.22f), cornerRadius = CornerRadius(2f))
+            drawRoundRect(
+                color = accent,
+                size = Size(size.width * fraction.coerceIn(0f, 1f), size.height),
+                cornerRadius = CornerRadius(2f)
+            )
+        }
+        Text(
+            if (hours > 0) "ساعة ودقيقة" else "دقيقة وثانية",
+            color = accent.copy(alpha = 0.55f),
+            fontSize = 8.sp
+        )
+    }
+}
+
+/** One horizontal prayer card: its own picture behind, its own name in front. */
+@Composable
+private fun PrayerLandscapeCard(
+    title: String,
+    name: String,
+    timeLabel: String,
+    note: String,
+    fraction: Float,
+    remaining: Long?,
+    accent: Color
+) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(172.dp)
+            .clip(RoundedCornerShape(26.dp))
+    ) {
+        Image(
+            painter = painterResource(sceneLandFor(name)),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
+        )
+        // The picture is on the left, the words on the right, so the scrim runs
+        // from clear on the left to deep on the right in both themes.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(
+                            Ink.copy(alpha = 0.15f),
+                            Ink.copy(alpha = 0.62f),
+                            Ink.copy(alpha = 0.93f)
+                        )
+                    )
+                )
+        )
+        Column(
+            Modifier.fillMaxSize().padding(16.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Image(
+                    painter = painterResource(prayerIcon(name)),
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(Modifier.width(7.dp))
+                Text(title, color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            }
+            Row(verticalAlignment = Alignment.Bottom) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(name, color = CreamSoft, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(timeLabel, color = accent, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text("  ·  " + note, color = Mist, fontSize = 11.sp)
+                    }
+                }
+                if (remaining != null) {
+                    WaitingClock(remaining, fraction, accent)
+                }
+            }
+        }
+    }
+}
+
+/** The prayer the clock is inside now, and the one coming after it. */
+@Composable
+private fun PrayerNowCards(times: PrayerCalculator.Times, now: Long) {
     val context = LocalContext.current
     val entries = dayPrayers(times).filter { !it.sunrise }
     val nowMinute = minuteOfDay(now)
     val today = LocalDate.now(PrayerCalculator.zone)
-    val later = entries.firstOrNull { it.minute > nowMinute }
-    val nextEntry = later ?: entries.first()
-    val nextAt = EgyptTime.epoch(
+    val laterIndex = entries.indexOfFirst { it.minute > nowMinute }
+    val nextEntry = if (laterIndex < 0) entries.first() else entries[laterIndex]
+    val nextTomorrow = laterIndex < 0
+    val nextAt = EgyptTime.epoch(context, if (nextTomorrow) today.plusDays(1) else today, nextEntry.minute)
+    val currentEntry = entries.lastOrNull { it.minute <= nowMinute } ?: entries.last()
+    val currentIsYesterday = entries.none { it.minute <= nowMinute }
+    val currentAt = EgyptTime.epoch(
         context,
-        if (later == null) today.plusDays(1) else today,
-        nextEntry.minute
+        if (currentIsYesterday) today.minusDays(1) else today,
+        currentEntry.minute
     )
-    val until = (nextAt - now).coerceAtLeast(0L)
-    val progress = (1f - until.toFloat() / (6f * 60f * 60_000f)).coerceIn(0f, 1f)
-    GlassCard(Modifier.fillMaxWidth(), accent = Accent.prayer) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Pill(place, GoldBright)
-                Text(
-                    "الصلاة القادمة",
-                    fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    nextEntry.name,
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    PrayerCalculator.label(nextEntry.minute),
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = GoldBright
-                )
-            }
-            Spacer(Modifier.width(10.dp))
-            HeroRing(progress, GoldBright, diameter = 118.dp, stroke = 10f) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        shortSpan(until),
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text("متبقي", fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-        }
+    val span = (nextAt - currentAt).coerceAtLeast(60_000L)
+    val fraction = ((now - currentAt).toFloat() / span.toFloat()).coerceIn(0f, 1f)
+    val untilNext = (nextAt - now).coerceAtLeast(0L)
+
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        PrayerLandscapeCard(
+            title = "الصلاة الحالية",
+            name = currentEntry.name,
+            timeLabel = PrayerCalculator.label(currentEntry.minute),
+            note = if (currentIsYesterday) "من ليلة أمس" else "وقتها الآن",
+            fraction = fraction,
+            remaining = null,
+            accent = Accent.prayer
+        )
+        PrayerLandscapeCard(
+            title = "الصلاة القادمة",
+            name = nextEntry.name,
+            timeLabel = PrayerCalculator.label(nextEntry.minute),
+            note = if (nextTomorrow) "بكرة" else "النهارده",
+            fraction = fraction,
+            remaining = untilNext,
+            accent = GoldBright
+        )
     }
 }
 
@@ -1146,7 +1267,7 @@ private fun PrayerScreen(activity: MainActivity) {
             arabicDate(LocalDate.now(PrayerCalculator.zone)) + " · " +
                 Hijri.of(LocalDate.now(PrayerCalculator.zone), hijriShift).text
         )
-        PrayerHero(times, now, place.label)
+        PrayerNowCards(times, now)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("التاريخ الهجري", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             OutlinedButton(onClick = {

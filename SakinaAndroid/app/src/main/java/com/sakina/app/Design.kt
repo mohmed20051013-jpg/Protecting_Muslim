@@ -7,6 +7,9 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -281,8 +284,51 @@ fun CategoryTile(
     accent: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    height: Dp = 132.dp
+    height: Dp = 132.dp,
+    image: Int? = null
 ) {
+    if (image != null) {
+        PressableCard(
+            accent = accent,
+            onClick = onClick,
+            modifier = modifier.height(height + 58.dp),
+            padding = 0.dp
+        ) {
+            Box(Modifier.fillMaxWidth().height(78.dp)) {
+                Image(
+                    painter = painterResource(image),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(Color.Transparent, accent.copy(alpha = 0.10f), Color.Black.copy(alpha = 0.45f))
+                            )
+                        )
+                )
+                Box(
+                    Modifier
+                        .padding(8.dp)
+                        .size(30.dp)
+                        .clip(CircleShape)
+                        .background(Color.Black.copy(alpha = 0.42f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(17.dp))
+                }
+            }
+            Column(Modifier.padding(horizontal = 13.dp, vertical = 10.dp)) {
+                Text(title, color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(2.dp))
+                Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, maxLines = 2)
+            }
+        }
+        return
+    }
     PressableCard(accent = accent, onClick = onClick, modifier = modifier.height(height)) {
         Box(
             Modifier
@@ -340,8 +386,56 @@ fun RailCard(
     note: String,
     accent: Color,
     onClick: () -> Unit,
-    width: Dp = 168.dp
+    width: Dp = 168.dp,
+    image: Int? = null
 ) {
+    // A card that carries its own picture leads with it: the artwork sits in a
+    // band across the top, the icon rides on it, and the words keep the space
+    // below. Cards without artwork keep the smaller shape.
+    if (image != null) {
+        PressableCard(
+            accent = accent,
+            onClick = onClick,
+            modifier = Modifier.width(width).height(202.dp),
+            padding = 0.dp
+        ) {
+            Box(Modifier.fillMaxWidth().height(88.dp)) {
+                Image(
+                    painter = painterResource(image),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(Color.Transparent, accent.copy(alpha = 0.10f), Color.Black.copy(alpha = 0.45f))
+                            )
+                        )
+                )
+                Box(
+                    Modifier
+                        .padding(8.dp)
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .background(Color.Black.copy(alpha = 0.42f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(16.dp))
+                }
+            }
+            Column(Modifier.padding(horizontal = 13.dp, vertical = 10.dp)) {
+                Text(kicker, color = accent, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(2.dp))
+                Text(title, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Spacer(Modifier.height(2.dp))
+                Text(note, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, maxLines = 2)
+            }
+        }
+        return
+    }
     PressableCard(accent = accent, onClick = onClick, modifier = Modifier.width(width).height(158.dp)) {
         Box(
             Modifier
