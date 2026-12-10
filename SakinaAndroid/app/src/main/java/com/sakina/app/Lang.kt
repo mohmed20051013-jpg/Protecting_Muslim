@@ -52,6 +52,15 @@ enum class Lang(val tag: String, val label: String, val rtl: Boolean) {
     RU("ru", "Русский", false);
 
     val locale: Locale get() = Locale.forLanguageTag(tag)
+
+    companion object {
+        /**
+         * The languages this build offers. English and Russian are written in the tree
+         * but not offered yet: a language row that switches only part of a screen is a
+         * lie, so each one joins this list once its whole surface is localised.
+         */
+        val offered: List<Lang> = listOf(AR, EG)
+    }
 }
 
 object LangStore {
@@ -124,7 +133,7 @@ internal fun LanguageScreen(onPick: (Lang) -> Unit) {
                 lineHeight = 19.sp
             )
             Spacer(Modifier.height(10.dp))
-            Lang.entries.forEach { lang ->
+            Lang.offered.forEach { lang ->
                 Row(
                     Modifier
                         .fillMaxWidth()

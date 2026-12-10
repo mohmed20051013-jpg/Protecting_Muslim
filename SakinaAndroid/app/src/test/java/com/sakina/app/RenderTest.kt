@@ -128,6 +128,17 @@ class RenderTest {
      * locale would show the Arabic base strings and prove nothing about that.
      */
     @Test
+    fun commitArabic() {
+        paparazzi.snapshot(name = "commit-ar") { SnapshotCommit() }
+    }
+
+    @Test
+    fun commitEnglish() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "en"))
+        paparazzi.snapshot(name = "commit-en") { SnapshotCommit() }
+    }
+
+    @Test
     fun dhikrRealEnglish() {
         paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "en"))
         paparazzi.snapshot(name = "dhikr-real-en") {

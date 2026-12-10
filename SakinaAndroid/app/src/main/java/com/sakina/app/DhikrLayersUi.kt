@@ -391,3 +391,41 @@ internal fun SnapshotDhikrReal(arabic: String) {
         }
     }
 }
+
+/**
+ * The commitment screen as a render sees it: the app's own CommitContent composable
+ * with the real resource strings, fed a fixed set of numbers so the picture is
+ * repeatable. Nothing about the layout or the wording is copied here.
+ */
+@androidx.compose.runtime.Composable
+internal fun SnapshotCommit() {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val host = object : CommitHost {
+        override fun streak() = 5
+        override fun total() = 41
+        override fun best() = 12
+        override fun recorded() = setOf("2026-12-08", "2026-12-07")
+        override fun markedToday(today: java.time.LocalDate) = setOf(0, 1, 3)
+        override fun togglePrayer(today: java.time.LocalDate, index: Int) {}
+        override fun hasLog() = true
+        override fun weekCount(today: java.time.LocalDate) = 9
+        override fun clear(): String? = null
+        override fun restore(snapshot: String) {}
+        override fun nightStart() = 22 * 60
+        override fun nightEnd() = 5 * 60
+        override fun writeNight(start: Int, end: Int) {}
+        override fun separator() = ctx.getString(com.sakina.app.R.string.list_separator)
+        override fun text(id: Int, vararg args: Any) = ctx.getString(id, *args)
+    }
+    // The app's own wrapper: same brand, same scheme, same forced RTL direction as MainActivity.
+    val theme = com.sakina.app.AppTheme.of(0)
+    androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl,
+        com.sakina.app.LocalBrand provides com.sakina.app.brandFor(theme, false),
+        com.sakina.app.LocalDark provides false
+    ) {
+        MaterialTheme(colorScheme = com.sakina.app.schemeFor(theme, false)) {
+            CommitContent(host)
+        }
+    }
+}
