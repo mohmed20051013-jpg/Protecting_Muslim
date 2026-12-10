@@ -33,7 +33,6 @@
             android:name=".LockActivity"
             android:exported="false"
             android:showWhenLocked="true"
-            android:turnScreenOn="true"
             android:excludeFromRecents="true"
             android:resizeableActivity="false"
             android:launchMode="singleTop" />

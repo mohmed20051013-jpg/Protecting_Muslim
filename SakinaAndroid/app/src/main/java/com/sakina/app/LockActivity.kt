@@ -14,6 +14,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -58,11 +59,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -87,6 +90,10 @@ class LockActivity : ComponentActivity() {
     // stands back for a moment so that dialog can be answered.
     private var pinGraceUntil = 0L
     @Volatile private var exiting = false
+    // True only while this screen is in front: every timer and every redraw of
+    // ours is gated on it, so a dark or covered phone costs nothing.
+    private val resumedState = mutableStateOf(false)
+    private var watchJob: Job? = null
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(newBase.inLang())
@@ -94,29 +101,25 @@ class LockActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // The glass is only asked to light when the alarm opens the window at its
+        // own prayer time. A re-assert, a return from the dialer or a relaunch must
+        // never light a dark screen: the power button belongs to him, and a lock
+        // that refuses to go dark is also a lock that burns the battery.
+        val forWindow = intent.getLongExtra("lock_until", 0L) > 0L
         if (Build.VERSION.SDK_INT >= 27) {
             setShowWhenLocked(true)
-            setTurnScreenOn(true)
+            if (forWindow) setTurnScreenOn(true)
         } else {
             // Android 5 and 6 have no show-when-locked call, only the window flags.
             @Suppress("DEPRECATION")
             window.addFlags(
                 WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
-                    WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON or
                     WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD
             )
-        }
-        // A window that starts while the phone is asleep on the system lock screen
-        // has to wake the glass and sit above the keyguard, not behind it.
-        if (Build.VERSION.SDK_INT >= 27) {
-            setShowWhenLocked(true)
-            setTurnScreenOn(true)
-        } else {
-            @Suppress("DEPRECATION")
-            window.addFlags(
-                WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
-                    WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
-            )
+            if (forWindow) {
+                @Suppress("DEPRECATION")
+                window.addFlags(WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
+            }
         }
         hideSystemBars()
 
@@ -143,18 +146,11 @@ class LockActivity : ComponentActivity() {
             .onSuccess { prefs.edit().putBoolean("pinning_ok", true).apply() }
             .onFailure { prefs.edit().putBoolean("pinning_ok", false).apply() }
 
-        lifecycleScope.launch {
-            while (isActive) {
-                val until = prefs.getLong("lock_until", 0L)
-                if (until <= System.currentTimeMillis()) {
-                    closeLock()
-                    break
-                }
-                delay(15_000L)
-            }
-        }
+        // The watchdog runs only while this screen is in front. Paused or dark,
+        // there is no timer of ours left running at all.
 
         setContent {
+            val resumed by resumedState
             themeIndex.intValue = ThemeStore.read(this)
             val brand = brandFor(AppTheme.of(themeIndex.intValue), dark = true)
             val night = prefs.getBoolean("lock_is_night", false)
@@ -167,7 +163,8 @@ class LockActivity : ComponentActivity() {
             // that crosses Fajr changes from night to dawn while it is up.
             var scene by remember { mutableIntStateOf(Scene.of(this@LockActivity)) }
             var prayerNow by remember { mutableStateOf(Scene.name(this@LockActivity)) }
-            LaunchedEffect(Unit) {
+            LaunchedEffect(resumed) {
+                if (!resumed) return@LaunchedEffect
                 while (true) {
                     delay(30_000L)
                     scene = Scene.of(this@LockActivity)
@@ -183,16 +180,16 @@ class LockActivity : ComponentActivity() {
             var pin by remember { mutableStateOf("") }
             var wrong by remember { mutableStateOf(false) }
 
-            // The countdown ticks only while the glass is awake. With the screen
-            // off nothing redraws at all, so a lock sitting in a pocket costs
-            // nothing; the screen times out on its own because this window never
-            // asks to be kept on.
-            LaunchedEffect(Unit) {
-                val power = getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+            // The countdown ticks only while this screen is resumed. The moment the
+            // glass goes dark the effect is cancelled, so nothing of ours runs in the
+            // background; on the way back it recomputes from the stored end time, so
+            // the number he sees after turning the screen on is the true one.
+            LaunchedEffect(resumed) {
+                if (!resumed) return@LaunchedEffect
                 while (true) {
                     remaining = (prefs.getLong("lock_until", 0L) - System.currentTimeMillis()).coerceAtLeast(0L)
                     if (remaining <= 0L) break
-                    delay(if (power.isInteractive) 1_000L else 20_000L)
+                    delay(1_000L)
                 }
             }
             BackHandler(enabled = true) { /* the reminder stays until the time ends or the key is entered */ }
@@ -258,6 +255,11 @@ class LockActivity : ComponentActivity() {
                             600L
                         )
                     },
+                    showCallButton = !getSharedPreferences("sakina", MODE_PRIVATE)
+                        .getBoolean("hide_call_button", false),
+                    showExitButton = !getSharedPreferences("sakina", MODE_PRIVATE)
+                        .getBoolean("hide_exit_button", false),
+                    callMinutes = EmergencyPass.minutes(this@LockActivity),
                     onOpenPin = { showPin = true; pin = ""; wrong = false },
                     prayerNow = prayerNow,
                     cameBack = cameBack,
@@ -287,6 +289,8 @@ class LockActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        resumedState.value = true
+        startWatch()
         // Back from the dialer (or from any system screen): pin again and hold.
         val until = getSharedPreferences("sakina", MODE_PRIVATE).getLong("lock_until", 0L)
         if (!exiting && until > System.currentTimeMillis()) {
@@ -300,6 +304,9 @@ class LockActivity : ComponentActivity() {
 
     override fun onPause() {
         super.onPause()
+        resumedState.value = false
+        watchJob?.cancel()
+        watchJob = null
         // Leaving the lock for any reason at all brings it back in a third of a
         // second; only the emergency call gets the short pass below.
         reassertSoon()
@@ -320,6 +327,22 @@ class LockActivity : ComponentActivity() {
     override fun onDestroy() {
         handler.removeCallbacks(returnToLock)
         super.onDestroy()
+    }
+
+    /** Watches the window's end while the screen is in front, and nowhere else. */
+    private fun startWatch() {
+        watchJob?.cancel()
+        watchJob = lifecycleScope.launch {
+            val prefs = getSharedPreferences("sakina", MODE_PRIVATE)
+            while (isActive) {
+                val until = prefs.getLong("lock_until", 0L)
+                if (until <= System.currentTimeMillis()) {
+                    closeLock()
+                    break
+                }
+                delay(15_000L)
+            }
+        }
     }
 
     private fun closeLock() {
@@ -344,8 +367,15 @@ class LockActivity : ComponentActivity() {
      * reminder brings itself back to the front instead. Calls stay possible: the
      * dialer gets a five minute pass.
      */
+    private fun screenOn(): Boolean = runCatching {
+        (getSystemService(Context.POWER_SERVICE) as android.os.PowerManager).isInteractive
+    }.getOrDefault(true)
+
     private fun reassertSoon() {
         if (exiting) return
+        // A dark screen stays dark. This was the bug he felt: pressing power let
+        // this screen bring itself back a third of a second later.
+        if (!screenOn()) return
         val until = getSharedPreferences("sakina", MODE_PRIVATE).getLong("lock_until", 0L)
         if (until <= System.currentTimeMillis()) return
         if (System.currentTimeMillis() < allowLeaveUntil) return
@@ -357,6 +387,7 @@ class LockActivity : ComponentActivity() {
 
     private val returnToLock = Runnable {
         if (exiting) return@Runnable
+        if (!screenOn()) return@Runnable
         val prefs = getSharedPreferences("sakina", MODE_PRIVATE)
         if (prefs.getLong("lock_until", 0L) <= System.currentTimeMillis()) return@Runnable
         if (System.currentTimeMillis() < allowLeaveUntil) return@Runnable
@@ -392,6 +423,9 @@ internal fun LockScreen(
     dhikr: Adhkar.Dhikr,
     onNextDhikr: () -> Unit,
     onEmergencyCall: () -> Unit,
+    showCallButton: Boolean = true,
+    showExitButton: Boolean = true,
+    callMinutes: Int = EmergencyPass.MINUTES,
     onOpenPin: () -> Unit,
     prayerNow: String,
     cameBack: Boolean,
@@ -499,7 +533,12 @@ internal fun LockScreen(
             Text(stringResource(R.string.lock_remaining), color = LockGold, fontSize = 13.sp)
             Text(
                 formatRemaining(remaining),
-                color = LockGold, fontSize = 40.sp, fontWeight = FontWeight.SemiBold
+                color = LockGold, fontSize = 40.sp, fontWeight = FontWeight.SemiBold,
+                // The way out stays reachable when he hides its button: a long press
+                // on the countdown asks for the secret key instead of showing it.
+                modifier = Modifier.pointerInput(Unit) {
+                    detectTapGestures(onLongPress = { onOpenPin() })
+                }
             )
             Text(stringResource(R.string.lock_ends_alone), color = LockMint, fontSize = 12.sp)
             if (cameBack) {
@@ -512,18 +551,22 @@ internal fun LockScreen(
             }
             Spacer(Modifier.height(14.dp))
 
-            Button(
-                onClick = onEmergencyCall,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Accent.prayer.copy(alpha = 0.24f),
-                    contentColor = Accent.prayer
-                ),
-                shape = RoundedCornerShape(18.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) { Text(stringResource(R.string.lock_emergency_call)) }
+            if (showCallButton) {
+                Button(
+                    onClick = onEmergencyCall,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Accent.prayer.copy(alpha = 0.24f),
+                        contentColor = Accent.prayer
+                    ),
+                    shape = RoundedCornerShape(18.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(stringResource(R.string.lock_emergency_call, plainDigits(callMinutes))) }
+            }
 
-            TextButton(onClick = onOpenPin) {
-                Text(stringResource(R.string.lock_exit_key), color = Accent.qibla)
+            if (showExitButton) {
+                TextButton(onClick = onOpenPin) {
+                    Text(stringResource(R.string.lock_exit_key), color = Accent.qibla)
+                }
             }
         }
     }
@@ -566,7 +609,7 @@ private fun formatRemaining(milliseconds: Long): String {
  * the dhikr, the scene and the wording are the app's own.
  */
 @Composable
-internal fun SnapshotLockScreen() {
+internal fun SnapshotLockScreen(hidden: Boolean = false) {
     val brand = brandFor(AppTheme.SAKINA, dark = true)
     val adhkar = Adhkar.forLock(false)
     CompositionLocalProvider(LocalBrand provides brand) {
@@ -586,6 +629,8 @@ internal fun SnapshotLockScreen() {
                 dhikr = adhkar.first(),
                 onNextDhikr = {},
                 onEmergencyCall = {},
+                showCallButton = !hidden,
+                showExitButton = !hidden,
                 onOpenPin = {},
                 prayerNow = "الفجر",
                 cameBack = false,

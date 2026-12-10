@@ -2,7 +2,7 @@
 <!-- Egyptian Arabic: the wording the app already used, kept as its own locale. -->
 <resources>
     <string name="lock_back_after_call">رجعنا نقفل بعد مكالمة الطوارئ، وخلصت الخمس دقايق.</string>
-    <string name="lock_emergency_call">مكالمة ضرورية (5 دقايق)</string>
+    <string name="lock_emergency_call">مكالمة ضرورية (%1$s دقايق)</string>
     <string name="guide_key_s1">اضغط «افتح الإعداد» تحت؛ هتفتح صفحة الإعدادات جوه سكينة.</string>
     <string name="guide_key_s2">تحت «المفتاح السري» اكتب 4 أرقام على الأقل تحبها.</string>
     <string name="guide_key_s3">دوس «حفظ المفتاح»، وارجع هنا.</string>
@@ -415,4 +415,30 @@
     <string name="quran_loading">جارٍ فتح السورة…</string>
     <string name="quran_meccan">مكية</string>
     <string name="quran_medinan">مدنية</string>
+    <string name="settings_lock_buttons">زرار شاشة القفل</string>
+    <string name="settings_lock_buttons_note">تخفي اللي مش عايزه يظهر على شاشة القفل. الإخفاء مش بيلغي الحماية ولا بيقصّر وقت القفل.</string>
+    <string name="settings_hide_call">إخفاء زرار مكالمة ضرورية</string>
+    <string name="settings_hide_call_note">الزرار يختفي من شاشة القفل، والحماية زي ما هي.</string>
+    <string name="settings_hide_exit">إخفاء زرار الخروج بمفتاح الأمان</string>
+    <string name="settings_hide_exit_note">الزرار يختفي والمفتاح لسه شغال: دوس مطوّل على العدّاد في شاشة القفل وهتلاقي خانة المفتاح.</string>
+    <string name="settings_hidden_on">اتخفى</string>
+    <string name="settings_hidden_off">رجع ظاهر</string>
+    <string name="settings_call_length">مدة مكالمة الضرورة</string>
+    <string name="settings_call_length_note">بعد ما تخرج للمكالمة، القفل بيرجع لوحده بعد المدة دي، من %1$s لـ %2$s دقيقة.</string>
+    <string name="settings_call_length_field">المدة بالدقايق</string>
+    <string name="settings_call_length_save">حفظ المدة</string>
+    <string name="settings_call_length_saved">المدة اتحفظت: %1$s دقيقة</string>
+    <string name="settings_call_length_bad">المدة لازم تكون بين %1$s و%2$s دقيقة</string>
+    <string name="pass_channel">مكالمة ضرورية</string>
+    <string name="pass_channel_note">عدّاد وقت المكالمة، وبعده القفل بيرجع لوحده.</string>
+    <string name="pass_text">فاضل من وقت المكالمة، وبعده القفل بيرجع لوحده.</string>
+    <string name="pass_in_call_title">المكالمة لسه شغالة</string>
+    <string name="pass_in_call_text">القفل بيرجع أول ما المكالمة تخلص، مش هتتقطع.</string>
+    <plurals name="pass_title">
+        <item quantity="one">مكالمة ضرورية: دقيقة واحدة</item>
+        <item quantity="two">مكالمة ضرورية: دقيقتين</item>
+        <item quantity="few">مكالمة ضرورية: %1$s دقايق</item>
+        <item quantity="many">مكالمة ضرورية: %1$s دقيقة</item>
+        <item quantity="other">مكالمة ضرورية: %1$s دقيقة</item>
+    </plurals>
 </resources>

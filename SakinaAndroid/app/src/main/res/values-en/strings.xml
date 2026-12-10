@@ -68,7 +68,7 @@
     <string name="lock_remaining">Remaining</string>
     <string name="lock_ends_alone">The time ends on its own, and you go back as you were</string>
     <string name="lock_back_after_call">Back to the lock after the emergency call; the five minutes are over.</string>
-    <string name="lock_emergency_call">A necessary call (5 minutes)</string>
+    <string name="lock_emergency_call">A necessary call (%1$s minutes)</string>
     <string name="lock_exit_key">Leave with the secret key</string>
     <string name="lock_key_title">Secret key</string>
     <string name="lock_key_field">Enter the key</string>
@@ -404,4 +404,27 @@
     <string name="quran_loading">Opening the surah…</string>
     <string name="quran_meccan">Meccan</string>
     <string name="quran_medinan">Medinan</string>
+    <string name="settings_lock_buttons">Lock screen buttons</string>
+    <string name="settings_lock_buttons_note">Hide what you do not want shown on the lock screen. Hiding a button does not weaken the protection or shorten the lock.</string>
+    <string name="settings_hide_call">Hide the necessary-call button</string>
+    <string name="settings_hide_call_note">The button disappears from the lock screen; the protection stays as it is.</string>
+    <string name="settings_hide_exit">Hide the secret-key exit button</string>
+    <string name="settings_hide_exit_note">The button disappears and the key still works: press and hold the countdown on the lock screen to bring up the key field.</string>
+    <string name="settings_hidden_on">Hidden</string>
+    <string name="settings_hidden_off">Showing again</string>
+    <string name="settings_call_length">How long a necessary call runs</string>
+    <string name="settings_call_length_note">After you leave for the call, the lock returns on its own after this long, from %1$s to %2$s minutes.</string>
+    <string name="settings_call_length_field">Length in minutes</string>
+    <string name="settings_call_length_save">Save the length</string>
+    <string name="settings_call_length_saved">Length saved: %1$s minutes</string>
+    <string name="settings_call_length_bad">The length must be between %1$s and %2$s minutes</string>
+    <string name="pass_channel">Necessary call</string>
+    <string name="pass_channel_note">The countdown for the call; the lock returns on its own afterwards.</string>
+    <string name="pass_text">The call time is counting down, and the lock returns on its own after it.</string>
+    <string name="pass_in_call_title">The call is still running</string>
+    <string name="pass_in_call_text">The lock returns as soon as the call ends; the call is never cut.</string>
+    <plurals name="pass_title">
+        <item quantity="one">Necessary call: %1$s minute</item>
+        <item quantity="other">Necessary call: %1$s minutes</item>
+    </plurals>
 </resources>

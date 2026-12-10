@@ -71,7 +71,7 @@
     <string name="lock_remaining">يتبقى</string>
     <string name="lock_ends_alone">ينتهي الوقت وحده، وتعود كما كنت</string>
     <string name="lock_back_after_call">عُدنا إلى القفل بعد مكالمة الطوارئ، وانتهت الخمس دقائق.</string>
-    <string name="lock_emergency_call">مكالمة ضرورية (5 دقائق)</string>
+    <string name="lock_emergency_call">مكالمة ضرورية (%1$s دقائق)</string>
     <string name="lock_exit_key">خروج بالمفتاح السري</string>
     <string name="lock_key_title">المفتاح السري</string>
     <string name="lock_key_field">أدخل المفتاح</string>
@@ -413,4 +413,30 @@
     <string name="quran_loading">جارٍ فتح السورة…</string>
     <string name="quran_meccan">مكية</string>
     <string name="quran_medinan">مدنية</string>
+    <string name="settings_lock_buttons">أزرار شاشة القفل</string>
+    <string name="settings_lock_buttons_note">تخفي ما لا تريد ظهوره على شاشة القفل. الإخفاء لا يلغي الحماية ولا يقصّر مدة القفل.</string>
+    <string name="settings_hide_call">إخفاء زر مكالمة ضرورية</string>
+    <string name="settings_hide_call_note">يختفي الزر من شاشة القفل، وتبقى الحماية كما هي.</string>
+    <string name="settings_hide_exit">إخفاء زر الخروج بالمفتاح السري</string>
+    <string name="settings_hide_exit_note">يختفي الزر ويبقى المفتاح عاملاً: اضغط مطولاً على العدّاد في شاشة القفل ليظهر حقل المفتاح.</string>
+    <string name="settings_hidden_on">تم الإخفاء</string>
+    <string name="settings_hidden_off">ظهر من جديد</string>
+    <string name="settings_call_length">مدة مكالمة الضرورة</string>
+    <string name="settings_call_length_note">بعد الخروج للمكالمة يعود القفل وحده بعد هذه المدة، من %1$s إلى %2$s دقيقة.</string>
+    <string name="settings_call_length_field">المدة بالدقائق</string>
+    <string name="settings_call_length_save">حفظ المدة</string>
+    <string name="settings_call_length_saved">حُفظت المدة: %1$s دقيقة</string>
+    <string name="settings_call_length_bad">المدة تكون بين %1$s و%2$s دقيقة</string>
+    <string name="pass_channel">مكالمة ضرورية</string>
+    <string name="pass_channel_note">عدّاد وقت المكالمة، وبعده يعود القفل وحده.</string>
+    <string name="pass_text">فاضل من وقت المكالمة، وبعده يعود القفل وحده.</string>
+    <string name="pass_in_call_title">المكالمة ما زالت جارية</string>
+    <string name="pass_in_call_text">يعود القفل أول ما تنتهي المكالمة، ولا تُقطع.</string>
+    <plurals name="pass_title">
+        <item quantity="one">مكالمة ضرورية: دقيقة واحدة</item>
+        <item quantity="two">مكالمة ضرورية: دقيقتان</item>
+        <item quantity="few">مكالمة ضرورية: %1$s دقائق</item>
+        <item quantity="many">مكالمة ضرورية: %1$s دقيقة</item>
+        <item quantity="other">مكالمة ضرورية: %1$s دقيقة</item>
+    </plurals>
 </resources>

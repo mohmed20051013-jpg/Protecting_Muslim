@@ -21,6 +21,12 @@ import androidx.core.app.NotificationManagerCompat
 object EmergencyPass {
     const val MINUTES = 5
     const val MILLIS = MINUTES * 60_000L
+    const val MIN_CALL_MINUTES = 1
+    const val MAX_CALL_MINUTES = 60
+
+    /** How long the call may run. Five minutes until he sets his own length. */
+    fun minutes(context: Context): Int =
+        prefs(context).getInt("call_minutes", MINUTES).coerceIn(MIN_CALL_MINUTES, MAX_CALL_MINUTES)
 
     private const val CHANNEL = "sakina_pass"
     private const val NOTIFICATION_ID = 7300
@@ -35,7 +41,7 @@ object EmergencyPass {
 
     /** Starts the pass, shows the countdown, and books the return to the lock. */
     fun start(context: Context): Long {
-        val until = System.currentTimeMillis() + MILLIS
+        val until = System.currentTimeMillis() + minutes(context) * 60_000L
         prefs(context).edit()
             .putLong("leave_until", until)
             .putBoolean("leave_used", true)
@@ -62,8 +68,12 @@ object EmergencyPass {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= 26) {
             manager.createNotificationChannel(
-                NotificationChannel(CHANNEL, "مكالمة الطوارئ", NotificationManager.IMPORTANCE_LOW).apply {
-                    description = "عدّاد الخمس دقائق بعد الخروج للمكالمة"
+                NotificationChannel(
+                    CHANNEL,
+                    context.getString(R.string.pass_channel),
+                    NotificationManager.IMPORTANCE_LOW
+                ).apply {
+                    description = context.getString(R.string.pass_channel_note)
                 }
             )
         }
@@ -74,11 +84,13 @@ object EmergencyPass {
         val builder = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(
-                if (waiting) "المكالمة لسه شغالة" else "مكالمة طوارئ: خمس دقايق"
+                if (waiting) context.getString(R.string.pass_in_call_title)
+                else context.resources.getQuantityString(
+                    R.plurals.pass_title, minutes(context), plainDigits(minutes(context))
+                )
             )
             .setContentText(
-                if (waiting) "القفل بيرجع أول ما المكالمة تخلص، مش هتتقطع."
-                else "فاضل من وقت المكالمة، وبعده يرجع القفل لوحده."
+                context.getString(if (waiting) R.string.pass_in_call_text else R.string.pass_text)
             )
             .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
             .setPriority(NotificationCompat.PRIORITY_LOW)

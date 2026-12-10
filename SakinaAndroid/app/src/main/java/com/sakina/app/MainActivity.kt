@@ -2245,6 +2245,9 @@ private fun SettingsScreen(activity: MainActivity) {
     var duration by remember { mutableStateOf(prefs.getInt("prayer_duration", ScheduleRules.DEFAULT_PRAYER_DURATION_MIN).toString()) }
     var after by remember { mutableStateOf(prefs.getInt("after_prayer", ScheduleRules.DEFAULT_AFTER_PRAYER_MIN).toString()) }
     var remind by remember { mutableIntStateOf(prefs.getInt("remind_before", ScheduleRules.DEFAULT_REMIND_BEFORE_MIN)) }
+    var hideCall by remember { mutableStateOf(prefs.getBoolean("hide_call_button", false)) }
+    var hideExit by remember { mutableStateOf(prefs.getBoolean("hide_exit_button", false)) }
+    var callLength by remember { mutableStateOf(EmergencyPass.minutes(activity).toString()) }
     var key by remember { mutableStateOf("") }
     var refresh by remember { mutableIntStateOf(0) }
     val dpm = activity.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
@@ -2438,6 +2441,74 @@ private fun SettingsScreen(activity: MainActivity) {
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
+        }
+
+        // What the lock screen shows, and how long a call may run. Both are his
+        // to change, and hiding a button never hides the way out: the secret key
+        // still opens from a long press on the countdown.
+        Block(Accent.prayer) {
+            Text(
+                stringResource(R.string.settings_lock_buttons),
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Text(
+                stringResource(R.string.settings_lock_buttons_note),
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            SettingSwitch(
+                stringResource(R.string.settings_hide_call),
+                stringResource(R.string.settings_hide_call_note),
+                hideCall
+            ) {
+                hideCall = it
+                prefs.edit().putBoolean("hide_call_button", it).apply()
+                status = activity.getString(if (it) R.string.settings_hidden_on else R.string.settings_hidden_off)
+            }
+            SettingSwitch(
+                stringResource(R.string.settings_hide_exit),
+                stringResource(R.string.settings_hide_exit_note),
+                hideExit
+            ) {
+                hideExit = it
+                prefs.edit().putBoolean("hide_exit_button", it).apply()
+                status = activity.getString(if (it) R.string.settings_hidden_on else R.string.settings_hidden_off)
+            }
+            Text(
+                stringResource(R.string.settings_call_length),
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(top = 6.dp)
+            )
+            Text(
+                stringResource(
+                    R.string.settings_call_length_note,
+                    plainDigits(EmergencyPass.MIN_CALL_MINUTES),
+                    plainDigits(EmergencyPass.MAX_CALL_MINUTES)
+                ),
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            NumberSetting(stringResource(R.string.settings_call_length_field), callLength) { callLength = it }
+            Button(
+                onClick = {
+                    val value = callLength.toIntOrNull()
+                    if (value == null || value !in EmergencyPass.MIN_CALL_MINUTES..EmergencyPass.MAX_CALL_MINUTES) {
+                        status = activity.getString(
+                            R.string.settings_call_length_bad,
+                            plainDigits(EmergencyPass.MIN_CALL_MINUTES),
+                            plainDigits(EmergencyPass.MAX_CALL_MINUTES)
+                        )
+                    } else {
+                        prefs.edit().putInt("call_minutes", value).apply()
+                        status = activity.getString(R.string.settings_call_length_saved, plainDigits(value))
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text(stringResource(R.string.settings_call_length_save)) }
         }
 
         Block(Accent.settings) {

@@ -212,4 +212,10 @@ class RenderTest {
         paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "ar"))
         paparazzi.snapshot(name = "ad-commitment-lower") { SnapshotCommit(scroll = 1150) }
     }
+
+    @Test
+    fun adLockHidden() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "ar"))
+        paparazzi.snapshot(name = "ad-lock-hidden") { SnapshotLockScreen(hidden = true) }
+    }
 }

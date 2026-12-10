@@ -9,7 +9,7 @@
     <string name="lock_remaining">Осталось</string>
     <string name="lock_ends_alone">Время закончится само, и вы вернётесь как были</string>
     <string name="lock_back_after_call">Мы вернулись к блокировке после экстренного звонка, пять минут истекли.</string>
-    <string name="lock_emergency_call">Нужный звонок (5 минут)</string>
+    <string name="lock_emergency_call">Нужный звонок (%1$s мин)</string>
     <string name="lock_exit_key">Выход секретным ключом</string>
     <string name="lock_key_title">Секретный ключ</string>
     <string name="lock_key_field">Введите ключ</string>
@@ -410,4 +410,29 @@
     <string name="quran_loading">Открываем суру…</string>
     <string name="quran_meccan">Мекканская</string>
     <string name="quran_medinan">Мединская</string>
+    <string name="settings_lock_buttons">Кнопки экрана блокировки</string>
+    <string name="settings_lock_buttons_note">Скройте то, что не должно быть видно на экране блокировки. Скрытая кнопка не ослабляет защиту и не сокращает блокировку.</string>
+    <string name="settings_hide_call">Скрыть кнопку нужного звонка</string>
+    <string name="settings_hide_call_note">Кнопка исчезает с экрана блокировки, защита остаётся прежней.</string>
+    <string name="settings_hide_exit">Скрыть кнопку выхода секретным ключом</string>
+    <string name="settings_hide_exit_note">Кнопка исчезает, а ключ работает: нажмите и удерживайте счётчик на экране блокировки, чтобы открыть поле ключа.</string>
+    <string name="settings_hidden_on">Скрыто</string>
+    <string name="settings_hidden_off">Снова видно</string>
+    <string name="settings_call_length">Длительность нужного звонка</string>
+    <string name="settings_call_length_note">После выхода на звонок блокировка вернётся сама через это время, от %1$s до %2$s минут.</string>
+    <string name="settings_call_length_field">Длительность в минутах</string>
+    <string name="settings_call_length_save">Сохранить длительность</string>
+    <string name="settings_call_length_saved">Длительность сохранена: %1$s мин</string>
+    <string name="settings_call_length_bad">Длительность должна быть от %1$s до %2$s минут</string>
+    <string name="pass_channel">Нужный звонок</string>
+    <string name="pass_channel_note">Отсчёт времени звонка, затем блокировка вернётся сама.</string>
+    <string name="pass_text">Время звонка идёт, после него блокировка вернётся сама.</string>
+    <string name="pass_in_call_title">Звонок ещё идёт</string>
+    <string name="pass_in_call_text">Блокировка вернётся, как только звонок закончится; звонок не обрывается.</string>
+    <plurals name="pass_title">
+        <item quantity="one">Нужный звонок: %1$s минута</item>
+        <item quantity="few">Нужный звонок: %1$s минуты</item>
+        <item quantity="many">Нужный звонок: %1$s минут</item>
+        <item quantity="other">Нужный звонок: %1$s минуты</item>
+    </plurals>
 </resources>
