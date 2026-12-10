@@ -18,6 +18,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -25,18 +26,22 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -118,14 +123,21 @@ fun DhikrBody(
         }
         if (open) {
             Spacer(Modifier.height(if (big) 16.dp else 12.dp))
-            Text(
-                arabic,
-                fontSize = arabicFontSize,
-                lineHeight = arabicLineHeight,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = align,
-                modifier = Modifier.fillMaxWidth()
-            )
+            // The Arabic keeps its own direction whatever the screen is in: read from
+            // the right, right-aligned, even inside an English or Russian layout. It is
+            // the one place the reader is looking at scripture, and scripture laid out
+            // left-to-right in a Latin app reads as a mistake.
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                Text(
+                    arabic,
+                    fontSize = arabicFontSize,
+                    lineHeight = arabicLineHeight,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Right,
+                    style = LocalTextStyle.current.copy(textDirection = TextDirection.Rtl),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         }
     }
 }
@@ -329,12 +341,17 @@ internal fun SnapshotDhikrLayers() {
                     )
                 }
                 Spacer(Modifier.height(12.dp))
-                Text(
-                    "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ الْعَظِيمِ",
-                    fontSize = 18.sp,
-                    lineHeight = 32.sp,
-                    color = androidx.compose.ui.graphics.Color(0xFF20180A)
-                )
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    Text(
+                        "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ الْعَظِيمِ",
+                        fontSize = 18.sp,
+                        lineHeight = 32.sp,
+                        color = androidx.compose.ui.graphics.Color(0xFF20180A),
+                        textAlign = TextAlign.Right,
+                        style = LocalTextStyle.current.copy(textDirection = TextDirection.Rtl),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
         }
     }
