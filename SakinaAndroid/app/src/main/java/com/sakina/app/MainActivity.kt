@@ -1866,7 +1866,9 @@ private fun CommitScreen(activity: MainActivity) {
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         SectionHero(
-            Icons.Rounded.EmojiEvents, "الالتزام", "كل يوم حماية يُحتسب لك",
+            Icons.Rounded.EmojiEvents,
+            stringResource(R.string.commit_hero_title),
+            stringResource(R.string.commit_hero_sub),
             Accent.commit, "$streak", art = R.drawable.card_days
         )
 
@@ -1894,9 +1896,10 @@ private fun CommitScreen(activity: MainActivity) {
                     )
                 )
                 Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("السلسلة الحالية", fontSize = 12.sp, color = CreamSoft)
+                Text(stringResource(R.string.commit_streak_now), fontSize = 12.sp, color = CreamSoft)
                 Text(
-                    if (streak == 0) "لا سلسلة بعد" else "$streak يوم متواصل",
+                    if (streak == 0) stringResource(R.string.commit_no_streak)
+                    else stringResource(R.string.commit_streak_days, plainDigits(streak)),
                     fontSize = 26.sp,
                     fontWeight = FontWeight.Bold,
                     color = GoldBright
@@ -1905,11 +1908,11 @@ private fun CommitScreen(activity: MainActivity) {
                 Row(horizontalArrangement = Arrangement.spacedBy(26.dp)) {
                     Column {
                         Text("$total", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = CreamSoft)
-                        Text("إجمالي الأيام", fontSize = 10.sp, color = Mist)
+                        Text(stringResource(R.string.commit_total_days), fontSize = 10.sp, color = Mist)
                     }
                     Column {
                         Text("$best", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = CreamSoft)
-                        Text("أطول سلسلة", fontSize = 10.sp, color = Mist)
+                        Text(stringResource(R.string.commit_longest), fontSize = 10.sp, color = Mist)
                     }
                 }
                 }
@@ -1921,15 +1924,18 @@ private fun CommitScreen(activity: MainActivity) {
         // rather than scolding him.
         Block(Accent.prayer) {
             Text(
-                "صلوات محفوظة",
+                stringResource(R.string.commit_prayers_saved),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
             )
             val marked = remember(logRefresh, tick) { PrayerLog.of(activity, today) }
             Text(
-                if (marked.isEmpty()) "لسه مفيش حاجة متسجلة. دوس على الصلاة اللي صليتها."
-                else "مسجل النهارده: " + marked.sorted().joinToString("، ") { PrayerLog.PRAYERS[it] },
+                if (marked.isEmpty()) stringResource(R.string.commit_prayers_empty)
+                else stringResource(
+                    R.string.commit_prayers_today,
+                    marked.sorted().joinToString(activity.getString(R.string.list_separator)) { PrayerLog.PRAYERS[it] }
+                ),
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -1963,13 +1969,13 @@ private fun CommitScreen(activity: MainActivity) {
             val week = remember(logRefresh, tick) { PrayerLog.recentCount(activity, 7, today) }
             if (!PrayerLog.isEmpty(activity)) {
                 Text(
-                    "آخر 7 أيام: " + plainDigits(week) + " صلاة مسجلة",
+                    stringResource(R.string.commit_week_count, plainDigits(week)),
                     fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             Text(
-                "السجل ده على الهاتف بس: مفيش حساب، مفيش إنترنت، مفيش نسخة على أي سيرفر. ومفيش يوم بيتحسب عليك غلط.",
+                stringResource(R.string.commit_privacy_note),
                 fontSize = 10.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -1978,7 +1984,7 @@ private fun CommitScreen(activity: MainActivity) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "مسح السجل",
+                    stringResource(R.string.commit_clear),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1994,7 +2000,7 @@ private fun CommitScreen(activity: MainActivity) {
                 val back = clearedTo
                 if (back != null) {
                     Text(
-                        "اتمسح · رجّعه",
+                        stringResource(R.string.commit_cleared_undo),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary,
@@ -2014,7 +2020,7 @@ private fun CommitScreen(activity: MainActivity) {
         // The two ends of the night, where the commitment itself lives.
         Block(Accent.commit, art = R.drawable.scene_night) {
             Text(
-                "المجاهدة الليلية",
+                stringResource(R.string.settings_night_vigil),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
@@ -2026,29 +2032,29 @@ private fun CommitScreen(activity: MainActivity) {
                 color = MaterialTheme.colorScheme.onSurface
             )
             Text(
-                "اختار بدايتها ونهايتها. لو النهاية بعد منتصف الليل، سكينة تعرف ده لوحدها.",
+                stringResource(R.string.settings_night_time_note),
                 fontSize = 11.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 NightTimeButton(stringResource(R.string.settings_night_starts), nightStart) { picked ->
                     if (!Night.valid(picked, nightEnd)) {
-                        nightStatus = "مش هينفع: النهاية هي نفس البداية، فالوقت هيبقى فاضي."
+                        nightStatus = activity.getString(R.string.settings_night_same)
                     } else {
                         nightStart = picked
                         Night.write(activity, nightStart, nightEnd)
                         Scheduler.scheduleAll(activity)
-                        nightStatus = "المجاهدة الليلية: " + Night.line(nightStart, nightEnd)
+                        nightStatus = activity.getString(R.string.settings_night_set, Night.line(nightStart, nightEnd))
                     }
                 }
                 NightTimeButton(stringResource(R.string.settings_night_ends), nightEnd) { picked ->
                     if (!Night.valid(nightStart, picked)) {
-                        nightStatus = "مش هينفع: النهاية هي نفس البداية، فالوقت هيبقى فاضي."
+                        nightStatus = activity.getString(R.string.settings_night_same)
                     } else {
                         nightEnd = picked
                         Night.write(activity, nightStart, nightEnd)
                         Scheduler.scheduleAll(activity)
-                        nightStatus = "المجاهدة الليلية: " + Night.line(nightStart, nightEnd)
+                        nightStatus = activity.getString(R.string.settings_night_set, Night.line(nightStart, nightEnd))
                     }
                 }
             }
@@ -2059,7 +2065,7 @@ private fun CommitScreen(activity: MainActivity) {
 
         Block(Accent.commit) {
             Text(
-                "آخر أسبوعين",
+                stringResource(R.string.commit_two_weeks),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
@@ -2105,13 +2111,18 @@ private fun CommitScreen(activity: MainActivity) {
 
         Block(Accent.commit) {
             Text(
-                "الأوسمة",
+                stringResource(R.string.commit_badges),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
             )
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                listOf(3 to "3 أيام", 7 to "7 أيام", 30 to "30 يوماً", 100 to "100 يوم").forEach { (days, label) ->
+                listOf(
+                    3 to stringResource(R.string.commit_badge_3),
+                    7 to stringResource(R.string.commit_badge_7),
+                    30 to stringResource(R.string.commit_badge_30),
+                    100 to stringResource(R.string.commit_badge_100)
+                ).forEach { (days, label) ->
                     val earned = best >= days
                     Column(
                         Modifier.weight(1f),
@@ -2141,7 +2152,8 @@ private fun CommitScreen(activity: MainActivity) {
                 }
             }
             Text(
-                if (best == 0) "أول وسام عند ثلاثة أيام متواصلة." else "أطول سلسلة لك: $best يوم.",
+                if (best == 0) stringResource(R.string.commit_badge_none)
+                else stringResource(R.string.commit_badge_best, plainDigits(best)),
                 fontSize = 11.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -2149,13 +2161,13 @@ private fun CommitScreen(activity: MainActivity) {
 
         Block(Accent.commit) {
             Text(
-                "كيف تُحتسب الأيام",
+                stringResource(R.string.commit_how_days),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
             )
             Text(
-                "يوم واحد لكل يوم تُكمل فيه فترة حماية واحدة على الأقل حتى نهايتها. إعادة تشغيل الهاتف لا تلغي الحماية، والخروج بالمفتاح السري لا يحتسب إكمالاً.",
+                stringResource(R.string.commit_how_days_note),
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -3017,7 +3029,7 @@ internal fun SnapshotNightCard(dark: Boolean) {
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        "اختار بدايتها ونهايتها. لو النهاية بعد منتصف الليل، سكينة تعرف ده لوحدها.",
+                        stringResource(R.string.settings_night_time_note),
                         fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
