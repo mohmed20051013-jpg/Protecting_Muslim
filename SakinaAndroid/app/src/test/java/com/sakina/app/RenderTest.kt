@@ -303,4 +303,11 @@ private fun SakinaTheme(content: @androidx.compose.runtime.Composable () -> Unit
         }
     }
 }
+
+    /** The listening screen itself: the picture band, the ayahs, the player. */
+    @Test
+    fun quranReader() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "ar"))
+        paparazzi.snapshot(name = "quran-reader") { SakinaTheme { QuranListenReader(1, Reciter.ALAFASY, onBack = {}) } }
+    }
 }

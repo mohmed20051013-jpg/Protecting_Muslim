@@ -8,6 +8,15 @@ import androidx.compose.foundation.layout.Box
 
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import kotlinx.coroutines.delay
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -373,7 +382,7 @@ private fun PlayerButton(icon: androidx.compose.ui.graphics.vector.ImageVector, 
 }
 
 @Composable
-private fun QuranListenReader(number: Int, reciter: Reciter, onBack: () -> Unit) {
+internal fun QuranListenReader(number: Int, reciter: Reciter, onBack: () -> Unit) {
     val context = LocalContext.current
     val detail by produceState<SurahDetail?>(initialValue = null, number) {
         value = withContext(Dispatchers.IO) { runCatching { QuranData.surah(context, number) }.getOrNull() }
@@ -383,6 +392,19 @@ private fun QuranListenReader(number: Int, reciter: Reciter, onBack: () -> Unit)
     // screen does not stop it: the service keeps it running and the notification
     // and lock screen control the same object this screen draws.
     val playback = QuranPlayback.state
+    // The pictures: a band at the top that changes on its own, and two switches -
+    // one that removes them, one that leaves the sound and the pictures alone.
+    var imagesShown by remember { mutableStateOf(QuranImages.shown(context)) }
+    var photoOnly by remember { mutableStateOf(false) }
+    var shot by remember { mutableIntStateOf(0) }
+    val seconds = QuranImages.seconds(context)
+    LaunchedEffect(imagesShown, seconds) {
+        if (!imagesShown) return@LaunchedEffect
+        while (true) {
+            delay(seconds * 1000L)
+            shot = (shot + 1) % QuranImages.all.size
+        }
+    }
     val current = if (playback.surah == number) playback.ayah else -1
     val loading = playback.surah == number && playback.loading
     val failed = playback.surah == number && playback.failed
@@ -433,6 +455,28 @@ private fun QuranListenReader(number: Int, reciter: Reciter, onBack: () -> Unit)
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+            if (imagesShown) {
+                Text(
+                    stringResource(if (photoOnly) R.string.quran_photo_back else R.string.quran_photo_only),
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .clickable { photoOnly = !photoOnly }
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                )
+            }
+            Icon(
+                if (imagesShown) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                contentDescription = stringResource(if (imagesShown) R.string.quran_photo_hide else R.string.quran_photo_show),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(24.dp).clip(CircleShape).clickable {
+                    imagesShown = !imagesShown
+                    QuranImages.setShown(context, imagesShown)
+                    if (!imagesShown) photoOnly = false
+                }
+            )
             Icon(
                 if (paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
                 contentDescription = stringResource(if (paused) R.string.quran_play else R.string.quran_pause),
@@ -475,8 +519,29 @@ private fun QuranListenReader(number: Int, reciter: Reciter, onBack: () -> Unit)
                 textAlign = TextAlign.Start
             )
         }
+        if (imagesShown) {
+            Crossfade(
+                targetState = QuranImages.all[shot],
+                animationSpec = tween(900),
+                label = "nature"
+            ) { picture ->
+                Image(
+                    painter = painterResource(picture),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(if (photoOnly) 430.dp else 190.dp)
+                        .clip(RoundedCornerShape(22.dp))
+                )
+            }
+        }
         val ayahs = detail?.ayahs.orEmpty()
-        LazyColumn(state = state, modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyColumn(
+            state = state,
+            modifier = if (photoOnly) Modifier.height(0.dp) else Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             items(ayahs, key = { it.n }) { ayah ->
                 val playing = ayah.n - 1 == current
                 Surface(

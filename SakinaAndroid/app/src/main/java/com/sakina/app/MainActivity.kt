@@ -2502,6 +2502,33 @@ private fun SettingsScreen(activity: MainActivity) {
                 prefs.edit().putBoolean("hide_exit_button", it).apply()
                 status = activity.getString(if (it) R.string.settings_hidden_on else R.string.settings_hidden_off)
             }
+            // How fast the pictures on the listening screen change. Two seconds is
+            // his own default; the longer ones are there because two is fast.
+            Text(
+                stringResource(R.string.quran_photo_seconds),
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(top = 10.dp)
+            )
+            Text(
+                stringResource(R.string.quran_photo_seconds_note),
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            var photoSeconds by remember { mutableIntStateOf(QuranImages.seconds(activity)) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                QuranImages.CHOICES.forEach { choice ->
+                    CategoryChip(
+                        plainDigits(choice) + " " + stringResource(R.string.quran_seconds_short),
+                        photoSeconds == choice,
+                        Modifier.weight(1f)
+                    ) {
+                        photoSeconds = choice
+                        QuranImages.setSeconds(activity, choice)
+                    }
+                }
+            }
             Text(
                 stringResource(R.string.settings_call_length),
                 fontSize = 13.sp,

@@ -666,4 +666,12 @@
     <string name="quran_previous">Назад</string>
     <string name="quran_next">Далее</string>
     <string name="quran_offline_on_phone_count">На устройстве: %1$s сур</string>
+    <!-- The picture band on the listening screen and its two switches. -->
+    <string name="quran_photo_only">Только звук</string>
+    <string name="quran_photo_back">Показать текст</string>
+    <string name="quran_photo_hide">Убрать изображения</string>
+    <string name="quran_photo_show">Показать изображения</string>
+    <string name="quran_photo_seconds">Интервал изображений</string>
+    <string name="quran_photo_seconds_note">Сколько секунд каждое изображение держится на экране</string>
+    <string name="quran_seconds_short">с</string>
 </resources>

@@ -673,4 +673,12 @@
     <string name="quran_previous">السابقة</string>
     <string name="quran_next">التالية</string>
     <string name="quran_offline_on_phone_count">المحمّل على الجهاز: %1$s سورة</string>
+    <!-- The picture band on the listening screen and its two switches. -->
+    <string name="quran_photo_only">صوت فقط</string>
+    <string name="quran_photo_back">إظهار النص</string>
+    <string name="quran_photo_hide">شيل الصور</string>
+    <string name="quran_photo_show">رجّع الصور</string>
+    <string name="quran_photo_seconds">مدة الصورة</string>
+    <string name="quran_photo_seconds_note">كل كام ثانية تتغيّر الصورة في شاشة الاستماع</string>
+    <string name="quran_seconds_short">ث</string>
 </resources>
