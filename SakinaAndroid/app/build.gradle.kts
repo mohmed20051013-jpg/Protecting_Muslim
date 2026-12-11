@@ -13,8 +13,8 @@ android {
         applicationId = "com.sakina.app"
         minSdk = 21
         targetSdk = 35
-        versionCode = 33
-        versionName = "1.6.25"
+        versionCode = 34
+        versionName = "1.6.26"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
