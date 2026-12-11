@@ -332,6 +332,33 @@ private fun SakinaTheme(content: @androidx.compose.runtime.Composable () -> Unit
     @Test
     fun ongoingNotificationEnglish() {
         paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "en"))
-        paparazzi.snapshot(name = "ongoing-notif-en") { SakinaTheme { SnapshotOngoingNotification(english = true) } }
+        // English is drawn left to right: forcing the app's RTL here would flip the
+        // countdown and put the Hijri day at the end of the line, which is not what an
+        // English phone shows.
+        paparazzi.snapshot(name = "ongoing-notif-en") {
+            androidx.compose.material3.MaterialTheme {
+                androidx.compose.runtime.CompositionLocalProvider(
+                    androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr
+                ) { SnapshotOngoingNotification(english = true) }
+            }
+        }
     }
+
+    private fun notifV2(name: String, english: Boolean, dark: Boolean, locale: String) {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = locale))
+        paparazzi.snapshot(name = name) {
+            androidx.compose.material3.MaterialTheme {
+                androidx.compose.runtime.CompositionLocalProvider(
+                    androidx.compose.ui.platform.LocalLayoutDirection provides
+                        if (english) androidx.compose.ui.unit.LayoutDirection.Ltr
+                        else androidx.compose.ui.unit.LayoutDirection.Rtl
+                ) { SnapshotOngoingNotificationV2(english = english, dark = dark) }
+            }
+        }
+    }
+
+    @Test fun notifV2ArabicLight() = notifV2("notif-v2-ar-light", english = false, dark = false, locale = "ar")
+    @Test fun notifV2ArabicDark() = notifV2("notif-v2-ar-dark", english = false, dark = true, locale = "ar")
+    @Test fun notifV2EnglishLight() = notifV2("notif-v2-en-light", english = true, dark = false, locale = "en")
+    @Test fun notifV2EnglishDark() = notifV2("notif-v2-en-dark", english = true, dark = true, locale = "en")
 }
