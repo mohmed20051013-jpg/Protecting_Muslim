@@ -21,7 +21,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -296,7 +295,7 @@ private fun QuranListenList(
                         .padding(horizontal = 8.dp, vertical = 4.dp)
                 )
             }
-            LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 84.dp)) {
+            LazyColumn(Modifier.weight(1f)) {
                 itemsIndexed(surahs, key = { _, s -> s.number }) { index, info ->
                     Surface(
                         color = if (index % 2 == 1) MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
@@ -329,7 +328,7 @@ private fun QuranListenList(
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(top = 2.dp)
             )
-            LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 84.dp)) {
+            LazyColumn(Modifier.weight(1f)) {
                 itemsIndexed(shown, key = { _, r -> r.id }) { index, entry ->
                     ReciterRow(
                         reciter = entry,
@@ -350,7 +349,7 @@ private fun QuranListenList(
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(top = 2.dp)
             )
-            LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 84.dp)) {
+            LazyColumn(Modifier.weight(1f)) {
                 itemsIndexed(surahs.filter { it.number in downloaded }, key = { _, s -> s.number }) { index, info ->
                     Surface(
                         color = if (index % 2 == 1) MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
