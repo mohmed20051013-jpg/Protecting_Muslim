@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The card on a light shade: Sakina's cream, with a gold hairline border. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#FBF6EA" />
+    <corners android:radius="18dp" />
+    <stroke android:width="1.5dp" android:color="#D8C79A" />
+</shape>

@@ -19,6 +19,9 @@ class BootReceiver : BroadcastReceiver() {
          */
         fun rearm(context: Context) {
             PrayerCalendar.ensure(context)
+            // The shade card is rebuilt after a reboot too, so a restart does not leave
+            // him without the countdown he had before it.
+            runCatching { OngoingNotification.update(context) }
             Scheduler.scheduleAll(context)
             Scheduler.scheduleRecheck(context)
             // A reboot, a clock change or an app update can land inside a window

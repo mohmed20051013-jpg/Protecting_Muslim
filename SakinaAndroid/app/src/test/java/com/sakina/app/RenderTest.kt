@@ -1,5 +1,9 @@
 package com.sakina.app
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
 import org.junit.Rule
@@ -361,4 +365,61 @@ private fun SakinaTheme(content: @androidx.compose.runtime.Composable () -> Unit
     @Test fun notifV2ArabicDark() = notifV2("notif-v2-ar-dark", english = false, dark = true, locale = "ar")
     @Test fun notifV2EnglishLight() = notifV2("notif-v2-en-light", english = true, dark = false, locale = "en")
     @Test fun notifV2EnglishDark() = notifV2("notif-v2-en-dark", english = true, dark = true, locale = "en")
+
+    @Test
+    fun notificationsStepArabic() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "ar"))
+        paparazzi.snapshot(name = "notif-step-ar") {
+            androidx.compose.material3.MaterialTheme {
+                androidx.compose.runtime.CompositionLocalProvider(
+                    androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl
+                ) { NotificationsStep(onDone = {}, onAsk = {}) }
+            }
+        }
+    }
+
+    /** The real notification layout, inflated, so the pixels come from what the phone draws. */
+    private fun notifLayout(name: String, night: Boolean, locale: String) {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = locale))
+        paparazzi.snapshot(name = name) {
+            androidx.compose.foundation.layout.Box(
+                androidx.compose.ui.Modifier.fillMaxSize()
+                    .background(if (night) androidx.compose.ui.graphics.Color(0xFF0C1512) else androidx.compose.ui.graphics.Color(0xFFEDEFF3))
+                    .padding(14.dp)
+            ) {
+                androidx.compose.ui.viewinterop.AndroidView(factory = { ctx ->
+                    android.view.LayoutInflater.from(ctx).inflate(R.layout.notification_ongoing, null).apply {
+                        setBackgroundResource(if (night) R.drawable.notif_card_dark else R.drawable.notif_card_light)
+                        val onCard = if (night) android.graphics.Color.parseColor("#F3EFE2") else android.graphics.Color.parseColor("#14332A")
+                        val muted = if (night) android.graphics.Color.parseColor("#A9BDB3") else android.graphics.Color.parseColor("#5B6B63")
+                        val accent = if (night) android.graphics.Color.parseColor("#E0C77E") else android.graphics.Color.parseColor("#8C6F2E")
+                        findViewById<android.widget.TextView>(R.id.notif_app).apply {
+                            text = ctx.getString(R.string.app_name); setTextColor(muted)
+                        }
+                        findViewById<android.widget.TextView>(R.id.notif_prayer).apply {
+                            text = ctx.getString(R.string.prayer_asr); setTextColor(onCard)
+                        }
+                        findViewById<android.widget.TextView>(R.id.notif_hijri).apply {
+                            text = Hijri.of(java.time.LocalDate.of(2026, 12, 11)).text(ctx); setTextColor(muted)
+                        }
+                        findViewById<android.widget.TextView>(R.id.notif_remaining_label).apply {
+                            text = ctx.getString(R.string.notif_remaining_label); setTextColor(muted)
+                        }
+                        findViewById<android.widget.Chronometer>(R.id.notif_countdown).apply {
+                            setTextColor(accent)
+                            // Count down first, then set the moment to count to: the
+                            // other order makes the chronometer print absolute hours.
+                            if (android.os.Build.VERSION.SDK_INT >= 24) isCountDown = true
+                            base = android.os.SystemClock.elapsedRealtime() + 58 * 60 * 1000
+                            start()
+                        }
+                    }
+                })
+            }
+        }
+    }
+
+    @Test fun notifLayoutArabicLight() = notifLayout("notif-layout-ar-light", night = false, locale = "ar")
+    @Test fun notifLayoutArabicDark() = notifLayout("notif-layout-ar-dark", night = true, locale = "ar")
+    @Test fun notifLayoutEnglishLight() = notifLayout("notif-layout-en-light", night = false, locale = "en")
 }

@@ -314,6 +314,45 @@ private fun SakinaApp(activity: MainActivity) {
                 }
                 return@MaterialTheme
             }
+            // One step for notifications between the language and the rest of the tour:
+            // asked once, never a wall, and it can be changed later in settings.
+            // The shade card follows the app: every time he opens it, the countdown is
+            // pointed at the right prayer again.
+            androidx.compose.runtime.LaunchedEffect(Unit) {
+                runCatching { OngoingNotification.update(activity) }
+            }
+            var notifRefresh by remember { mutableIntStateOf(0) }
+            var notifStepDone by remember {
+                mutableStateOf(activity.getSharedPreferences("sakina", Context.MODE_PRIVATE)
+                    .getBoolean("notif_step_done", false))
+            }
+            if (!notifStepDone) {
+                CompositionLocalProvider(
+                    LocalBrand provides brandFor(chosen, true),
+                    LocalDark provides true
+                ) {
+                    val askPermission = androidx.activity.compose.rememberLauncherForActivityResult(
+                        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+                    ) { _ ->
+                        activity.getSharedPreferences("sakina", Context.MODE_PRIVATE)
+                            .edit().putBoolean("notif_asked", true).apply()
+                        notifRefresh++
+                    }
+                    NotificationsStep(
+                        onDone = {
+                            activity.getSharedPreferences("sakina", Context.MODE_PRIVATE)
+                                .edit().putBoolean("notif_step_done", true).apply()
+                            notifStepDone = true
+                        },
+                        onAsk = {
+                            if (Build.VERSION.SDK_INT >= 33) {
+                                askPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                            }
+                        }
+                    )
+                }
+                return@MaterialTheme
+            }
             var onboarded by remember {
                 val saved = activity.getSharedPreferences("sakina", Context.MODE_PRIVATE).getBoolean("onboarded", false)
                 mutableStateOf(saved || activity.intent?.getBooleanExtra("onboarded", false) == true)
