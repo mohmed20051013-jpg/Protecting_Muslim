@@ -23,6 +23,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -101,6 +105,9 @@ fun Context.inLang(): Context {
  */
 @Composable
 internal fun LanguageScreen(selected: Lang = Lang.AR, onPick: (Lang) -> Unit) {
+    // Tapping a row marks it; nothing changes until he confirms, so a stray tap on
+    // the way to the button cannot rebuild the app in a language he did not choose.
+    var picked by remember { mutableStateOf(selected) }
     Box(
         Modifier
             .fillMaxSize()
@@ -139,7 +146,7 @@ internal fun LanguageScreen(selected: Lang = Lang.AR, onPick: (Lang) -> Unit) {
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(18.dp))
                         .background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.06f))
-                        .clickable { onPick(lang) }
+                        .clickable { picked = lang }
                         .padding(horizontal = 18.dp, vertical = 16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -150,7 +157,7 @@ internal fun LanguageScreen(selected: Lang = Lang.AR, onPick: (Lang) -> Unit) {
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.weight(1f)
                     )
-                    if (lang == selected) {
+                    if (lang == picked) {
                         Icon(
                             Icons.Rounded.CheckCircle,
                             contentDescription = null,
@@ -159,6 +166,21 @@ internal fun LanguageScreen(selected: Lang = Lang.AR, onPick: (Lang) -> Unit) {
                         )
                     }
                 }
+            }
+            Spacer(Modifier.height(10.dp))
+            androidx.compose.material3.Surface(
+                color = GoldBright,
+                shape = RoundedCornerShape(50),
+                modifier = Modifier.fillMaxWidth().clickable { onPick(picked) }
+            ) {
+                Text(
+                    stringResource(R.string.lang_confirm),
+                    color = Ink,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp)
+                )
             }
         }
     }

@@ -2301,6 +2301,58 @@ private fun SettingsScreen(activity: MainActivity) {
             Accent.settings
         )
 
+        // Language after the first launch lives here too, not only on the welcome
+        // screen: a reader who picked the wrong one on day one had no way back.
+        var langOpen by remember { mutableStateOf(false) }
+        val currentLang = LangStore.chosen(activity) ?: Lang.AR
+        Surface(
+            color = MaterialTheme.colorScheme.surface,
+            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier.fillMaxWidth().clickable { langOpen = !langOpen }
+        ) {
+            Column(
+                Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(R.string.settings_language),
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(currentLang.label, fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
+                }
+                if (langOpen) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Lang.offered.forEach { lang ->
+                            val on = lang == currentLang
+                            Surface(
+                                color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+                                shape = RoundedCornerShape(50),
+                                modifier = Modifier.weight(1f).clickable {
+                                    LangStore.set(activity, lang)
+                                    activity.recreate()
+                                }
+                            ) {
+                                Text(
+                                    lang.label,
+                                    fontSize = 11.sp,
+                                    textAlign = TextAlign.Center,
+                                    color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         // His answer to whatever he just tapped, at the top of the screen where
         // he can see it. It used to sit at the very bottom of a long scroll, so
         // a switch near the top confirmed itself somewhere off screen.
