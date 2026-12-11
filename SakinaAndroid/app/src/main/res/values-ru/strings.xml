@@ -659,6 +659,12 @@
     <string name="quran_listen_title">Слушать и скачивать</string>
     <string name="quran_listen_search">Поиск по чтецу</string>
     <string name="quran_tab_online">Онлайн</string>
+    <string name="quran_needs_internet">Разделу онлайн нужно подключение к интернету. Подключитесь и откройте снова.</string>
+    <string name="quran_opening">Открытие…</string>
+    <string name="quran_download_short">Скачать</string>
+    <string name="quran_reading_file">Чтение файла…</string>
+    <string name="settings_language">Язык</string>
+    <string name="lang_confirm">Подтвердить</string>
     <string name="quran_tab_offline">Офлайн</string>
     <string name="quran_reciters">Чтецы</string>
     <string name="quran_reciter_kind">Мураттал</string>

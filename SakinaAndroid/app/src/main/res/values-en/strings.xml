@@ -649,6 +649,12 @@
     <string name="quran_listen_title">Listen and download</string>
     <string name="quran_listen_search">Search by reciter</string>
     <string name="quran_tab_online">Online</string>
+    <string name="quran_needs_internet">The online section needs an internet connection. Connect, then open it again.</string>
+    <string name="quran_opening">Opening…</string>
+    <string name="quran_download_short">Download</string>
+    <string name="quran_reading_file">Reading the file…</string>
+    <string name="settings_language">Language</string>
+    <string name="lang_confirm">Confirm</string>
     <string name="quran_tab_offline">Offline</string>
     <string name="quran_reciters">Reciters</string>
     <string name="quran_reciter_kind">Murattal</string>

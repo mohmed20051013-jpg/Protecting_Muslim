@@ -666,6 +666,12 @@
     <string name="quran_listen_title">استماع وتنزيل القرآن</string>
     <string name="quran_listen_search">ابحث باسم القارئ</string>
     <string name="quran_tab_online">أونلاين</string>
+    <string name="quran_needs_internet">قسم أونلاين محتاج نت. وصّل النت وافتحه تاني.</string>
+    <string name="quran_opening">جارٍ الفتح…</string>
+    <string name="quran_download_short">تحميل</string>
+    <string name="quran_reading_file">جارٍ قراءة الملف…</string>
+    <string name="settings_language">اللغة</string>
+    <string name="lang_confirm">تأكيد</string>
     <string name="quran_tab_offline">أوفلاين</string>
     <string name="quran_reciters">القراء</string>
     <string name="quran_reciter_kind">مرتل</string>

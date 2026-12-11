@@ -44,6 +44,7 @@ import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -112,6 +113,24 @@ private fun QuranListenList(
     // A reciter is a step, not a shortcut: choosing one shows every surah for him to
     // pick from, because jumping straight into a surah he did not choose is not his.
     var choseReciter by remember { mutableStateOf(false) }
+    // The online section only says it needs a connection when the phone has none,
+    // and a tap that needs the network is checked first so it shows a sentence
+    // instead of opening an empty player.
+    var netUp by remember { mutableStateOf(NetworkUp.now(context)) }
+    var opening by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val openSurah: (Int) -> Unit = { number ->
+        if (!NetworkUp.now(context)) {
+            netUp = false
+        } else {
+            netUp = true
+            opening = true
+            scope.launch { delay(500); onOpen(number); opening = false }
+        }
+    }
+    LaunchedEffect(online) {
+        while (true) { netUp = NetworkUp.now(context); delay(3_000) }
+    }
     val playback = QuranPlayback.state
     val shown = remember(query) {
         val q = query.trim()
@@ -179,12 +198,23 @@ private fun QuranListenList(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Icon(
-                    Icons.Rounded.Download,
-                    contentDescription = stringResource(R.string.quran_offline_button),
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(22.dp).clip(CircleShape).clickable(onClick = onOffline)
-                )
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable(onClick = onOffline).padding(horizontal = 6.dp, vertical = 2.dp)
+                ) {
+                    Icon(
+                        Icons.Rounded.Download,
+                        contentDescription = stringResource(R.string.quran_offline_button),
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(26.dp)
+                    )
+                    Text(
+                        stringResource(R.string.quran_download_short),
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
             }
         }
         // Online and offline as two tabs, the chosen one filled.
@@ -223,6 +253,31 @@ private fun QuranListenList(
                     }
                 }
         }
+        if (online && !netUp) {
+            Text(
+                stringResource(R.string.quran_needs_internet),
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
+        if (opening) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(16.dp),
+                    strokeWidth = 2.dp,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    stringResource(R.string.quran_opening),
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
         if (online && choseReciter) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Text(
@@ -246,7 +301,7 @@ private fun QuranListenList(
                         color = if (index % 2 == 1) MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
                         else MaterialTheme.colorScheme.surface,
                         shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth().clickable { onOpen(info.number) }
+                        modifier = Modifier.fillMaxWidth().clickable { openSurah(info.number) }
                     ) {
                         Row(
                             Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -279,7 +334,10 @@ private fun QuranListenList(
                         reciter = entry,
                         chosen = entry == reciter,
                         striped = index % 2 == 1,
-                        onClick = { onReciter(entry); choseReciter = true }
+                        onClick = {
+                            if (!NetworkUp.now(context)) netUp = false
+                            else { onReciter(entry); choseReciter = true }
+                        }
                     )
                 }
             }
@@ -297,7 +355,7 @@ private fun QuranListenList(
                         color = if (index % 2 == 1) MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
                         else MaterialTheme.colorScheme.surface,
                         shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth().clickable { onOpen(info.number) }
+                        modifier = Modifier.fillMaxWidth().clickable { openSurah(info.number) }
                     ) {
                         Row(
                             Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -749,12 +807,33 @@ fun QuranOfflineScreen(onBack: () -> Unit) {
             Text(message, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         val total = sizes.values.sum()
-        Text(
-            if (picked.isEmpty()) stringResource(R.string.quran_offline_pick)
-            else stringResource(R.string.quran_offline_total, plainDigits(picked.size), megabytes(total)),
-            fontSize = 12.sp,
-            color = MaterialTheme.colorScheme.onSurface
-        )
+        // Sizes are measured on the wire, not guessed: until every picked surah has a
+        // real number the line says it is still reading instead of showing a total.
+        val reading = picked.isNotEmpty() && sizes.size < picked.size
+        if (reading) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(14.dp),
+                    strokeWidth = 2.dp,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    stringResource(R.string.quran_reading_file),
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+        } else {
+            Text(
+                if (picked.isEmpty()) stringResource(R.string.quran_offline_pick)
+                else stringResource(R.string.quran_offline_total, plainDigits(picked.size), megabytes(total)),
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
         val ready = picked.isNotEmpty() && sizes.size == picked.size && busy.isEmpty()
         Surface(
             color = if (ready) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
