@@ -635,4 +635,9 @@
     <string name="quran_offline_failed">The download stopped. What was saved stays, and trying again resumes from there.</string>
     <string name="quran_audio_skipped">%1$s ayahs could not be loaded, so the recitation moved past them.</string>
     <string name="quran_audio_loading">Loading the recitation…</string>
+    <!-- What the reader says instead of closing the app. -->
+    <string name="quran_load_failed">The surah could not be opened from this copy of the app. Try again, and if it keeps happening, reinstall the app.</string>
+    <string name="quran_retry">Try again</string>
+    <string name="quran_empty">This copy has no text for this surah.</string>
+    <string name="quran_tafsir_loading">Loading the tafsir…</string>
 </resources>

@@ -652,4 +652,9 @@
     <string name="quran_offline_failed">توقف التنزيل. المحفوظ بقي، وأعد المحاولة ليُكمل من حيث توقف.</string>
     <string name="quran_audio_skipped">مش عارفين نحمّل %1$s آية، وعدّينا للي بعدها.</string>
     <string name="quran_audio_loading">بنحمّل التلاوة…</string>
+    <!-- What the reader says instead of closing the app. -->
+    <string name="quran_load_failed">مش قادرين نفتح السورة من نسخة التطبيق. جرّب تاني، ولو اتكرر ثبّت التطبيق من جديد.</string>
+    <string name="quran_retry">جرّب تاني</string>
+    <string name="quran_empty">مفيش نص للسورة دي في النسخة.</string>
+    <string name="quran_tafsir_loading">بنحمّل التفسير…</string>
 </resources>

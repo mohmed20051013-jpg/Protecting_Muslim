@@ -20,7 +20,6 @@ data class Ayah(
     val n: Int,
     val nGlobal: Int,
     val text: String,
-    val tafsir: String,
     val page: Int,
     val juz: Int,
     val sajda: Boolean
@@ -41,7 +40,11 @@ data class SurahDetail(
  */
 object QuranData {
     private var index: List<SurahInfo>? = null
-    private val loaded = HashMap<Int, SurahDetail>()
+    /** The one surah on screen. See the note in [surah]. */
+    private var cached: Pair<Int, SurahDetail>? = null
+
+    /** The tafsir he has actually opened, a few at a time. */
+    private val tafsirCache = LinkedHashMap<Pair<Int, Int>, String>()
 
     fun index(context: Context): List<SurahInfo> {
         index?.let { return it }
@@ -64,7 +67,7 @@ object QuranData {
     }
 
     fun surah(context: Context, number: Int): SurahDetail {
-        loaded[number]?.let { return it }
+        cached?.takeIf { it.first == number }?.let { return it.second }
         val o = JSONObject(read(context, "quran/surah/%03d.json".format(number)))
         val info = index(context).first { it.number == number }
         val array = o.getJSONArray("ayahs")
@@ -75,7 +78,6 @@ object QuranData {
                 n = a.getInt("n"),
                 nGlobal = a.optInt("n_global"),
                 text = a.getString("text"),
-                tafsir = a.optString("tafsir"),
                 page = a.optInt("page"),
                 juz = a.optInt("juz"),
                 sajda = a.optBoolean("sajda", false)
@@ -87,8 +89,35 @@ object QuranData {
             bismillahText = o.optString("bismillah_text").takeIf { it.isNotBlank() },
             ayahs = ayahs
         )
-        loaded[number] = detail
+        // Only the surah on screen is held: a reader that keeps every surah he has
+        // opened holds the whole book before long, and Al-Baqarah alone is several
+        // megabytes of text.
+        cached = number to detail
         return detail
+    }
+
+    /**
+     * The tafsir of one ayah, read when it is asked for.
+     *
+     * It is not held with the text: keeping both for a whole surah doubles what the
+     * reader carries for a panel that is closed most of the time. Only the handful
+     * he actually opens are kept, and the file is read again for them.
+     */
+    fun tafsir(context: Context, number: Int, ayah: Int): String {
+        val key = number to ayah
+        tafsirCache[key]?.let { return it }
+        val text = runCatching {
+            val o = JSONObject(read(context, "quran/surah/%03d.json".format(number)))
+            val array = o.getJSONArray("ayahs")
+            (0 until array.length())
+                .map { array.getJSONObject(it) }
+                .firstOrNull { it.optInt("n") == ayah }
+                ?.optString("tafsir")
+                .orEmpty()
+        }.getOrDefault("")
+        if (tafsirCache.size >= 8) tafsirCache.remove(tafsirCache.keys.first())
+        tafsirCache[key] = text
+        return text
     }
 
     private fun read(context: Context, path: String): String =

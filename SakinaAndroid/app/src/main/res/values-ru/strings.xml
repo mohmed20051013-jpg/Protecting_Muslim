@@ -645,4 +645,9 @@
     <string name="quran_offline_failed">Загрузка прервалась. Сохранённое осталось; повторная попытка продолжит с этого места.</string>
     <string name="quran_audio_skipped">Не удалось загрузить аятов: %1$s; чтение продолжилось дальше.</string>
     <string name="quran_audio_loading">Загрузка чтения…</string>
+    <!-- What the reader says instead of closing the app. -->
+    <string name="quran_load_failed">Не удалось открыть суру из этой копии приложения. Попробуйте снова, а если повторится, переустановите приложение.</string>
+    <string name="quran_retry">Попробовать снова</string>
+    <string name="quran_empty">В этой копии нет текста этой суры.</string>
+    <string name="quran_tafsir_loading">Загрузка тафсира…</string>
 </resources>

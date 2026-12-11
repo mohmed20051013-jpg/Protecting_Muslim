@@ -29,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.LaunchedEffect
@@ -212,8 +213,19 @@ private fun SurahRow(surah: SurahInfo, onClick: () -> Unit) {
 @Composable
 private fun SurahReader(number: Int, onBack: () -> Unit) {
     val context = LocalContext.current
-    val detail by produceState<SurahDetail?>(initialValue = null, number) {
-        value = withContext(Dispatchers.IO) { QuranData.surah(context, number) }
+    // A surah that will not open says so and offers the tap again. Before this it
+    // threw inside the coroutine and took the whole app down on a core screen.
+    var attempt by remember(number) { mutableIntStateOf(0) }
+    var openFailed by remember(number) { mutableStateOf(false) }
+    val detail by produceState<SurahDetail?>(initialValue = null, number, attempt) {
+        value = withContext(Dispatchers.IO) {
+            runCatching { QuranData.surah(context, number) }
+                .onFailure {
+                    android.util.Log.e("SakinaQuran", "surah $number refused", it)
+                    openFailed = true
+                }
+                .getOrNull()
+        }
     }
     val accent = Accent.adhkar
     // Remembered so the list can offer to carry on where he stopped.
@@ -223,6 +235,13 @@ private fun SurahReader(number: Int, onBack: () -> Unit) {
     }
     var selected by remember(number) { mutableStateOf(1) }
     var tafsirOpen by remember(number) { mutableStateOf(false) }
+    // The tafsir is read when he asks for it, not carried with the surah.
+    var tafsirText by remember(number, selected) { mutableStateOf<String?>(null) }
+    LaunchedEffect(tafsirOpen, selected, number) {
+        if (!tafsirOpen) return@LaunchedEffect
+        tafsirText = null
+        tafsirText = withContext(Dispatchers.IO) { QuranData.tafsir(context, number, selected) }
+    }
     // Back closes the tafsir first, then the surah, then the list: it never
     // closes the app from inside a page he is reading.
     BackHandler(enabled = tafsirOpen) { tafsirOpen = false }
@@ -251,7 +270,7 @@ private fun SurahReader(number: Int, onBack: () -> Unit) {
                     fontSize = 24.sp,
                     color = MaterialTheme.colorScheme.primary
                 )
-                if (loaded != null) {
+                if (loaded != null && loaded.ayahs.isNotEmpty()) {
                     Text(
                         (if (loaded.info.meccan) stringResource(R.string.quran_meccan) else stringResource(R.string.quran_medinan)) +
                             " · " +
@@ -269,7 +288,40 @@ private fun SurahReader(number: Int, onBack: () -> Unit) {
         }
         if (loaded == null) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Text(stringResource(R.string.quran_loading), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+                if (openFailed) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text(
+                            stringResource(R.string.quran_load_failed),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 13.sp,
+                            textAlign = TextAlign.Center
+                        )
+                        Text(
+                            stringResource(R.string.quran_retry),
+                            color = accent,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable { openFailed = false; attempt += 1 }
+                                .padding(horizontal = 14.dp, vertical = 8.dp)
+                        )
+                    }
+                } else {
+                    Text(stringResource(R.string.quran_loading), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+                }
+            }
+        } else if (loaded.ayahs.isEmpty()) {
+            // A file that parses but carries no ayahs is shown as that, not as a crash.
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Text(
+                    stringResource(R.string.quran_empty),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 13.sp
+                )
             }
         } else {
             val chosen = loaded.ayahs.firstOrNull { it.n == selected } ?: loaded.ayahs.first()
@@ -317,7 +369,8 @@ private fun SurahReader(number: Int, onBack: () -> Unit) {
             }
             if (tafsirOpen) {
                 TafsirPanel(
-                    ayah = chosen,
+                    ayahNumber = chosen.n,
+                    tafsir = tafsirText,
                     onClose = { tafsirOpen = false },
                     modifier = Modifier
                         .weight(0.45f)
@@ -397,11 +450,16 @@ private fun AyahLine(ayah: Ayah, accent: Color, isSelected: Boolean, onClick: ()
 }
 
 @Composable
-private fun TafsirPanel(ayah: Ayah, onClose: () -> Unit, modifier: Modifier = Modifier) {
+private fun TafsirPanel(
+    ayahNumber: Int,
+    tafsir: String?,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     GlassCard(modifier, accent = Accent.dua, shape = RoundedCornerShape(24.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                stringResource(R.string.quran_tafsir_source, plainDigits(ayah.n)),
+                stringResource(R.string.quran_tafsir_source, plainDigits(ayahNumber)),
                 fontSize = 12.sp,
                 color = Accent.dua,
                 modifier = Modifier.weight(1f)
@@ -423,7 +481,7 @@ private fun TafsirPanel(ayah: Ayah, onClose: () -> Unit, modifier: Modifier = Mo
                 .verticalScroll(rememberScrollState())
         ) {
             Text(
-                ayah.tafsir,
+                tafsir ?: stringResource(R.string.quran_tafsir_loading),
                 fontSize = 15.sp,
                 lineHeight = 29.sp,
                 color = MaterialTheme.colorScheme.onSurface
