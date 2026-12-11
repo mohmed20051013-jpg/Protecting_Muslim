@@ -322,4 +322,16 @@ private fun SakinaTheme(content: @androidx.compose.runtime.Composable () -> Unit
         paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "en"))
         paparazzi.snapshot(name = "alt-names-en") { SnapshotAltNames("battery") }
     }
+
+    @Test
+    fun ongoingNotificationArabic() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "ar"))
+        paparazzi.snapshot(name = "ongoing-notif-ar") { SakinaTheme { SnapshotOngoingNotification(english = false) } }
+    }
+
+    @Test
+    fun ongoingNotificationEnglish() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "en"))
+        paparazzi.snapshot(name = "ongoing-notif-en") { SakinaTheme { SnapshotOngoingNotification(english = true) } }
+    }
 }

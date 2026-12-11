@@ -125,7 +125,11 @@ private fun QuranListenList(
         // What is already on the phone opens in airplane mode: the connection is only
         // asked about when the surah would have to come from the network.
         val info = surahs.firstOrNull { it.number == number }
-        val local = info != null && QuranDownloads.isComplete(context, reciter, number, info.ayahCount)
+        // Reading the folder can only ever answer a question; it must never be able to
+        // stop the screen, so a failure here counts as "not on the phone".
+        val local = runCatching {
+            info != null && QuranDownloads.isComplete(context, reciter, number, info.ayahCount)
+        }.getOrDefault(false)
         if (!local && !NetworkUp.now(context)) {
             netUp = false
         } else {

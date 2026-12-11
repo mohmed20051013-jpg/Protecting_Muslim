@@ -640,6 +640,8 @@
     <string name="quran_offline_on_phone">Сохранено · удалить</string>
     <string name="quran_offline_progress">%1$s · аят %2$s</string>
     <string name="quran_offline_bytes">Загружено %1$s из %2$s МБ · %3$s%</string>
+    <string name="notif_remaining">осталось %1$s</string>
+    <string name="notif_ongoing_title">Следующая молитва</string>
     <string name="quran_offline_pick">Выберите одну или несколько сур, чтобы увидеть размер</string>
     <string name="quran_offline_total">%1$s сур · %2$s</string>
     <string name="quran_offline_start">Скачать</string>

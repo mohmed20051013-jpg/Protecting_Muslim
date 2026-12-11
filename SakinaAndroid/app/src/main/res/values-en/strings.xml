@@ -630,6 +630,8 @@
     <string name="quran_offline_on_phone">Saved · delete</string>
     <string name="quran_offline_progress">%1$s · ayah %2$s</string>
     <string name="quran_offline_bytes">%1$s of %2$s MB downloaded · %3$s%</string>
+    <string name="notif_remaining">%1$s left</string>
+    <string name="notif_ongoing_title">Next prayer</string>
     <string name="quran_offline_pick">Pick one or more surahs to see their size</string>
     <string name="quran_offline_total">%1$s surahs · %2$s</string>
     <string name="quran_offline_start">Download</string>
