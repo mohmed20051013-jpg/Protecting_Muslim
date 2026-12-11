@@ -55,11 +55,11 @@ enum class Lang(val tag: String, val label: String, val rtl: Boolean) {
 
     companion object {
         /**
-         * The languages this build offers. English and Russian are written in the tree
-         * but not offered yet: a language row that switches only part of a screen is a
-         * lie, so each one joins this list once its whole surface is localised.
+         * The languages this build offers: every one whose strings are complete in the
+         * tree, which the parity gate checks before each build. All four are offered,
+         * because a language that ships but cannot be chosen is a language nobody has.
          */
-        val offered: List<Lang> = listOf(AR, EG)
+        val offered: List<Lang> = listOf(AR, EG, EN, RU)
     }
 }
 
@@ -100,7 +100,7 @@ fun Context.inLang(): Context {
  * choice is remembered; it can be changed later from the settings screen.
  */
 @Composable
-internal fun LanguageScreen(onPick: (Lang) -> Unit) {
+internal fun LanguageScreen(selected: Lang = Lang.AR, onPick: (Lang) -> Unit) {
     Box(
         Modifier
             .fillMaxSize()
@@ -150,7 +150,7 @@ internal fun LanguageScreen(onPick: (Lang) -> Unit) {
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.weight(1f)
                     )
-                    if (lang == Lang.AR) {
+                    if (lang == selected) {
                         Icon(
                             Icons.Rounded.CheckCircle,
                             contentDescription = null,

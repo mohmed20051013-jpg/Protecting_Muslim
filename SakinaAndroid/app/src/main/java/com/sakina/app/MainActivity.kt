@@ -306,7 +306,7 @@ private fun SakinaApp(activity: MainActivity) {
                     LocalBrand provides brandFor(chosen, true),
                     LocalDark provides true
                 ) {
-                    LanguageScreen { picked ->
+                    LanguageScreen(selected = LangStore.chosen(activity) ?: Lang.AR) { picked ->
                         LangStore.set(activity, picked)
                         lang = picked
                         activity.recreate()
