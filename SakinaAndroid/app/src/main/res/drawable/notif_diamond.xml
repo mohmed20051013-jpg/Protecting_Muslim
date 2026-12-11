@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The small diamond that marks the sides of the card, as on the approved design. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="9dp" android:height="9dp"
+    android:viewportWidth="9" android:viewportHeight="9">
+    <path android:fillColor="#C9A84E" android:pathData="M4.5,0 L9,4.5 L4.5,9 L0,4.5 Z" />
+</vector>

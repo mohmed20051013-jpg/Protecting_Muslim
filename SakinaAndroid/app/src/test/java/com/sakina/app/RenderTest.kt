@@ -405,13 +405,8 @@ private fun SakinaTheme(content: @androidx.compose.runtime.Composable () -> Unit
                         findViewById<android.widget.TextView>(R.id.notif_remaining_label).apply {
                             text = ctx.getString(R.string.notif_remaining_label); setTextColor(muted)
                         }
-                        findViewById<android.widget.Chronometer>(R.id.notif_countdown).apply {
-                            setTextColor(accent)
-                            // Count down first, then set the moment to count to: the
-                            // other order makes the chronometer print absolute hours.
-                            if (android.os.Build.VERSION.SDK_INT >= 24) isCountDown = true
-                            base = android.os.SystemClock.elapsedRealtime() + 58 * 60 * 1000
-                            start()
+                        findViewById<android.widget.TextView>(R.id.notif_countdown).apply {
+                            text = OngoingNotification.countdownText(58 * 60 * 1000L); setTextColor(accent)
                         }
                     }
                 })

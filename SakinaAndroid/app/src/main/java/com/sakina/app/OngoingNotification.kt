@@ -26,6 +26,8 @@ import java.time.LocalTime
 object OngoingNotification {
 
     const val ID = 7411
+    /** The tick that keeps the number current while the card is on. */
+    const val ACTION_TICK = "com.sakina.app.ONGOING_TICK"
     private const val CHANNEL = "sakina_ongoing"
 
     /** On unless he turns it off; never posted when the phone refuses notifications. */
@@ -79,19 +81,11 @@ object OngoingNotification {
         views.setTextColor(R.id.notif_hijri, muted)
         views.setTextViewText(R.id.notif_remaining_label, context.getString(R.string.notif_remaining_label))
         views.setTextColor(R.id.notif_remaining_label, muted)
+        // The number is ours, in Latin digits like the rest of the app: a Chronometer
+        // would follow the phone's own digits (٥٨:٠٠ on an Arabic phone) and he asked
+        // for the form he approved. It is refreshed whenever the card is rebuilt.
+        views.setTextViewText(R.id.notif_countdown, countdownText(next.second - System.currentTimeMillis()))
         views.setTextColor(R.id.notif_countdown, accent)
-        if (Build.VERSION.SDK_INT >= 24) {
-            views.setChronometerCountDown(R.id.notif_countdown, true)
-        }
-        // A Chronometer counts from the phone's uptime, not from the wall clock: the
-        // base has to be "uptime now + the time left", or it prints absolute hours.
-        val left = (next.second - System.currentTimeMillis()).coerceAtLeast(0L)
-        views.setChronometer(
-            R.id.notif_countdown,
-            android.os.SystemClock.elapsedRealtime() + left,
-            null,
-            true
-        )
 
         val open = PendingIntent.getActivity(
             context, 7411,
@@ -124,9 +118,50 @@ object OngoingNotification {
             manager.createNotificationChannel(channel)
         }
         runCatching { NotificationManagerCompat.from(context).notify(ID, builder.build()) }
+        scheduleTick(context)
+    }
+
+    /** 00:58 in Latin digits, whatever the phone's own numerals are. */
+    fun countdownText(millisLeft: Long): String {
+        val minutes = (millisLeft / 60_000L).coerceAtLeast(0L)
+        return String.format(java.util.Locale.US, "%02d:%02d", minutes / 60, minutes % 60)
+    }
+
+    /**
+     * One tick a minute while the card is on, because the number is drawn by us in
+     * Latin digits rather than by a Chronometer that would follow the phone's own
+     * numerals. This is exactly the cost the settings screen warns about, and it
+     * stops the moment he turns the card off.
+     */
+    fun scheduleTick(context: Context) {
+        if (!enabled(context)) return
+        val manager = context.getSystemService(Context.ALARM_SERVICE) as android.app.AlarmManager
+        val next = PendingIntent.getBroadcast(
+            context, 7412,
+            Intent(context, AlarmReceiver::class.java).setAction(ACTION_TICK),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val at = System.currentTimeMillis() + 60_000L
+        runCatching {
+            if (android.os.Build.VERSION.SDK_INT >= 23) {
+                manager.setExactAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, at, next)
+            } else {
+                manager.setExact(android.app.AlarmManager.RTC_WAKEUP, at, next)
+            }
+        }
     }
 
     fun cancel(context: Context) {
+        runCatching {
+            val manager = context.getSystemService(Context.ALARM_SERVICE) as android.app.AlarmManager
+            manager.cancel(
+                PendingIntent.getBroadcast(
+                    context, 7412,
+                    Intent(context, AlarmReceiver::class.java).setAction(ACTION_TICK),
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+            )
+        }
         runCatching { NotificationManagerCompat.from(context).cancel(ID) }
     }
 }

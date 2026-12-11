@@ -36,6 +36,11 @@ class AlarmReceiver : BroadcastReceiver() {
                 7102,
                 countdownMinutes = Night.GRACE_MIN
             )
+            // The shade card's own minute: redraw it, then ask for the next one.
+            OngoingNotification.ACTION_TICK -> {
+                runCatching { OngoingNotification.update(context) }
+                runCatching { OngoingNotification.scheduleTick(context) }
+            }
             Scheduler.ACTION_LOCK, Scheduler.ACTION_NIGHT_LOCK -> startLock(context, intent)
             Scheduler.ACTION_UNLOCK -> handleUnlock(context)
             Scheduler.ACTION_RESTORE_LOCK -> restoreLock(context)
