@@ -130,6 +130,7 @@
     <string name="ready_mock_desc">Изображение показывает, куда нажать</string>
     <string name="ready_alt_title">Не нашли?</string>
     <string name="ready_alt_body">Названия отличаются от телефона к телефону. На карточке обычное название; если его нет, ищите названия ниже.</string>
+    <string name="ready_alt_english">Шаги записаны по-английски: именно это удалось проверить на этих телефонах.</string>
     <string name="ready_back">Назад</string>
     <string name="ready_footer">Звонки и экстренные службы доступны всегда, время заканчивается само, и вы можете выйти секретным ключом.</string>
     <string name="guide_mock_general">Общие</string>

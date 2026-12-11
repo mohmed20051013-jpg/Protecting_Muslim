@@ -310,4 +310,16 @@ private fun SakinaTheme(content: @androidx.compose.runtime.Composable () -> Unit
         paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "ar"))
         paparazzi.snapshot(name = "quran-reader") { SakinaTheme { QuranListenReader(1, Reciter.ALAFASY, onBack = {}) } }
     }
+
+    @Test
+    fun altNamesArabic() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "ar"))
+        paparazzi.snapshot(name = "alt-names-ar") { SnapshotAltNames("battery") }
+    }
+
+    @Test
+    fun altNamesEnglish() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "en"))
+        paparazzi.snapshot(name = "alt-names-en") { SnapshotAltNames("battery") }
+    }
 }

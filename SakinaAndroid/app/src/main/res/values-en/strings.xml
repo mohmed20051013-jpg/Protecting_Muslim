@@ -53,6 +53,7 @@
     <string name="ready_mock_desc">A picture showing where to tap</string>
     <string name="ready_alt_title">Can\'t find it?</string>
     <string name="ready_alt_body">Names differ from phone to phone. The name on the card is the common one; if you cannot find it, look for the names below.</string>
+    <string name="ready_alt_english">These steps are in English because that is what we could verify on these phones.</string>
     <string name="ready_back">Back</string>
     <string name="ready_footer">Calls and emergency stay reachable at all times, the time ends on its own, and you can leave with the secret key.</string>
     <string name="ready_steps_count">%1$d steps</string>

@@ -30,6 +30,7 @@
     <string name="ready_note_locked">لسه مش محفوظ. كمّل الخطوات اللي تحت وارجع.</string>
     <string name="ready_how">إزاي؟</string>
     <string name="ready_alt_body">الأسماء بتختلف من هاتف لهاتف. الاسم اللي في الكارت هو اللي على أغلب الأجهزة، ولو مش موجود عندك دوّر على الأسماء اللي تحت.</string>
+    <string name="ready_alt_english">الخطوات دي مكتوبة بالإنجليزي لأن ده اللي اتأكدنا منه على الأجهزة دي.</string>
     <string name="ready_footer">المكالمات والطوارئ تبقى متاحة دائماً، والوقت ينتهي وحده، ويمكنك الخروج بالمفتاح السري.</string>
     <string name="guide_mock_key_save">حفظ المفتاح</string>
     <string name="guide_mock_key_hint">من 4 إلى 8 أرقام</string>
@@ -544,7 +545,7 @@
     <string name="notifications_xiaomi_name">App notifications</string>
     <string name="notifications_xiaomi_where">Settings › Notifications &amp; status bar › App notifications › Sakina (HyperOS); Settings › Notifications &amp; Control center › App notifications › Sakina (MIUI)</string>
     <string name="notifications_samsung_name">السماح بالإشعارات</string>
-    <string name="notifications_samsung_where">الضبط ثم الإشعارات ثم إشعارات التطبيق ثم سكينة ثم السماح بالإشعارات</string>
+    <string name="notifications_samsung_where">الضبط ثم التطبيقات ثم سكينة ثم الإشعارات ثم السماح بالإشعارات</string>
     <string name="notifications_oppo_name">Manage notifications</string>
     <string name="notifications_oppo_where">Home screen › long-press Sakina › App info › Manage notifications</string>
     <string name="notifications_infinix_name">Allow notifications</string>

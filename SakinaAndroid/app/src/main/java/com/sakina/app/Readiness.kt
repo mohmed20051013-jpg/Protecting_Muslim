@@ -61,6 +61,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -250,7 +252,29 @@ object Readiness {
 }
 
 /** One row of the "مش لاقيها؟" screen: the phone brand, its name for the setting, and where it hides. */
-internal data class AltName(val vendor: Int, val name: Int, val where: Int)
+internal data class AltName(
+    val vendor: Int,
+    val name: Int,
+    val where: Int,
+    /**
+     * The locales whose wording was checked against a real screen. Where the app's
+     * language is not in this set, the English wording is shown instead, because a
+     * translated label nobody photographed is a guess about his phone, not a fact.
+     * The evidence is the settings table of 2026-12-10: six rows complete in all four
+     * languages, the rest documented in English only.
+     */
+    val verifiedIn: Set<String> = EVERY,
+    /** The English wording, shown where this language's wording was never verified. */
+    val englishName: String = "",
+    val englishWhere: String = ""
+) {
+    companion object {
+        val EVERY = setOf("ar", "ar-EG", "en", "ru")
+        val ENGLISH = setOf("en")
+        /** One UI in Arabic and Russian was checked on the Gulf build; the Egyptian wording was not. */
+        val NOT_EGYPT = setOf("ar", "ru", "en")
+    }
+}
 
 /**
  * The picture, the steps and the vendor names for one readiness card.
@@ -281,10 +305,25 @@ internal object Guides {
             null,
             listOf(
                 AltName(R.string.vendor_stock, R.string.notifications_stock_name, R.string.notifications_stock_where),
-                AltName(R.string.vendor_xiaomi, R.string.notifications_xiaomi_name, R.string.notifications_xiaomi_where),
+                AltName(
+                    R.string.vendor_xiaomi, R.string.notifications_xiaomi_name, R.string.notifications_xiaomi_where,
+                    verifiedIn = AltName.ENGLISH,
+                    englishName = "App notifications",
+                    englishWhere = "Settings > Notifications & status bar > App notifications > Sakina (HyperOS); Settings > Notifications & Control center > App notifications > Sakina (MIUI)"
+                ),
                 AltName(R.string.vendor_samsung, R.string.notifications_samsung_name, R.string.notifications_samsung_where),
-                AltName(R.string.vendor_oppo, R.string.notifications_oppo_name, R.string.notifications_oppo_where),
-                AltName(R.string.vendor_infinix, R.string.notifications_infinix_name, R.string.notifications_infinix_where)
+                AltName(
+                    R.string.vendor_oppo, R.string.notifications_oppo_name, R.string.notifications_oppo_where,
+                    verifiedIn = AltName.ENGLISH,
+                    englishName = "Manage notifications",
+                    englishWhere = "Home screen > long-press Sakina > App info > Manage notifications"
+                ),
+                AltName(
+                    R.string.vendor_infinix, R.string.notifications_infinix_name, R.string.notifications_infinix_where,
+                    verifiedIn = AltName.ENGLISH,
+                    englishName = "Allow notifications",
+                    englishWhere = "Settings > Notification Center > Sakina > Allow notifications"
+                )
             )
         ),
         "exact" to Guide(
@@ -293,8 +332,18 @@ internal object Guides {
             R.string.guide_exact_hint,
             listOf(
                 AltName(R.string.vendor_stock, R.string.exact_stock_name, R.string.exact_stock_where),
-                AltName(R.string.vendor_xiaomi, R.string.exact_xiaomi_name, R.string.exact_xiaomi_where),
-                AltName(R.string.vendor_samsung, R.string.exact_samsung_name, R.string.exact_samsung_where)
+                AltName(
+                    R.string.vendor_xiaomi, R.string.exact_xiaomi_name, R.string.exact_xiaomi_where,
+                    verifiedIn = AltName.ENGLISH,
+                    englishName = "Alarms & reminders",
+                    englishWhere = "Settings > Apps > Special app access > Alarms & reminders > Sakina"
+                ),
+                AltName(
+                    R.string.vendor_samsung, R.string.exact_samsung_name, R.string.exact_samsung_where,
+                    verifiedIn = AltName.ENGLISH,
+                    englishName = "Alarms & reminders",
+                    englishWhere = "Home screen > long-press Sakina > App info > Alarms & reminders"
+                )
             )
         ),
         "fullscreen" to Guide(
@@ -303,7 +352,12 @@ internal object Guides {
             R.string.guide_full_hint,
             listOf(
                 AltName(R.string.vendor_stock, R.string.fullscreen_stock_name, R.string.fullscreen_stock_where),
-                AltName(R.string.vendor_samsung, R.string.fullscreen_samsung_name, R.string.fullscreen_samsung_where)
+                AltName(
+                    R.string.vendor_samsung, R.string.fullscreen_samsung_name, R.string.fullscreen_samsung_where,
+                    verifiedIn = AltName.ENGLISH,
+                    englishName = "Full screen alerts",
+                    englishWhere = "Settings > Apps > ⋮ > Special access > Full screen alerts > Sakina"
+                )
             )
         ),
         "battery" to Guide(
@@ -312,9 +366,24 @@ internal object Guides {
             R.string.guide_battery_hint,
             listOf(
                 AltName(R.string.vendor_stock, R.string.battery_stock_name, R.string.battery_stock_where),
-                AltName(R.string.vendor_xiaomi, R.string.battery_xiaomi_name, R.string.battery_xiaomi_where),
-                AltName(R.string.vendor_samsung, R.string.battery_samsung_name, R.string.battery_samsung_where),
-                AltName(R.string.vendor_oppo, R.string.battery_oppo_name, R.string.battery_oppo_where)
+                AltName(
+                    R.string.vendor_xiaomi, R.string.battery_xiaomi_name, R.string.battery_xiaomi_where,
+                    verifiedIn = AltName.ENGLISH,
+                    englishName = "No restrictions",
+                    englishWhere = "Settings > Battery > Sakina > No restrictions (Xiaomi 15); Settings > Battery > gear icon > App battery saver > Sakina > No restrictions (MIUI Redmi Note 11S 5G)"
+                ),
+                AltName(
+                    R.string.vendor_samsung, R.string.battery_samsung_name, R.string.battery_samsung_where,
+                    verifiedIn = AltName.ENGLISH,
+                    englishName = "Unrestricted",
+                    englishWhere = "Settings > Apps > Sakina > Battery > Unrestricted"
+                ),
+                AltName(
+                    R.string.vendor_oppo, R.string.battery_oppo_name, R.string.battery_oppo_where,
+                    verifiedIn = AltName.ENGLISH,
+                    englishName = "Allow background activity",
+                    englishWhere = "Settings > Battery > More settings > App battery management > Sakina > Allow background activity"
+                )
             )
         ),
         "pinning" to Guide(
@@ -323,9 +392,24 @@ internal object Guides {
             R.string.guide_pin_hint,
             listOf(
                 AltName(R.string.vendor_stock, R.string.pinning_stock_name, R.string.pinning_stock_where),
-                AltName(R.string.vendor_xiaomi, R.string.pinning_xiaomi_name, R.string.pinning_xiaomi_where),
-                AltName(R.string.vendor_samsung, R.string.pinning_samsung_name, R.string.pinning_samsung_where),
-                AltName(R.string.vendor_oppo, R.string.pinning_oppo_name, R.string.pinning_oppo_where)
+                AltName(
+                    R.string.vendor_xiaomi, R.string.pinning_xiaomi_name, R.string.pinning_xiaomi_where,
+                    verifiedIn = AltName.ENGLISH,
+                    englishName = "Allow pinning apps",
+                    englishWhere = "Settings > Fingerprints, face data, and screen lock > Privacy > Allow pinning apps"
+                ),
+                AltName(
+                    R.string.vendor_samsung, R.string.pinning_samsung_name, R.string.pinning_samsung_where,
+                    verifiedIn = AltName.NOT_EGYPT,
+                    englishName = "Allow apps to be pinned",
+                    englishWhere = "Settings > Security and privacy > More security settings > Allow apps to be pinned"
+                ),
+                AltName(
+                    R.string.vendor_oppo, R.string.pinning_oppo_name, R.string.pinning_oppo_where,
+                    verifiedIn = AltName.ENGLISH,
+                    englishName = "App pinning",
+                    englishWhere = "Settings > Password & security > System security > App pinning (ColorOS 14); Settings > Security and privacy > More security and privacy > App pinning (ColorOS 16)"
+                )
             )
         )
     )
@@ -729,9 +813,19 @@ private fun AltNamesScreen(title: String, accent: Color, alternatives: List<AltN
         alternatives.forEach { alt ->
             GlassCard(Modifier.fillMaxWidth(), accent = accent, shape = RoundedCornerShape(20.dp)) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    val (nameText, whereText, fellBack) = altTexts(alt)
                     Text(stringResource(alt.vendor), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = accent)
-                    Text(stringResource(alt.name), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                    Text(stringResource(alt.where), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(nameText, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                    Text(whereText, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    // Says out loud which language the phone will answer in, instead of
+                    // handing him an Arabic label no one has seen on that brand.
+                    if (fellBack) {
+                        Text(
+                            stringResource(R.string.ready_alt_english),
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
         }
@@ -753,6 +847,28 @@ private fun AltNamesScreen(title: String, accent: Color, alternatives: List<AltN
     }
 }
 
+/**
+ * The wording to show for one brand, and whether it had to fall back to English.
+ * English is read from the English resources whatever the app's language is, so a
+ * row that was never verified in Arabic never wears an Arabic label it does not own.
+ */
+@Composable
+private fun altTexts(alt: AltName): Triple<String, String, Boolean> {
+    val tag = run {
+        val locale = LocalConfiguration.current.locales[0]
+        // Only Egyptian Arabic is its own column; every other region reads from the
+        // language's own resources, so en-US is the English row and not a new one.
+        if (locale.language == "ar" && locale.country.equals("EG", ignoreCase = true)) "ar-EG"
+        else locale.language
+    }
+    if (tag in alt.verifiedIn || alt.englishName.isEmpty()) {
+        return Triple(stringResource(alt.name), stringResource(alt.where), false)
+    }
+    // Wrapped as one left-to-right run, so a path full of ">" keeps its order on an
+    // Arabic screen instead of flipping around the arrow.
+    return Triple("\u2068" + alt.englishName + "\u2069", "\u2068" + alt.englishWhere + "\u2069", true)
+}
+
 /** Each readiness item has its own colour, so the screen is a set of coloured cards. */
 @Composable
 private fun accentFor(key: String): Color = when (key) {
@@ -768,6 +884,17 @@ private fun accentFor(key: String): Color = when (key) {
 private fun arabicDigit(value: Int): String {
     val digits = listOf("1", "2", "3", "4", "5", "6")
     return digits.getOrElse(value - 1) { value.toString() }
+}
+
+/** The vendor-names screen for the snapshot tests, with the rows that fall back to English. */
+@Composable
+internal fun SnapshotAltNames(key: String) {
+    val guide = Guides.of(key) ?: return
+    androidx.compose.runtime.CompositionLocalProvider(
+        LocalLayoutDirection provides LayoutDirection.Rtl
+    ) {
+        AltNamesScreen("البطارية", Accent.prayer, guide.alternatives) { }
+    }
 }
 
 /**

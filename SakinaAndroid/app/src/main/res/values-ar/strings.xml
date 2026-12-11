@@ -56,6 +56,7 @@
     <string name="ready_mock_desc">صورة توضّح المكان الذي تضغط عليه</string>
     <string name="ready_alt_title">مش لاقيها؟</string>
     <string name="ready_alt_body">تختلف الأسماء من هاتف إلى هاتف. الاسم في البطاقة هو الشائع على أكثر الأجهزة، وإن لم تجده فابحث عن الأسماء في الأسفل.</string>
+    <string name="ready_alt_english">هذه الخطوات مكتوبة بالإنجليزية لأن هذا ما تحقّقنا منه على هذه الأجهزة.</string>
     <string name="ready_back">رجوع</string>
     <string name="ready_footer">المكالمات والطوارئ متاحة دائماً، والوقت ينتهي وحده، ويمكنك الخروج بالمفتاح السري.</string>
     <string name="ready_steps_count">%1$d خطوات</string>
