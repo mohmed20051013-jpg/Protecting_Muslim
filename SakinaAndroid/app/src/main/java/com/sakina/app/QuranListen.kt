@@ -15,8 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import kotlinx.coroutines.delay
-import androidx.compose.material.icons.rounded.VerticalAlignBottom
-import androidx.compose.material.icons.rounded.VerticalAlignCenter
+import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.foundation.background
@@ -600,15 +599,32 @@ internal fun QuranListenReader(number: Int, reciter: Reciter, onBack: () -> Unit
                         .padding(horizontal = 8.dp, vertical = 4.dp)
                 )
             }
-            Icon(
-                if (follow) Icons.Rounded.VerticalAlignBottom else Icons.Rounded.VerticalAlignCenter,
-                contentDescription = stringResource(if (follow) R.string.quran_follow_on else R.string.quran_follow_off),
-                tint = if (follow) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(24.dp).clip(CircleShape).clickable {
-                    follow = !follow
-                    prefs.edit().putBoolean("quran_follow", follow).apply()
-                }
-            )
+            // A named chip, not a bare arrow: an arrow here reads as "download", and he
+            // asked for a control he can recognise without being told what it is.
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .clickable {
+                        follow = !follow
+                        prefs.edit().putBoolean("quran_follow", follow).apply()
+                    }
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+            ) {
+                Icon(
+                    Icons.Rounded.SwapVert,
+                    contentDescription = stringResource(if (follow) R.string.quran_follow_on else R.string.quran_follow_off),
+                    tint = if (follow) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(16.dp)
+                )
+                Text(
+                    stringResource(R.string.quran_follow_label),
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (follow) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             Icon(
                 if (imagesShown) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
                 contentDescription = stringResource(if (imagesShown) R.string.quran_photo_hide else R.string.quran_photo_show),

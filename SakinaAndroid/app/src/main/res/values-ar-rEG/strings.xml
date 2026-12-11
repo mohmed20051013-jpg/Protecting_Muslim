@@ -648,6 +648,7 @@
     <string name="quran_offline_progress">%1$s · %2$s آية</string>
     <string name="quran_offline_bytes">نزل %1$s من %2$s ميجا · %3$s٪</string>
     <string name="quran_follow_on">التمرير التلقائي شغّال</string>
+    <string name="quran_follow_label">التمرير</string>
     <string name="quran_follow_off">التمرير التلقائي واقف</string>
     <string name="notif_remaining">باقي %1$s</string>
     <string name="notif_ongoing_title">الصلاة الجاية</string>

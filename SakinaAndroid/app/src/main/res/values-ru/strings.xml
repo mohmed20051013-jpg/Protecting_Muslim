@@ -641,6 +641,7 @@
     <string name="quran_offline_progress">%1$s · аят %2$s</string>
     <string name="quran_offline_bytes">Загружено %1$s из %2$s МБ · %3$s%</string>
     <string name="quran_follow_on">Автопрокрутка включена</string>
+    <string name="quran_follow_label">Автопрокрутка</string>
     <string name="quran_follow_off">Автопрокрутка выключена</string>
     <string name="notif_remaining">осталось %1$s</string>
     <string name="notif_ongoing_title">Следующая молитва</string>

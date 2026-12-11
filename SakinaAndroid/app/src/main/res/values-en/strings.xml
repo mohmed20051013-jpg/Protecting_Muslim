@@ -631,6 +631,7 @@
     <string name="quran_offline_progress">%1$s · ayah %2$s</string>
     <string name="quran_offline_bytes">%1$s of %2$s MB downloaded · %3$s%</string>
     <string name="quran_follow_on">Auto-scroll on</string>
+    <string name="quran_follow_label">Auto-scroll</string>
     <string name="quran_follow_off">Auto-scroll off</string>
     <string name="notif_remaining">%1$s left</string>
     <string name="notif_ongoing_title">Next prayer</string>
