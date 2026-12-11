@@ -610,4 +610,37 @@
     <string name="prayer_method_umm_al_qura">Умм аль-Кура (Иша через %1$d минут после Магриба)</string>
     <!-- Why the call button refuses to hide when the app owns the device. -->
     <string name="settings_hide_call_owner">Кнопку звонка нельзя скрыть, пока Sakina управляет устройством: она остаётся видимой, чтобы телефон нельзя было заблокировать без вызова помощи.</string>
+    <!-- Listening: the fifteen reciters, by the names he knows them by. -->
+    <string name="quran_listen">Слушать</string>
+    <string name="quran_listen_note">Пятнадцать чтецов; чтение аят за аятом, страница следует за чтецом.</string>
+    <string name="quran_reciter">Чтец</string>
+    <string name="quran_play">Играть</string>
+    <string name="quran_pause">Пауза</string>
+    <string name="quran_audio_error">Не удалось начать чтение. Проверьте соединение и попробуйте снова.</string>
+    <string name="reciter_alafasy">Мишари Аль-Афаси</string>
+    <string name="reciter_abdulbasit">Абдуль-Басит (мураттал)</string>
+    <string name="reciter_sudais">Абдуррахман ас-Судайс</string>
+    <string name="reciter_ashaatree">Абу Бакр аш-Шатри</string>
+    <string name="reciter_muaiqly">Махир аль-Муайкли</string>
+    <string name="reciter_hudhaify">Али аль-Хузайфи</string>
+    <string name="reciter_husary">Махмуд Халиль аль-Хусари</string>
+    <string name="reciter_minshawi">Мухаммад Сиддик аль-Миншави</string>
+    <string name="reciter_shuraim">Сауд аш-Шурайм</string>
+    <string name="reciter_ayyoub">Мухаммад Айюб</string>
+    <string name="reciter_jibreel">Мухаммад Джибриль</string>
+    <string name="reciter_ajamy">Ахмад аль-Аджами</string>
+    <string name="reciter_rifai">Хани ар-Рифаи</string>
+    <string name="reciter_basfar">Абдулла Басфар</string>
+    <string name="reciter_husary_mujawwad">аль-Хусари (муджаввад)</string>
+    <!-- Offline recitation: sizes before the download, and the delete row. -->
+    <string name="quran_offline">Слушать без сети</string>
+    <string name="quran_offline_note">Выберите чтеца, затем суры; размер показывается до загрузки. Загрузка идёт аят за аятом, неполная сура продолжается.</string>
+    <string name="quran_offline_button">Скачать суры для прослушивания без сети</string>
+    <string name="quran_offline_on_phone">Сохранено · удалить</string>
+    <string name="quran_offline_progress">%1$s · аят %2$s</string>
+    <string name="quran_offline_pick">Выберите одну или несколько сур, чтобы увидеть размер</string>
+    <string name="quran_offline_total">%1$s сур · %2$s</string>
+    <string name="quran_offline_start">Скачать</string>
+    <string name="quran_offline_done">Загружено. Чтение теперь работает без подключения.</string>
+    <string name="quran_offline_failed">Загрузка прервалась. Сохранённое осталось; повторная попытка продолжит с этого места.</string>
 </resources>

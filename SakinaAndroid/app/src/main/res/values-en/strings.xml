@@ -600,4 +600,37 @@
     <string name="prayer_method_umm_al_qura">Umm al-Qura (Isha %1$d minutes after Maghrib)</string>
     <!-- Why the call button refuses to hide when the app owns the device. -->
     <string name="settings_hide_call_owner">The call button cannot be hidden while Sakina owns the device: it stays visible so the phone is never locked without a way to call for help.</string>
+    <!-- Listening: the fifteen reciters, by the names he knows them by. -->
+    <string name="quran_listen">Listen</string>
+    <string name="quran_listen_note">Fifteen reciters; the recitation is ayah by ayah and the page follows the reciter.</string>
+    <string name="quran_reciter">Reciter</string>
+    <string name="quran_play">Play</string>
+    <string name="quran_pause">Pause</string>
+    <string name="quran_audio_error">The recitation could not start. Check the connection and try again.</string>
+    <string name="reciter_alafasy">Mishary Alafasy</string>
+    <string name="reciter_abdulbasit">Abdul Basit (Murattal)</string>
+    <string name="reciter_sudais">Abdurrahman As-Sudais</string>
+    <string name="reciter_ashaatree">Abu Bakr Ash-Shaatree</string>
+    <string name="reciter_muaiqly">Maher Al-Muaiqly</string>
+    <string name="reciter_hudhaify">Ali Al-Hudhaify</string>
+    <string name="reciter_husary">Mahmoud Khalil Al-Husary</string>
+    <string name="reciter_minshawi">Muhammad Siddiq Al-Minshawi</string>
+    <string name="reciter_shuraim">Saud Ash-Shuraym</string>
+    <string name="reciter_ayyoub">Muhammad Ayyub</string>
+    <string name="reciter_jibreel">Muhammad Jibreel</string>
+    <string name="reciter_ajamy">Ahmed Al-Ajamy</string>
+    <string name="reciter_rifai">Hani Ar-Rifai</string>
+    <string name="reciter_basfar">Abdullah Basfar</string>
+    <string name="reciter_husary_mujawwad">Al-Husary (Mujawwad)</string>
+    <!-- Offline recitation: sizes before the download, and the delete row. -->
+    <string name="quran_offline">Listen offline</string>
+    <string name="quran_offline_note">Pick the reciter, then the surahs; the size shows before anything downloads. Downloads run ayah by ayah and a partial surah resumes.</string>
+    <string name="quran_offline_button">Download surahs to listen offline</string>
+    <string name="quran_offline_on_phone">Saved · delete</string>
+    <string name="quran_offline_progress">%1$s · ayah %2$s</string>
+    <string name="quran_offline_pick">Pick one or more surahs to see their size</string>
+    <string name="quran_offline_total">%1$s surahs · %2$s</string>
+    <string name="quran_offline_start">Download</string>
+    <string name="quran_offline_done">Downloaded. The recitation now works without a connection.</string>
+    <string name="quran_offline_failed">The download stopped. What was saved stays, and trying again resumes from there.</string>
 </resources>

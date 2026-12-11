@@ -617,4 +617,37 @@
     <string name="prayer_method_umm_al_qura">أم القرى (العشاء بعد المغرب %1$d دقيقة)</string>
     <!-- Why the call button refuses to hide when the app owns the device. -->
     <string name="settings_hide_call_owner">مش بنقدر نخفي زر المكالمة وسكينة مالك الجهاز: الزر بيفضل ظاهر عشان الهاتف مايتقفلش من غير طريق للطوارئ.</string>
+    <!-- Listening: the fifteen reciters, by the names he knows them by. -->
+    <string name="quran_listen">استمع</string>
+    <string name="quran_listen_note">خمساشر قارئ، والتلاوة آية آية والصفحة بتمشي مع القارئ.</string>
+    <string name="quran_reciter">القارئ</string>
+    <string name="quran_play">تشغيل</string>
+    <string name="quran_pause">إيقاف مؤقت</string>
+    <string name="quran_audio_error">تعذّر تشغيل التلاوة. تحقّق من الاتصال ثم أعد المحاولة.</string>
+    <string name="reciter_alafasy">مشاري العفاسي</string>
+    <string name="reciter_abdulbasit">عبد الباسط عبد الصمد (مرتل)</string>
+    <string name="reciter_sudais">عبد الرحمن السديس</string>
+    <string name="reciter_ashaatree">أبو بكر الشاطري</string>
+    <string name="reciter_muaiqly">ماهر المعيقلي</string>
+    <string name="reciter_hudhaify">علي الحذيفي</string>
+    <string name="reciter_husary">محمود خليل الحصري</string>
+    <string name="reciter_minshawi">محمد صديق المنشاوي</string>
+    <string name="reciter_shuraim">سعود الشريم</string>
+    <string name="reciter_ayyoub">محمد أيوب</string>
+    <string name="reciter_jibreel">محمد جبريل</string>
+    <string name="reciter_ajamy">أحمد بن علي العجمي</string>
+    <string name="reciter_rifai">هاني الرفاعي</string>
+    <string name="reciter_basfar">عبد الله بصفر</string>
+    <string name="reciter_husary_mujawwad">الحصري (مجوّد)</string>
+    <!-- Offline recitation: sizes before the download, and the delete row. -->
+    <string name="quran_offline">تحميل للتلاوة دون اتصال</string>
+    <string name="quran_offline_note">اختار القارئ وبعده السور، والحجم بيظهر قبل التنزيل. التنزيل آية آية، والسورة الناقصة بتكمل من حيث وقفت.</string>
+    <string name="quran_offline_button">تحميل سور للاستماع دون اتصال</string>
+    <string name="quran_offline_on_phone">محفوظة · احذف</string>
+    <string name="quran_offline_progress">%1$s · %2$s آية</string>
+    <string name="quran_offline_pick">اختر سورة أو أكثر لترى حجمها</string>
+    <string name="quran_offline_total">%1$s سورة · %2$s</string>
+    <string name="quran_offline_start">تنزيل</string>
+    <string name="quran_offline_done">تم التنزيل. التلاوة شغالة دلوقتي من غير نت.</string>
+    <string name="quran_offline_failed">توقف التنزيل. المحفوظ بقي، وأعد المحاولة ليُكمل من حيث توقف.</string>
 </resources>

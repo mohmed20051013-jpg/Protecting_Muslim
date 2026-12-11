@@ -273,4 +273,30 @@ class RenderTest {
         paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "ar"))
         paparazzi.snapshot(name = "lock-switches-owner") { SnapshotLockSwitches(owner = true, dark = false) }
     }
+
+    /** The listening screen and the offline screen, as the app draws them. */
+    @Test
+    fun quranListen() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "ar"))
+        paparazzi.snapshot(name = "quran-listen") { SakinaTheme { QuranListenScreen(onBack = {}) } }
+    }
+
+    @Test
+    fun quranOffline() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "ar"))
+        paparazzi.snapshot(name = "quran-offline") { SakinaTheme { QuranOfflineScreen(onBack = {}) } }
+    }
+
+/**
+ * The app's own colours and right-to-left layout around a screen, so a render of a
+ * screen looks like the app rather than like the harness's default theme.
+ */
+@androidx.compose.runtime.Composable
+private fun SakinaTheme(content: @androidx.compose.runtime.Composable () -> Unit) {
+    androidx.compose.material3.MaterialTheme(colorScheme = schemeFor(AppTheme.SAKINA, false)) {
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl
+        ) { content() }
+    }
+}
 }

@@ -64,18 +64,19 @@ import kotlinx.coroutines.withContext
 @Composable
 fun QuranScreen(initialSurah: Int? = null) {
     var open by remember { mutableStateOf(initialSurah) }
+    var listen by remember { mutableStateOf(false) }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         val number = open
-        if (number == null) {
-            SurahList(onOpen = { open = it })
-        } else {
-            SurahReader(number = number, onBack = { open = null })
+        when {
+            listen -> QuranListenScreen(onBack = { listen = false })
+            number == null -> SurahList(onOpen = { open = it }, onListen = { listen = true })
+            else -> SurahReader(number = number, onBack = { open = null })
         }
     }
 }
 
 @Composable
-private fun SurahList(onOpen: (Int) -> Unit) {
+private fun SurahList(onOpen: (Int) -> Unit, onListen: () -> Unit) {
     val context = LocalContext.current
     val surahs by produceState(initialValue = emptyList<SurahInfo>()) {
         value = withContext(Dispatchers.IO) { QuranData.index(context) }
@@ -100,6 +101,25 @@ private fun SurahList(onOpen: (Int) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         ScreenTitle(stringResource(R.string.quran_title), stringResource(R.string.quran_subtitle))
+        PressableCard(
+            accent = Accent.adhkar,
+            onClick = onListen,
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            padding = 14.dp
+        ) {
+            Text(
+                stringResource(R.string.quran_listen),
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                stringResource(R.string.quran_listen_note),
+                fontSize = 11.sp,
+                color = Accent.adhkar
+            )
+        }
         val lastNumber = remember(surahs) {
             context.getSharedPreferences("sakina", android.content.Context.MODE_PRIVATE)
                 .getInt("quran_last_surah", 0)
