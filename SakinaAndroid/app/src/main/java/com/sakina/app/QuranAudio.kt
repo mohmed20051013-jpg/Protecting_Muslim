@@ -41,127 +41,153 @@ object QuranAudio {
  * Plays one surah ayah by ayah.
  *
  * The ayah boundary is the sync: the file ends where the ayah ends, so the screen
- * does not need a timing file to know which ayah is being recited. Two players
- * are chained with setNextMediaPlayer, which downloads the next ayah while the
- * current one plays and joins them without a gap.
+ * needs no timing file to know which ayah is being recited. Every file is opened
+ * with prepareAsync and started from the prepared callback, so nothing touches the
+ * network on the thread that draws the screen. The next ayah is opened the moment
+ * the current one starts and is handed to the player with setNextMediaPlayer, so
+ * it downloads while the current ayah plays and joins without a gap.
  *
- * Every call is guarded: a phone with no network, or a host that refuses a file,
- * must leave the screen standing with a message rather than take it down.
+ * A file the host will not give is skipped and counted; three in a row is treated
+ * as a dead connection and stops the recitation with a sentence.
  */
 class AyahPlayer {
 
-    private val players = arrayOfNulls<MediaPlayer>(2)
-    private var slot = 0
+    private var current: MediaPlayer? = null
+    private var following: MediaPlayer? = null
     private var urls: List<String> = emptyList()
     private var index = -1
-    private var nextPrepared = -1
-
-    var onAyah: (Int) -> Unit = {}
-    var onSkipped: (Int) -> Unit = {}
-    var onFailed: () -> Unit = {}
-    var onEnded: () -> Unit = {}
+    private var startedFor = -1
     private var failures = 0
 
-    private fun player(at: Int): MediaPlayer = players[at] ?: MediaPlayer().also {
-        it.setAudioAttributes(
-            AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_MEDIA)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                .build()
-        )
-        players[at] = it
-    }
+    /** An ayah is being opened. */
+    var onLoading: (Int) -> Unit = {}
 
-    private fun release(at: Int) {
-        runCatching { players[at]?.release() }
-        players[at] = null
-    }
+    /** An ayah is audibly playing. */
+    var onAyah: (Int) -> Unit = {}
 
-    /** Starts at [from], with the ayah after it downloading while it plays. */
-    fun start(urls: List<String>, from: Int) {
+    /** An ayah was skipped, with how many have been skipped so far. */
+    var onSkipped: (Int) -> Unit = {}
+
+    /** Nothing more can be played: one sentence for the screen. */
+    var onFailed: () -> Unit = {}
+
+    var onEnded: () -> Unit = {}
+
+    private fun attributes() = AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_MEDIA)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+        .build()
+
+    /** Starts a surah, and never starts the same ayah of the same list twice. */
+    fun play(urls: List<String>, from: Int) {
+        if (this.urls == urls && startedFor == from && current != null) return
         stop()
         if (from !in urls.indices) return
         this.urls = urls
         index = from
-        slot = 0
-        playCurrent()
-    }
-
-    private fun playCurrent() {
-        if (index !in urls.indices) return
-        runCatching {
-            val me = player(slot)
-            me.reset()
-            me.setDataSource(urls[index])
-            me.setOnCompletionListener { onAyahFinished(slot) }
-            me.setOnErrorListener { _, _, _ -> ayahUnavailable(index); true }
-            me.prepare()
-            me.start()
-        }.onFailure { ayahUnavailable(index); return }
         failures = 0
-        onAyah(index)
-        prefetch(slot)
+        open()
     }
 
-    /** The next ayah downloads now, while the current one is being recited. */
-    private fun prefetch(playingSlot: Int) {
-        val ahead = index + 1
-        if (ahead !in urls.indices) { nextPrepared = -1; return }
-        val other = 1 - playingSlot
+    private fun open() {
+        val at = index
+        if (at !in urls.indices) { onEnded(); return }
+        onLoading(at)
+        val player = MediaPlayer()
+        current = player
+        player.setAudioAttributes(attributes())
+        player.setOnPreparedListener { prepared ->
+            // A newer ayah may have been asked for while this one was opening.
+            if (index != at || current !== prepared) return@setOnPreparedListener
+            failures = 0
+            runCatching { prepared.start() }
+            startedFor = at
+            onAyah(at)
+            prefetch(at)
+        }
+        player.setOnCompletionListener { onAyahFinished(at) }
+        player.setOnErrorListener { _, what, extra ->
+            onUnavailable(at, what, extra)
+            true
+        }
         runCatching {
-            val next = player(other)
-            next.reset()
+            player.setDataSource(urls[at])
+            player.prepareAsync()
+        }.onFailure { onUnavailable(at, -1, -1) }
+    }
+
+    /** The next ayah opens now, while the current one is being recited. */
+    private fun prefetch(after: Int) {
+        val ahead = after + 1
+        releaseFollowing()
+        if (ahead !in urls.indices) return
+        val next = MediaPlayer()
+        following = next
+        next.setAudioAttributes(attributes())
+        next.setOnPreparedListener { prepared ->
+            if (following !== prepared || index != after) return@setOnPreparedListener
+            runCatching { current?.setNextMediaPlayer(prepared) }
+        }
+        next.setOnCompletionListener { onAyahFinished(ahead) }
+        // A next ayah that will not open only means nothing is chained; the player
+        // then opens it itself when the current one ends.
+        next.setOnErrorListener { _, _, _ -> releaseFollowing(); true }
+        runCatching {
             next.setDataSource(urls[ahead])
-            next.setOnCompletionListener { onAyahFinished(other) }
-            // A failed download of the next ayah is not a failed recitation: it
-            // only means nothing is chained, and the next one is fetched when the
-            // current ayah ends.
-            next.setOnErrorListener { _, _, _ -> nextPrepared = -1; true }
-            next.prepare()
-            players[playingSlot]?.setNextMediaPlayer(next)
-            nextPrepared = ahead
-        }.onFailure { nextPrepared = -1 }
+            next.prepareAsync()
+        }.onFailure { releaseFollowing() }
+    }
+
+    private fun onAyahFinished(finished: Int) {
+        // setNextMediaPlayer hands over on its own; this only moves the bookkeeping.
+        if (finished != index) return
+        if (index + 1 !in urls.indices) { onEnded(); return }
+        index += 1
+        onAyah(index)
+        releaseCurrent()
+        current = following
+        following = null
+        startedFor = index
+        prefetch(index)
     }
 
     /**
      * One ayah the host will not give. The recitation moves on and the screen says
-     * so; three in a row is treated as a dead connection, where the only honest
-     * thing left is to stop and say that instead of racing through the surah.
+     * so; three in a row means the connection is gone, where the only honest thing
+     * left is to stop and say that instead of racing through the surah.
      */
-    private fun ayahUnavailable(at: Int) {
+    private fun onUnavailable(at: Int, what: Int, extra: Int) {
+        android.util.Log.w("SakinaQuran", "ayah $at refused: what=$what extra=$extra")
         failures += 1
         if (failures >= 3) { onFailed(); return }
-        onSkipped(at)
+        onSkipped(failures)
         if (at + 1 !in urls.indices) { onEnded(); return }
         index = at + 1
-        playCurrent()
+        open()
     }
 
-    private fun onAyahFinished(finishedSlot: Int) {
-        // The chained player takes over on its own; this only moves the bookkeeping.
-        if (nextPrepared != index + 1) {
-            // Nothing was chained, so start the next one directly.
-            if (index + 1 in urls.indices) { index += 1; slot = 1 - finishedSlot; playCurrent() }
-            else onEnded()
-            return
-        }
-        index = nextPrepared
-        slot = 1 - finishedSlot
-        onAyah(index)
-        prefetch(slot)
-        if (index == urls.lastIndex) onEnded()
+    fun pause() = runCatching { current?.takeIf { it.isPlaying }?.pause() }.let { }
+
+    fun resume() = runCatching { current?.start() }.let { }
+
+    private fun releaseCurrent() {
+        runCatching { current?.release() }
+        current = null
     }
 
-    fun pause() = runCatching { players[slot]?.pause() }.let { }
-
-    fun resume() = runCatching { players[slot]?.start() }.let { }
+    private fun releaseFollowing() {
+        runCatching { following?.release() }
+        following = null
+    }
 
     fun stop() {
-        for (at in 0..1) release(at)
-        index = -1
-        nextPrepared = -1
+        releaseCurrent()
+        releaseFollowing()
         urls = emptyList()
+        index = -1
+        startedFor = -1
+        failures = 0
     }
 
-    val isPlaying: Boolean get() = runCatching { players[slot]?.isPlaying == true }.getOrDefault(false)
+    val isPlaying: Boolean get() = runCatching { current?.isPlaying == true }.getOrDefault(false)
 }

@@ -194,22 +194,29 @@ private fun QuranListenReader(number: Int, reciter: Reciter, onBack: () -> Unit)
         value = withContext(Dispatchers.IO) { runCatching { QuranData.surah(context, number) }.getOrNull() }
     }
     var current by remember { mutableIntStateOf(-1) }
+    var loading by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     var skipped by remember { mutableIntStateOf(0) }
     var paused by remember { mutableStateOf(false) }
     val state = rememberLazyListState()
     val player = remember { AyahPlayer() }
 
-    DisposableEffect(reciter, number) {
-        player.onAyah = { current = it; failed = false }
-        player.onSkipped = { skipped += 1 }
-        player.onFailed = { failed = true }
-        player.onEnded = { paused = true }
-        val loaded = detail
-        if (loaded != null && loaded.ayahs.isNotEmpty()) {
-            player.start(loaded.ayahs.map { QuranAudio.ayahUrl(reciter, it.nGlobal) }, 0)
-        }
+    DisposableEffect(player) {
+        player.onLoading = { loading = true }
+        player.onAyah = { current = it; loading = false; failed = false; paused = false }
+        player.onSkipped = { skipped = it }
+        player.onFailed = { failed = true; loading = false }
+        player.onEnded = { paused = true; loading = false }
         onDispose { player.stop() }
+    }
+
+    // The moment the surah and the reciter are both here, the recitation starts.
+    // This waits on the loaded surah itself rather than on a key that never
+    // changes, which is what left the screen silent before.
+    LaunchedEffect(detail, reciter, number) {
+        val loaded = detail ?: return@LaunchedEffect
+        if (loaded.ayahs.isEmpty()) return@LaunchedEffect
+        player.play(loaded.ayahs.map { QuranAudio.ayahUrl(reciter, it.nGlobal) }, 0)
     }
 
     // The page follows the reciter: one line, because the ayah is the sync.
@@ -249,8 +256,26 @@ private fun QuranListenReader(number: Int, reciter: Reciter, onBack: () -> Unit)
                 contentDescription = stringResource(if (paused) R.string.quran_play else R.string.quran_pause),
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(34.dp).clip(CircleShape).clickable {
-                    if (paused) { player.resume(); paused = false } else { player.pause(); paused = true }
+                    when {
+                        failed -> {
+                            failed = false
+                            skipped = 0
+                            val loaded = detail
+                            if (loaded != null) {
+                                player.play(loaded.ayahs.map { QuranAudio.ayahUrl(reciter, it.nGlobal) }, 0)
+                            }
+                        }
+                        paused -> { player.resume(); paused = false }
+                        else -> { player.pause(); paused = true }
+                    }
                 }
+            )
+        }
+        if (loading && !failed) {
+            Text(
+                stringResource(R.string.quran_audio_loading),
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         if (skipped > 0) {
