@@ -657,4 +657,20 @@
     <string name="quran_retry">جرّب تاني</string>
     <string name="quran_empty">مفيش نص للسورة دي في النسخة.</string>
     <string name="quran_tafsir_loading">بنحمّل التفسير…</string>
+    <!-- The notification that keeps the recitation alive with the screen off. -->
+    <string name="quran_bg_channel">التلاوة</string>
+    <string name="quran_bg_channel_note">التلاوة بتكمل والشاشة مقفولة.</string>
+    <string name="quran_bg_ayah">الآية %1$s من %2$s</string>
+    <string name="quran_bg_stop">إيقاف</string>
+    <!-- The reciter screen: search, the two tabs, and the fixed player bar. -->
+    <string name="quran_listen_title">استماع وتنزيل القرآن</string>
+    <string name="quran_listen_search">ابحث باسم القارئ</string>
+    <string name="quran_tab_online">أونلاين</string>
+    <string name="quran_tab_offline">أوفلاين</string>
+    <string name="quran_reciters">القراء</string>
+    <string name="quran_reciter_kind">مرتل</string>
+    <string name="quran_reciter_new">جديد</string>
+    <string name="quran_previous">السابقة</string>
+    <string name="quran_next">التالية</string>
+    <string name="quran_offline_on_phone_count">المحمّل على الجهاز: %1$s سورة</string>
 </resources>

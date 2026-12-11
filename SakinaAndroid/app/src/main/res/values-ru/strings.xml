@@ -650,4 +650,20 @@
     <string name="quran_retry">Попробовать снова</string>
     <string name="quran_empty">В этой копии нет текста этой суры.</string>
     <string name="quran_tafsir_loading">Загрузка тафсира…</string>
+    <!-- The notification that keeps the recitation alive with the screen off. -->
+    <string name="quran_bg_channel">Чтение</string>
+    <string name="quran_bg_channel_note">Чтение продолжается при выключенном экране.</string>
+    <string name="quran_bg_ayah">Аят %1$s из %2$s</string>
+    <string name="quran_bg_stop">Стоп</string>
+    <!-- The reciter screen: search, the two tabs, and the fixed player bar. -->
+    <string name="quran_listen_title">Слушать и скачивать</string>
+    <string name="quran_listen_search">Поиск по чтецу</string>
+    <string name="quran_tab_online">Онлайн</string>
+    <string name="quran_tab_offline">Офлайн</string>
+    <string name="quran_reciters">Чтецы</string>
+    <string name="quran_reciter_kind">Мураттал</string>
+    <string name="quran_reciter_new">Новое</string>
+    <string name="quran_previous">Назад</string>
+    <string name="quran_next">Далее</string>
+    <string name="quran_offline_on_phone_count">На устройстве: %1$s сур</string>
 </resources>

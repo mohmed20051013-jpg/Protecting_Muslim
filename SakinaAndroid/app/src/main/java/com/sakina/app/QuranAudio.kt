@@ -12,22 +12,22 @@ import androidx.annotation.StringRes
  * recordings as these, so reading it would put dead and repeated rows in front
  * of him. Every id here was checked against the CDN.
  */
-enum class Reciter(val id: String, @StringRes val label: Int) {
+enum class Reciter(val id: String, @StringRes val label: Int, val fresh: Boolean = false) {
     ALAFASY("ar.alafasy", R.string.reciter_alafasy),
     ABDULBASIT("ar.abdulbasitmurattal", R.string.reciter_abdulbasit),
     SUDAIS("ar.abdurrahmaansudais", R.string.reciter_sudais),
     SHAATREE("ar.shaatree", R.string.reciter_ashaatree),
     MUAIQLY("ar.mahermuaiqly", R.string.reciter_muaiqly),
-    HUDHAIFY("ar.hudhaify", R.string.reciter_hudhaify),
+    HUDHAIFY("ar.hudhaify", R.string.reciter_hudhaify, fresh = true),
     HUSARY("ar.husary", R.string.reciter_husary),
     MINSHAWI("ar.minshawi", R.string.reciter_minshawi),
     SHURAIM("ar.saoodshuraym", R.string.reciter_shuraim),
     AYYOUB("ar.muhammadayyoub", R.string.reciter_ayyoub),
     JIBREEL("ar.muhammadjibreel", R.string.reciter_jibreel),
     AJAMY("ar.ahmedajamy", R.string.reciter_ajamy),
-    RIFAI("ar.hanirifai", R.string.reciter_rifai),
+    RIFAI("ar.hanirifai", R.string.reciter_rifai, fresh = true),
     BASFAR("ar.abdullahbasfar", R.string.reciter_basfar),
-    HUSARY_MUJAWWAD("ar.husarymujawwad", R.string.reciter_husary_mujawwad)
+    HUSARY_MUJAWWAD("ar.husarymujawwad", R.string.reciter_husary_mujawwad, fresh = true)
 }
 
 /** Where an ayah's recitation lives. Only 64 and 128 kbps exist on this host. */

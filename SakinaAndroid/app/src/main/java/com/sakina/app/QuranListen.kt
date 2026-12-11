@@ -1,4 +1,10 @@
 package com.sakina.app
+import androidx.compose.material.icons.rounded.AirplanemodeActive
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Box
 
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
@@ -15,12 +21,18 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
@@ -86,105 +98,278 @@ private fun QuranListenList(
     val surahs by produceState(initialValue = emptyList<SurahInfo>()) {
         value = withContext(Dispatchers.IO) { runCatching { QuranData.index(context) }.getOrDefault(emptyList()) }
     }
+    var query by remember { mutableStateOf("") }
+    var online by remember { mutableStateOf(true) }
+    val playback = QuranPlayback.state
+    val shown = remember(query) {
+        val q = query.trim()
+        if (q.isEmpty()) Reciter.entries.toList()
+        else Reciter.entries.filter { context.getString(it.label).contains(q, ignoreCase = true) }
+    }
+    val downloaded by produceState(initialValue = emptyList<Int>(), online, surahs) {
+        if (online) { value = emptyList(); return@produceState }
+        value = withContext(Dispatchers.IO) {
+            surahs.filter { info ->
+                runCatching { QuranDownloads.isComplete(context, reciter, info.number, info.ayahCount) }.getOrDefault(false)
+            }.map { it.number }
+        }
+    }
     BackIfPossible(onBack)
     Column(
         Modifier
             .fillMaxSize()
             .statusBarsPadding()
             .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Icon(
                 Icons.Rounded.ArrowForward,
                 contentDescription = stringResource(R.string.dhikr_back),
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(30.dp).clip(CircleShape).clickable(onClick = onBack)
+                modifier = Modifier.size(28.dp).clip(CircleShape).clickable(onClick = onBack)
             )
-            Column(Modifier.weight(1f)) {
-                Text(
-                    stringResource(R.string.quran_listen),
-                    fontSize = 22.sp,
-                    color = MaterialTheme.colorScheme.primary
+            Text(
+                stringResource(R.string.quran_listen_title),
+                fontSize = 21.sp,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        // Search, and the way to the download screen on the far side of it.
+        Surface(
+            color = MaterialTheme.colorScheme.surface,
+            shape = RoundedCornerShape(16.dp),
+            tonalElevation = 2.dp,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    Icons.Rounded.Search,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
                 )
-                Text(
-                    stringResource(R.string.quran_listen_note),
-                    fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                androidx.compose.foundation.text.BasicTextField(
+                    value = query,
+                    onValueChange = { query = it.take(30) },
+                    singleLine = true,
+                    textStyle = androidx.compose.ui.text.TextStyle(
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontSize = 14.sp
+                    ),
+                    modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
+                )
+                if (query.isEmpty()) {
+                    Text(
+                        stringResource(R.string.quran_listen_search),
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Icon(
+                    Icons.Rounded.Download,
+                    contentDescription = stringResource(R.string.quran_offline_button),
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(22.dp).clip(CircleShape).clickable(onClick = onOffline)
                 )
             }
         }
-        Surface(
-            color = MaterialTheme.colorScheme.surface,
-            shape = RoundedCornerShape(50),
-            tonalElevation = 2.dp,
-            modifier = Modifier.fillMaxWidth().clickable(onClick = onOffline)
-        ) {
-            Text(
-                stringResource(R.string.quran_offline_button),
-                fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.fillMaxWidth().padding(vertical = 9.dp),
-                textAlign = TextAlign.Center
-            )
+        // Online and offline as two tabs, the chosen one filled.
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            listOf(true to R.string.quran_tab_online to Icons.Rounded.Wifi,
+                   false to R.string.quran_tab_offline to Icons.Rounded.AirplanemodeActive)
+                .forEach { entry ->
+                    val (pair, icon) = entry
+                    val (isOnline, label) = pair
+                    val on = isOnline == online
+                    Surface(
+                        color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+                        shape = RoundedCornerShape(50),
+                        tonalElevation = if (on) 0.dp else 2.dp,
+                        modifier = Modifier.weight(1f).clickable { online = isOnline }
+                    ) {
+                        Row(
+                            Modifier.padding(vertical = 9.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                icon,
+                                contentDescription = null,
+                                tint = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                stringResource(label),
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+                }
         }
-        Text(
-            stringResource(R.string.quran_reciter),
-            fontSize = 13.sp,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary
-        )
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(Reciter.entries.toList(), key = { it.id }) { entry ->
-                val picked = entry == reciter
-                Surface(
-                    color = if (picked) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.surface,
-                    shape = RoundedCornerShape(50),
-                    tonalElevation = if (picked) 0.dp else 2.dp
-                ) {
-                    Text(
-                        stringResource(entry.label),
-                        fontSize = 12.sp,
-                        color = if (picked) MaterialTheme.colorScheme.onPrimary
-                        else MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
-                            .clickable { onReciter(entry) }
+        if (online) {
+            Text(
+                stringResource(R.string.quran_reciters),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(top = 2.dp)
+            )
+            LazyColumn(Modifier.weight(1f)) {
+                itemsIndexed(shown, key = { _, r -> r.id }) { index, entry ->
+                    ReciterRow(
+                        reciter = entry,
+                        chosen = entry == reciter,
+                        striped = index % 2 == 1,
+                        onClick = {
+                            onReciter(entry)
+                            val first = surahs.firstOrNull()
+                            if (first != null) onOpen(first.number)
+                        }
                     )
                 }
             }
-        }
-        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            items(surahs, key = { it.number }) { info ->
-                Surface(
-                    color = MaterialTheme.colorScheme.surface,
-                    shape = RoundedCornerShape(16.dp),
-                    tonalElevation = 1.dp,
-                    modifier = Modifier.fillMaxWidth().clickable { onOpen(info.number) }
-                ) {
-                    Row(
-                        Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        } else {
+            Text(
+                stringResource(R.string.quran_offline_on_phone_count, plainDigits(downloaded.size)),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(top = 2.dp)
+            )
+            LazyColumn(Modifier.weight(1f)) {
+                itemsIndexed(surahs.filter { it.number in downloaded }, key = { _, s -> s.number }) { index, info ->
+                    Surface(
+                        color = if (index % 2 == 1) MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
+                        else MaterialTheme.colorScheme.surface,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth().clickable { onOpen(info.number) }
                     ) {
-                        Text(plainDigits(info.number), fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
-                        Text(
-                            info.nameAr,
-                            fontSize = 16.sp,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Icon(
-                            Icons.Rounded.Headphones,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp)
-                        )
+                        Row(
+                            Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(plainDigits(info.number), fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
+                            Spacer(Modifier.width(10.dp))
+                            Text(info.nameAr, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+                            Icon(
+                                Icons.Rounded.PlayArrow,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
                 }
             }
         }
+        PlayerBar()
     }
+}
+
+/** A reciter as a row: initials in the app's colours, the name, and the badge. */
+@Composable
+private fun ReciterRow(reciter: Reciter, chosen: Boolean, striped: Boolean, onClick: () -> Unit) {
+    val name = stringResource(reciter.label)
+    Surface(
+        color = when {
+            chosen -> MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+            striped -> MaterialTheme.colorScheme.primary.copy(alpha = 0.07f)
+            else -> MaterialTheme.colorScheme.surface
+        },
+        shape = RoundedCornerShape(14.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp).clickable(onClick = onClick)
+    ) {
+        Row(
+            Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // No photograph of a person anywhere in the app: the initials in a circle.
+            Box(
+                Modifier
+                    .size(38.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = if (chosen) 0.9f else 0.18f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    initials(name),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (chosen) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary
+                )
+            }
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(name, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                Text(
+                    stringResource(R.string.quran_reciter_kind),
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            if (reciter.fresh) {
+                Surface(color = MaterialTheme.colorScheme.error, shape = RoundedCornerShape(6.dp)) {
+                    Text(
+                        stringResource(R.string.quran_reciter_new),
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onError,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** The first letters of the name, which is what a circle can hold. */
+private fun initials(name: String): String =
+    name.trim().split(" ").filter { it.isNotBlank() }.take(2).map { it.first() }.joinToString("")
+
+/** The bar that stays at the bottom of the screen whatever the list is doing. */
+@Composable
+private fun PlayerBar() {
+    val playback = QuranPlayback.state
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(20.dp),
+        tonalElevation = 4.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceEvenly
+        ) {
+            PlayerButton(Icons.Rounded.Stop, stringResource(R.string.quran_bg_stop)) { QuranPlayback.stop() }
+            PlayerButton(Icons.Rounded.SkipPrevious, stringResource(R.string.quran_previous)) { QuranPlayback.previous() }
+            PlayerButton(
+                if (playback.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                stringResource(if (playback.playing) R.string.quran_pause else R.string.quran_play),
+                big = true
+            ) { QuranPlayback.toggle() }
+            PlayerButton(Icons.Rounded.SkipNext, stringResource(R.string.quran_next)) { QuranPlayback.next() }
+        }
+    }
+}
+
+@Composable
+private fun PlayerButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, big: Boolean = false, onClick: () -> Unit) {
+    Icon(
+        icon,
+        contentDescription = label,
+        tint = if (big) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier
+            .size(if (big) 40.dp else 30.dp)
+            .clip(CircleShape)
+            .clickable(onClick = onClick)
+            .padding(if (big) 4.dp else 6.dp)
+    )
 }
 
 @Composable
@@ -193,22 +378,16 @@ private fun QuranListenReader(number: Int, reciter: Reciter, onBack: () -> Unit)
     val detail by produceState<SurahDetail?>(initialValue = null, number) {
         value = withContext(Dispatchers.IO) { runCatching { QuranData.surah(context, number) }.getOrNull() }
     }
-    var current by remember { mutableIntStateOf(-1) }
-    var loading by remember { mutableStateOf(false) }
-    var failed by remember { mutableStateOf(false) }
-    var skipped by remember { mutableIntStateOf(0) }
-    var paused by remember { mutableStateOf(false) }
     val state = rememberLazyListState()
-    val player = remember { AyahPlayer() }
-
-    DisposableEffect(player) {
-        player.onLoading = { loading = true }
-        player.onAyah = { current = it; loading = false; failed = false; paused = false }
-        player.onSkipped = { skipped = it }
-        player.onFailed = { failed = true; loading = false }
-        player.onEnded = { paused = true; loading = false }
-        onDispose { player.stop() }
-    }
+    // The recitation lives in QuranPlayback, not in this screen, so leaving the
+    // screen does not stop it: the service keeps it running and the notification
+    // and lock screen control the same object this screen draws.
+    val playback = QuranPlayback.state
+    val current = if (playback.surah == number) playback.ayah else -1
+    val loading = playback.surah == number && playback.loading
+    val failed = playback.surah == number && playback.failed
+    val skipped = if (playback.surah == number) playback.skipped else 0
+    val paused = !playback.playing
 
     // The moment the surah and the reciter are both here, the recitation starts.
     // This waits on the loaded surah itself rather than on a key that never
@@ -216,7 +395,10 @@ private fun QuranListenReader(number: Int, reciter: Reciter, onBack: () -> Unit)
     LaunchedEffect(detail, reciter, number) {
         val loaded = detail ?: return@LaunchedEffect
         if (loaded.ayahs.isEmpty()) return@LaunchedEffect
-        player.play(loaded.ayahs.map { QuranAudio.ayahUrl(reciter, it.nGlobal) }, 0)
+        QuranPlayback.start(
+            context, reciter, number, loaded.info.nameAr,
+            loaded.ayahs.map { QuranAudio.ayahUrl(reciter, it.nGlobal) }
+        )
     }
 
     // The page follows the reciter: one line, because the ayah is the sync.
@@ -258,15 +440,15 @@ private fun QuranListenReader(number: Int, reciter: Reciter, onBack: () -> Unit)
                 modifier = Modifier.size(34.dp).clip(CircleShape).clickable {
                     when {
                         failed -> {
-                            failed = false
-                            skipped = 0
                             val loaded = detail
                             if (loaded != null) {
-                                player.play(loaded.ayahs.map { QuranAudio.ayahUrl(reciter, it.nGlobal) }, 0)
+                                QuranPlayback.start(
+                                    context, reciter, number, loaded.info.nameAr,
+                                    loaded.ayahs.map { QuranAudio.ayahUrl(reciter, it.nGlobal) }
+                                )
                             }
                         }
-                        paused -> { player.resume(); paused = false }
-                        else -> { player.pause(); paused = true }
+                        else -> QuranPlayback.toggle()
                     }
                 }
             )
