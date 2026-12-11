@@ -810,22 +810,23 @@ private fun AltNamesScreen(title: String, accent: Color, alternatives: List<AltN
             fontSize = 12.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        // Said once for the screen: some rows below are in English because that is the
+        // only wording anyone has seen on those phones. Repeating it under each row was
+        // noise, and the list is meant to be scanned, not read.
+        if (anyEnglishRow(alternatives)) {
+            Text(
+                stringResource(R.string.ready_alt_english),
+                fontSize = 11.sp,
+                color = accent
+            )
+        }
         alternatives.forEach { alt ->
             GlassCard(Modifier.fillMaxWidth(), accent = accent, shape = RoundedCornerShape(20.dp)) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    val (nameText, whereText, fellBack) = altTexts(alt)
+                    val (nameText, whereText) = altTexts(alt)
                     Text(stringResource(alt.vendor), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = accent)
                     Text(nameText, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                     Text(whereText, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    // Says out loud which language the phone will answer in, instead of
-                    // handing him an Arabic label no one has seen on that brand.
-                    if (fellBack) {
-                        Text(
-                            stringResource(R.string.ready_alt_english),
-                            fontSize = 11.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
                 }
             }
         }
@@ -853,7 +854,7 @@ private fun AltNamesScreen(title: String, accent: Color, alternatives: List<AltN
  * row that was never verified in Arabic never wears an Arabic label it does not own.
  */
 @Composable
-private fun altTexts(alt: AltName): Triple<String, String, Boolean> {
+private fun altTexts(alt: AltName): Pair<String, String> {
     val tag = run {
         val locale = LocalConfiguration.current.locales[0]
         // Only Egyptian Arabic is its own column; every other region reads from the
@@ -862,11 +863,19 @@ private fun altTexts(alt: AltName): Triple<String, String, Boolean> {
         else locale.language
     }
     if (tag in alt.verifiedIn || alt.englishName.isEmpty()) {
-        return Triple(stringResource(alt.name), stringResource(alt.where), false)
+        return stringResource(alt.name) to stringResource(alt.where)
     }
     // Wrapped as one left-to-right run, so a path full of ">" keeps its order on an
     // Arabic screen instead of flipping around the arrow.
-    return Triple("\u2068" + alt.englishName + "\u2069", "\u2068" + alt.englishWhere + "\u2069", true)
+    return ("\u2068" + alt.englishName + "\u2069") to ("\u2068" + alt.englishWhere + "\u2069")
+}
+
+/** Whether any row on this screen has to answer in English, so the note is shown once. */
+@Composable
+private fun anyEnglishRow(alternatives: List<AltName>): Boolean {
+    val locale = LocalConfiguration.current.locales[0]
+    val tag = if (locale.language == "ar" && locale.country.equals("EG", ignoreCase = true)) "ar-EG" else locale.language
+    return alternatives.any { it.englishName.isNotEmpty() && tag !in it.verifiedIn }
 }
 
 /** Each readiness item has its own colour, so the screen is a set of coloured cards. */
