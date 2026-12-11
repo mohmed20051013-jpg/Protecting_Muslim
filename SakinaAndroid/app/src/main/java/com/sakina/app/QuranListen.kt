@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import kotlinx.coroutines.delay
+import androidx.compose.material.icons.rounded.VerticalAlignBottom
+import androidx.compose.material.icons.rounded.VerticalAlignCenter
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.foundation.background
@@ -61,6 +63,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -505,6 +508,12 @@ internal fun QuranListenReader(number: Int, reciter: Reciter, onBack: () -> Unit
     // one that removes them, one that leaves the sound and the pictures alone.
     var imagesShown by remember { mutableStateOf(QuranImages.shown(context)) }
     var photoOnly by remember { mutableStateOf(false) }
+    // The page follows the recitation unless he says otherwise. It is on out of the
+    // box because that is what he is used to; a finger on the page turns it off, and
+    // the choice is remembered.
+    val prefs = context.getSharedPreferences("sakina", android.content.Context.MODE_PRIVATE)
+    var follow by remember { mutableStateOf(prefs.getBoolean("quran_follow", true)) }
+    var programmatic by remember { mutableStateOf(false) }
     var shot by remember { mutableIntStateOf(0) }
     val seconds = QuranImages.seconds(context)
     LaunchedEffect(imagesShown, seconds) {
@@ -533,9 +542,23 @@ internal fun QuranListenReader(number: Int, reciter: Reciter, onBack: () -> Unit
         )
     }
 
-    // The page follows the reciter: one line, because the ayah is the sync.
-    LaunchedEffect(current) {
-        if (current >= 0) runCatching { state.animateScrollToItem(current) }
+    // The page follows the reciter: one line, because the ayah is the sync. It only
+    // moves while following is on, and it marks its own moves so his drag is not
+    // mistaken for one of ours.
+    LaunchedEffect(current, follow) {
+        if (follow && current >= 0) {
+            programmatic = true
+            runCatching { state.animateScrollToItem(current) }
+            programmatic = false
+        }
+    }
+    LaunchedEffect(state, follow) {
+        snapshotFlow { state.isScrollInProgress }.collect { moving ->
+            if (moving && follow && !programmatic) {
+                follow = false
+                prefs.edit().putBoolean("quran_follow", false).apply()
+            }
+        }
     }
 
     BackIfPossible(onBack)
@@ -577,6 +600,15 @@ internal fun QuranListenReader(number: Int, reciter: Reciter, onBack: () -> Unit
                         .padding(horizontal = 8.dp, vertical = 4.dp)
                 )
             }
+            Icon(
+                if (follow) Icons.Rounded.VerticalAlignBottom else Icons.Rounded.VerticalAlignCenter,
+                contentDescription = stringResource(if (follow) R.string.quran_follow_on else R.string.quran_follow_off),
+                tint = if (follow) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(24.dp).clip(CircleShape).clickable {
+                    follow = !follow
+                    prefs.edit().putBoolean("quran_follow", follow).apply()
+                }
+            )
             Icon(
                 if (imagesShown) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
                 contentDescription = stringResource(if (imagesShown) R.string.quran_photo_hide else R.string.quran_photo_show),
