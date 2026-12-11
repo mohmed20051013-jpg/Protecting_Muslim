@@ -44,6 +44,18 @@ enum class Reciter(
 object QuranAudio {
     fun ayahUrl(reciter: Reciter, globalAyah: Int): String =
         "https://cdn.islamic.network/quran/audio/${reciter.bit}/${reciter.id}/$globalAyah.mp3"
+
+    /**
+     * What the player should open for this ayah: the file on the phone when it is
+     * there, and the network only when it is not. A downloaded surah has to play in
+     * airplane mode, so the local file is chosen before anything is asked of the host.
+     */
+    fun sourceFor(context: android.content.Context, reciter: Reciter, surah: Int, globalAyah: Int, index: Int): String =
+        sourceFor(QuranDownloads.ayahFile(context, reciter, surah, index), reciter, globalAyah)
+
+    /** The decision itself, without Android in it, so a test can hold it to account. */
+    fun sourceFor(file: java.io.File, reciter: Reciter, globalAyah: Int): String =
+        if (file.exists() && file.length() > 1024L) file.absolutePath else ayahUrl(reciter, globalAyah)
 }
 
 /**

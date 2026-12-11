@@ -122,12 +122,16 @@ private fun QuranListenList(
     var opening by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val openSurah: (Int) -> Unit = { number ->
-        if (!NetworkUp.now(context)) {
+        // What is already on the phone opens in airplane mode: the connection is only
+        // asked about when the surah would have to come from the network.
+        val info = surahs.firstOrNull { it.number == number }
+        val local = info != null && QuranDownloads.isComplete(context, reciter, number, info.ayahCount)
+        if (!local && !NetworkUp.now(context)) {
             netUp = false
         } else {
             netUp = true
             opening = true
-            scope.launch { delay(500); onOpen(number); opening = false }
+            scope.launch { delay(if (local) 120 else 500); onOpen(number); opening = false }
         }
     }
     LaunchedEffect(online) {
@@ -521,7 +525,7 @@ internal fun QuranListenReader(number: Int, reciter: Reciter, onBack: () -> Unit
         if (loaded.ayahs.isEmpty()) return@LaunchedEffect
         QuranPlayback.start(
             context, reciter, number, loaded.info.nameAr,
-            loaded.ayahs.map { QuranAudio.ayahUrl(reciter, it.nGlobal) }
+            loaded.ayahs.mapIndexed { i, ayah -> QuranAudio.sourceFor(context, reciter, number, ayah.nGlobal, i + 1) }
         )
     }
 
@@ -590,7 +594,7 @@ internal fun QuranListenReader(number: Int, reciter: Reciter, onBack: () -> Unit
                             if (loaded != null) {
                                 QuranPlayback.start(
                                     context, reciter, number, loaded.info.nameAr,
-                                    loaded.ayahs.map { QuranAudio.ayahUrl(reciter, it.nGlobal) }
+                                    loaded.ayahs.mapIndexed { i, ayah -> QuranAudio.sourceFor(context, reciter, number, ayah.nGlobal, i + 1) }
                                 )
                             }
                         }
