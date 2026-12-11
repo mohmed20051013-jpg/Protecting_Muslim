@@ -633,4 +633,5 @@
     <string name="quran_offline_start">Download</string>
     <string name="quran_offline_done">Downloaded. The recitation now works without a connection.</string>
     <string name="quran_offline_failed">The download stopped. What was saved stays, and trying again resumes from there.</string>
+    <string name="quran_audio_skipped">%1$s ayahs could not be loaded, so the recitation moved past them.</string>
 </resources>

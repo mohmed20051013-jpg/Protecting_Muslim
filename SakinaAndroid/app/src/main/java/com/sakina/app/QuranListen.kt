@@ -195,12 +195,14 @@ private fun QuranListenReader(number: Int, reciter: Reciter, onBack: () -> Unit)
     }
     var current by remember { mutableIntStateOf(-1) }
     var failed by remember { mutableStateOf(false) }
+    var skipped by remember { mutableIntStateOf(0) }
     var paused by remember { mutableStateOf(false) }
     val state = rememberLazyListState()
     val player = remember { AyahPlayer() }
 
     DisposableEffect(reciter, number) {
         player.onAyah = { current = it; failed = false }
+        player.onSkipped = { skipped += 1 }
         player.onFailed = { failed = true }
         player.onEnded = { paused = true }
         val loaded = detail
@@ -249,6 +251,13 @@ private fun QuranListenReader(number: Int, reciter: Reciter, onBack: () -> Unit)
                 modifier = Modifier.size(34.dp).clip(CircleShape).clickable {
                     if (paused) { player.resume(); paused = false } else { player.pause(); paused = true }
                 }
+            )
+        }
+        if (skipped > 0) {
+            Text(
+                stringResource(R.string.quran_audio_skipped, plainDigits(skipped)),
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         if (failed) {

@@ -643,4 +643,5 @@
     <string name="quran_offline_start">Скачать</string>
     <string name="quran_offline_done">Загружено. Чтение теперь работает без подключения.</string>
     <string name="quran_offline_failed">Загрузка прервалась. Сохранённое осталось; повторная попытка продолжит с этого места.</string>
+    <string name="quran_audio_skipped">Не удалось загрузить аятов: %1$s; чтение продолжилось дальше.</string>
 </resources>

@@ -57,8 +57,10 @@ class AyahPlayer {
     private var nextPrepared = -1
 
     var onAyah: (Int) -> Unit = {}
+    var onSkipped: (Int) -> Unit = {}
     var onFailed: () -> Unit = {}
     var onEnded: () -> Unit = {}
+    private var failures = 0
 
     private fun player(at: Int): MediaPlayer = players[at] ?: MediaPlayer().also {
         it.setAudioAttributes(
@@ -87,15 +89,16 @@ class AyahPlayer {
 
     private fun playCurrent() {
         if (index !in urls.indices) return
-        val me = player(slot)
         runCatching {
+            val me = player(slot)
             me.reset()
             me.setDataSource(urls[index])
             me.setOnCompletionListener { onAyahFinished(slot) }
-            me.setOnErrorListener { _, _, _ -> onFailed(); true }
+            me.setOnErrorListener { _, _, _ -> ayahUnavailable(index); true }
             me.prepare()
             me.start()
-        }.onFailure { onFailed(); return }
+        }.onFailure { ayahUnavailable(index); return }
+        failures = 0
         onAyah(index)
         prefetch(slot)
     }
@@ -105,16 +108,33 @@ class AyahPlayer {
         val ahead = index + 1
         if (ahead !in urls.indices) { nextPrepared = -1; return }
         val other = 1 - playingSlot
-        val next = player(other)
         runCatching {
+            val next = player(other)
             next.reset()
             next.setDataSource(urls[ahead])
             next.setOnCompletionListener { onAyahFinished(other) }
-            next.setOnErrorListener { _, _, _ -> onFailed(); true }
+            // A failed download of the next ayah is not a failed recitation: it
+            // only means nothing is chained, and the next one is fetched when the
+            // current ayah ends.
+            next.setOnErrorListener { _, _, _ -> nextPrepared = -1; true }
             next.prepare()
             players[playingSlot]?.setNextMediaPlayer(next)
             nextPrepared = ahead
         }.onFailure { nextPrepared = -1 }
+    }
+
+    /**
+     * One ayah the host will not give. The recitation moves on and the screen says
+     * so; three in a row is treated as a dead connection, where the only honest
+     * thing left is to stop and say that instead of racing through the surah.
+     */
+    private fun ayahUnavailable(at: Int) {
+        failures += 1
+        if (failures >= 3) { onFailed(); return }
+        onSkipped(at)
+        if (at + 1 !in urls.indices) { onEnded(); return }
+        index = at + 1
+        playCurrent()
     }
 
     private fun onAyahFinished(finishedSlot: Int) {

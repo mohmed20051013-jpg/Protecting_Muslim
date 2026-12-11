@@ -648,4 +648,5 @@
     <string name="quran_offline_start">تنزيل</string>
     <string name="quran_offline_done">تم التنزيل. تعمل التلاوة الآن دون اتصال.</string>
     <string name="quran_offline_failed">توقف التنزيل. المحفوظ بقي، وأعد المحاولة ليُكمل من حيث توقف.</string>
+    <string name="quran_audio_skipped">تعذّر تحميل %1$s آية، وانتقلنا إلى ما بعدها.</string>
 </resources>
