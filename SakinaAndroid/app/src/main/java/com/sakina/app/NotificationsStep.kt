@@ -47,13 +47,18 @@ import androidx.compose.ui.unit.sp
  * where to change his mind and lets him carry on either way.
  */
 @Composable
-internal fun NotificationsStep(onDone: () -> Unit, onAsk: () -> Unit) {
+internal fun NotificationsStep(
+    onDone: () -> Unit,
+    onAsk: () -> Unit,
+    /** Only for the snapshot: the phone's real answer is read below. */
+    grantedOverride: Boolean? = null
+) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val prefs = remember { context.getSharedPreferences("sakina", android.content.Context.MODE_PRIVATE) }
     // Asked once is remembered, and the answer is read from the phone itself rather
     // than from a remembered flag, so a permission changed in settings shows here.
     val asked = prefs.getBoolean("notif_asked", false)
-    val granted = Notifications.allowed(context)
+    val granted = grantedOverride ?: Notifications.allowed(context)
 
     fun openSettings() {
         val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)

@@ -373,7 +373,7 @@ private fun SakinaTheme(content: @androidx.compose.runtime.Composable () -> Unit
             androidx.compose.material3.MaterialTheme {
                 androidx.compose.runtime.CompositionLocalProvider(
                     androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl
-                ) { NotificationsStep(onDone = {}, onAsk = {}) }
+                ) { NotificationsStep(onDone = {}, onAsk = {}, grantedOverride = false) }
             }
         }
     }
