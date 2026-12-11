@@ -142,11 +142,16 @@ object OngoingNotification {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val at = System.currentTimeMillis() + 60_000L
+        // Xiaomi and friends can refuse exact alarms. Then the tick is inexact rather
+        // than missing: the card still gets redrawn, and it is redrawn again every time
+        // he opens the app, so the number is never a value nobody measured.
+        val exact = android.os.Build.VERSION.SDK_INT < 31 || manager.canScheduleExactAlarms()
         runCatching {
-            if (android.os.Build.VERSION.SDK_INT >= 23) {
-                manager.setExactAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, at, next)
-            } else {
-                manager.setExact(android.app.AlarmManager.RTC_WAKEUP, at, next)
+            when {
+                exact && android.os.Build.VERSION.SDK_INT >= 23 ->
+                    manager.setExactAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, at, next)
+                exact -> manager.setExact(android.app.AlarmManager.RTC_WAKEUP, at, next)
+                else -> manager.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, at, next)
             }
         }
     }
