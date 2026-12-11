@@ -26,7 +26,6 @@ import kotlinx.coroutines.withContext
 object QuranDownloads {
 
     private const val HOST = "https://cdn.islamic.network/quran/audio"
-    const val BITRATE = 128
     private const val UA = "Sakina/1.6 (Android; +https://sakina.app)"
 
     fun folder(context: Context, reciter: Reciter, surah: Int): File =
@@ -35,7 +34,7 @@ object QuranDownloads {
     fun ayahFile(context: Context, reciter: Reciter, surah: Int, n: Int): File =
         File(folder(context, reciter, surah), "$n.mp3")
 
-    fun url(reciter: Reciter, globalAyah: Int) = "$HOST/$BITRATE/${reciter.id}/$globalAyah.mp3"
+    fun url(reciter: Reciter, globalAyah: Int) = "$HOST/${reciter.bit}/${reciter.id}/$globalAyah.mp3"
 
     /** True when every ayah of the surah is on the phone and passes the check. */
     fun isComplete(context: Context, reciter: Reciter, surah: Int, ayahCount: Int): Boolean =
@@ -72,56 +71,76 @@ object QuranDownloads {
                 continue
             }
             val temp = File(dir, "${index + 1}.part")
-            val ok = runCatching {
-                val connection = URL(address).openConnection() as HttpURLConnection
-                connection.connectTimeout = 20_000
-                connection.readTimeout = 40_000
-                connection.instanceFollowRedirects = true
-                connection.setRequestProperty("User-Agent", UA)
-                connection.setRequestProperty("Accept", "*/*")
-                try {
-                    val code = connection.responseCode
-                    if (code !in 200..299) {
-                        onError(index, "HTTP $code")
-                        return@runCatching false
-                    }
-                    var head = ByteArray(0)
-                    var size = 0L
-                    connection.inputStream.use { input ->
-                        temp.outputStream().use { output ->
-                            val buffer = ByteArray(16 * 1024)
-                            while (true) {
-                                val read = input.read(buffer)
-                                if (read <= 0) break
-                                if (size == 0L) head = buffer.copyOf(minOf(3, read))
-                                output.write(buffer, 0, read)
-                                size += read
-                            }
-                        }
-                    }
-                    if (!looksLikeAudio(head, size)) {
-                        onError(index, "not audio ($size bytes)")
-                        temp.delete()
-                        false
-                    } else {
-                        target.delete()
-                        val moved = temp.renameTo(target)
-                        if (!moved) { temp.copyTo(target, overwrite = true); temp.delete() }
-                        written += target.length()
-                        true
-                    }
-                } finally {
-                    connection.disconnect()
-                }
-            }.getOrElse { error ->
-                onError(index, error.javaClass.simpleName + ": " + (error.message ?: ""))
-                temp.delete()
-                false
+            // A refusal is retried before it is believed. 403 and 404 mean this file is
+            // not there at this bitrate and retrying only wastes the reader's time; a
+            // 5xx or a dropped socket is a hiccup and gets two more tries with a pause.
+            var ok = false
+            var reason = ""
+            var attempt = 0
+            while (attempt < 3 && !ok) {
+                attempt += 1
+                val outcome = fetchOne(address, temp)
+                ok = outcome.first
+                reason = outcome.second
+                if (!ok && (reason.startsWith("unavailable") || attempt == 3)) break
+                if (!ok) Thread.sleep(if (attempt == 1) 500L else 1_500L)
             }
-            if (!ok) return false
+            if (!ok) {
+                android.util.Log.w("SakinaQuran", "download refused: $address -> $reason")
+                onError(index, reason)
+                temp.delete()
+                return false
+            }
+            target.delete()
+            if (!temp.renameTo(target)) { temp.copyTo(target, overwrite = true); temp.delete() }
+            written += target.length()
             onProgress(index + 1, urls.size, written)
         }
         return true
+    }
+
+    /**
+     * One attempt at one file: true and "" when it landed, false and the reason when
+     * it did not. "unavailable" marks a file this host does not serve, which no amount
+     * of retrying will change.
+     */
+    private fun fetchOne(address: String, temp: File): Pair<Boolean, String> = runCatching {
+        val connection = URL(address).openConnection() as HttpURLConnection
+        connection.connectTimeout = 20_000
+        connection.readTimeout = 40_000
+        connection.instanceFollowRedirects = true
+        connection.setRequestProperty("User-Agent", UA)
+        connection.setRequestProperty("Accept", "*/*")
+        try {
+            val code = connection.responseCode
+            if (code == 403 || code == 404) return@runCatching false to "unavailable (HTTP $code)"
+            if (code !in 200..299) return@runCatching false to "HTTP $code"
+            var head = ByteArray(0)
+            var size = 0L
+            connection.inputStream.use { input ->
+                temp.outputStream().use { output ->
+                    val buffer = ByteArray(16 * 1024)
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read <= 0) break
+                        if (size == 0L) head = buffer.copyOf(minOf(3, read))
+                        output.write(buffer, 0, read)
+                        size += read
+                    }
+                }
+            }
+            if (!looksLikeAudio(head, size)) {
+                temp.delete()
+                false to "not audio ($size bytes)"
+            } else {
+                true to ""
+            }
+        } finally {
+            connection.disconnect()
+        }
+    }.getOrElse { error ->
+        temp.delete()
+        false to (error.javaClass.simpleName + ": " + (error.message ?: ""))
     }
 
     /** Downloads one surah, resuming whatever is already there. */

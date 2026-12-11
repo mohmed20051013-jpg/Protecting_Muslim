@@ -26,7 +26,9 @@ object QuranPlayback {
         val loading: Boolean = false,
         val playing: Boolean = false,
         val failed: Boolean = false,
-        val skipped: Int = 0
+        val skipped: Int = 0,
+        /** Why the last ayah that would not open would not open: the ayah and the code. */
+        val lastReason: String = ""
     )
 
     var state by mutableStateOf(State())
@@ -43,6 +45,7 @@ object QuranPlayback {
             QuranPlayerService.notifyNow()
         }
         fresh.onSkipped = { count -> state = state.copy(skipped = count) }
+        fresh.onReason = { _, reason -> state = state.copy(lastReason = reason) }
         fresh.onFailed = { state = state.copy(failed = true, loading = false, playing = false) }
         fresh.onEnded = { state = state.copy(playing = false, loading = false) }
     }

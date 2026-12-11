@@ -12,29 +12,38 @@ import androidx.annotation.StringRes
  * recordings as these, so reading it would put dead and repeated rows in front
  * of him. Every id here was checked against the CDN.
  */
-enum class Reciter(val id: String, @StringRes val label: Int, val fresh: Boolean = false) {
+enum class Reciter(
+    val id: String,
+    @StringRes val label: Int,
+    val fresh: Boolean = false,
+    /**
+     * The bitrate this edition is actually served at. Five of these have no 128 kbps
+     * files on the host at all and answer 403 for every ayah, which is why a single
+     * shared 128 used to break them: measured over all 114 surahs on 2026-12-10.
+     */
+    val bit: Int = 128
+) {
     ALAFASY("ar.alafasy", R.string.reciter_alafasy),
-    ABDULBASIT("ar.abdulbasitmurattal", R.string.reciter_abdulbasit),
-    SUDAIS("ar.abdurrahmaansudais", R.string.reciter_sudais),
+    ABDULBASIT("ar.abdulbasitmurattal", R.string.reciter_abdulbasit, bit = 64),
+    SUDAIS("ar.abdurrahmaansudais", R.string.reciter_sudais, bit = 64),
     SHAATREE("ar.shaatree", R.string.reciter_ashaatree),
     MUAIQLY("ar.mahermuaiqly", R.string.reciter_muaiqly),
     HUDHAIFY("ar.hudhaify", R.string.reciter_hudhaify, fresh = true),
     HUSARY("ar.husary", R.string.reciter_husary),
     MINSHAWI("ar.minshawi", R.string.reciter_minshawi),
-    SHURAIM("ar.saoodshuraym", R.string.reciter_shuraim),
+    SHURAIM("ar.saoodshuraym", R.string.reciter_shuraim, bit = 64),
     AYYOUB("ar.muhammadayyoub", R.string.reciter_ayyoub),
     JIBREEL("ar.muhammadjibreel", R.string.reciter_jibreel),
     AJAMY("ar.ahmedajamy", R.string.reciter_ajamy),
-    RIFAI("ar.hanirifai", R.string.reciter_rifai, fresh = true),
-    BASFAR("ar.abdullahbasfar", R.string.reciter_basfar),
+    RIFAI("ar.hanirifai", R.string.reciter_rifai, fresh = true, bit = 64),
+    BASFAR("ar.abdullahbasfar", R.string.reciter_basfar, bit = 64),
     HUSARY_MUJAWWAD("ar.husarymujawwad", R.string.reciter_husary_mujawwad, fresh = true)
 }
 
-/** Where an ayah's recitation lives. Only 64 and 128 kbps exist on this host. */
+/** Where an ayah's recitation lives, at the bitrate that reciter is really served at. */
 object QuranAudio {
-    const val BITRATE = 128
     fun ayahUrl(reciter: Reciter, globalAyah: Int): String =
-        "https://cdn.islamic.network/quran/audio/$BITRATE/${reciter.id}/$globalAyah.mp3"
+        "https://cdn.islamic.network/quran/audio/${reciter.bit}/${reciter.id}/$globalAyah.mp3"
 }
 
 /**
@@ -58,6 +67,8 @@ class AyahPlayer {
     private var index = -1
     private var startedFor = -1
     private var failures = 0
+    /** Told the last refusal with its ayah and the code behind it, for the screen and the log. */
+    var onReason: (Int, String) -> Unit = { _, _ -> }
 
     /** An ayah is being opened. */
     var onLoading: (Int) -> Unit = {}
@@ -100,6 +111,7 @@ class AyahPlayer {
             // A newer ayah may have been asked for while this one was opening.
             if (index != at || current !== prepared) return@setOnPreparedListener
             failures = 0
+            attempts = 0
             runCatching { prepared.start() }
             startedFor = at
             onAyah(at)
@@ -151,13 +163,29 @@ class AyahPlayer {
         prefetch(index)
     }
 
+    /** How many times the same ayah is opened again before it is given up on. */
+    private var attempts = 0
+
     /**
-     * One ayah the host will not give. The recitation moves on and the screen says
-     * so; three in a row means the connection is gone, where the only honest thing
-     * left is to stop and say that instead of racing through the surah.
+     * One ayah the host will not give. It is opened again first, twice, with a short
+     * pause, because most refusals are a hiccup and skipping an ayah he is listening
+     * to is worse than waiting a second. Only after that does the recitation move on,
+     * and three refusals in a row still means the connection is gone.
      */
     private fun onUnavailable(at: Int, what: Int, extra: Int) {
-        android.util.Log.w("SakinaQuran", "ayah $at refused: what=$what extra=$extra")
+        attempts += 1
+        android.util.Log.w(
+            "SakinaQuran",
+            "ayah ${at + 1} of surah refused (attempt $attempts): what=$what extra=$extra url=${urls.getOrNull(at)}"
+        )
+        onReason(at, "ayah " + (at + 1) + ": what=" + what + " extra=" + extra)
+        if (attempts <= 2) {
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                if (index == at) { releaseCurrent(); open() }
+            }, if (attempts == 1) 400L else 1_200L)
+            return
+        }
+        attempts = 0
         failures += 1
         if (failures >= 3) { onFailed(); return }
         onSkipped(failures)
@@ -187,6 +215,7 @@ class AyahPlayer {
         index = -1
         startedFor = -1
         failures = 0
+        attempts = 0
     }
 
     val isPlaying: Boolean get() = runCatching { current?.isPlaying == true }.getOrDefault(false)

@@ -45,6 +45,7 @@ import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -54,6 +55,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -508,6 +510,7 @@ internal fun QuranListenReader(number: Int, reciter: Reciter, onBack: () -> Unit
     val loading = playback.surah == number && playback.loading
     val failed = playback.surah == number && playback.failed
     val skipped = if (playback.surah == number) playback.skipped else 0
+    val reason = if (playback.surah == number) playback.lastReason else ""
     val paused = !playback.playing
 
     // The moment the surah and the reciter are both here, the recitation starts.
@@ -618,6 +621,16 @@ internal fun QuranListenReader(number: Int, reciter: Reciter, onBack: () -> Unit
                 textAlign = TextAlign.Start
             )
         }
+        // The reason itself, small, under the sentence: an ayah number and the code the
+        // host answered with, so a failure can be reported instead of only counted.
+        if (reason.isNotEmpty() && (skipped > 0 || failed)) {
+            Text(
+                reason,
+                fontSize = 10.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Start
+            )
+        }
         if (imagesShown) {
             Crossfade(
                 targetState = QuranImages.all[shot],
@@ -686,6 +699,8 @@ fun QuranOfflineScreen(onBack: () -> Unit) {
     var sizes by remember { mutableStateOf(mapOf<Int, Long>()) }
     var busy by remember { mutableStateOf("") }
     var progress by remember { mutableIntStateOf(0) }
+    var bytesNow by remember { mutableLongStateOf(0L) }
+    var bytesTotal by remember { mutableLongStateOf(0L) }
     var message by remember { mutableStateOf("") }
     var lastReason by remember { mutableStateOf("") }
     var refresh by remember { mutableIntStateOf(0) }
@@ -813,6 +828,28 @@ fun QuranOfflineScreen(onBack: () -> Unit) {
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.primary
             )
+            // A bar that moves with the bytes on disk, not a spinner: the surah's own
+            // size was measured from the host before the first byte, so the fraction
+            // is real and the megabytes are what has actually landed.
+            val fraction = if (bytesTotal > 0L) (bytesNow.toFloat() / bytesTotal).coerceIn(0f, 1f) else 0f
+            LinearProgressIndicator(
+                progress = { fraction },
+                modifier = Modifier.fillMaxWidth().height(6.dp),
+                color = MaterialTheme.colorScheme.primary,
+                trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+            )
+            if (bytesTotal > 0L) {
+                Text(
+                    stringResource(
+                        R.string.quran_offline_bytes,
+                        megabytes(bytesNow),
+                        megabytes(bytesTotal),
+                        plainDigits((fraction * 100).toInt())
+                    ),
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
         if (message.isNotEmpty()) {
             Text(message, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -855,13 +892,18 @@ fun QuranOfflineScreen(onBack: () -> Unit) {
                     for (number in picked) {
                         busy = surahs.firstOrNull { it.number == number }?.nameAr ?: plainDigits(number)
                         progress = 0
+                        bytesNow = 0L
+                        bytesTotal = sizes[number] ?: 0L
                         val globals = withContext(Dispatchers.IO) {
                             runCatching { QuranData.surah(context, number).ayahs.map { it.nGlobal } }.getOrDefault(emptyList())
                         }
                         var reason = ""
                         ok = QuranDownloads.download(
                             context, reciter, number, globals,
-                            onProgress = { done, _, _ -> progress = done },
+                            onProgress = { done, _, bytes ->
+                                progress = done
+                                bytesNow = bytes
+                            },
                             onError = { _, why -> reason = why }
                         ) && ok
                         if (reason.isNotEmpty()) lastReason = reason
