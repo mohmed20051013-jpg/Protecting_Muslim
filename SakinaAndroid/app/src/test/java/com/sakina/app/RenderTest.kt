@@ -294,9 +294,13 @@ class RenderTest {
 @androidx.compose.runtime.Composable
 private fun SakinaTheme(content: @androidx.compose.runtime.Composable () -> Unit) {
     androidx.compose.material3.MaterialTheme(colorScheme = schemeFor(AppTheme.SAKINA, false)) {
-        androidx.compose.runtime.CompositionLocalProvider(
-            androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl
-        ) { content() }
+        androidx.compose.material3.Surface(
+            color = androidx.compose.material3.MaterialTheme.colorScheme.background
+        ) {
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl
+            ) { content() }
+        }
     }
 }
 }
