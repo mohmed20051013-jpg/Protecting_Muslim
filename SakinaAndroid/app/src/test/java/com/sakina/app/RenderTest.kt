@@ -388,7 +388,10 @@ private fun SakinaTheme(content: @androidx.compose.runtime.Composable () -> Unit
                     .padding(14.dp)
             ) {
                 androidx.compose.ui.viewinterop.AndroidView(factory = { ctx ->
-                    android.view.LayoutInflater.from(ctx).inflate(R.layout.notification_ongoing, null).apply {
+                    android.view.LayoutInflater.from(ctx).inflate(
+                        if (locale.startsWith("ar")) R.layout.notification_ongoing_rtl else R.layout.notification_ongoing,
+                        null
+                    ).apply {
                         setBackgroundResource(if (night) R.drawable.notif_card_dark else R.drawable.notif_card_light)
                         val onCard = if (night) android.graphics.Color.parseColor("#F3EFE2") else android.graphics.Color.parseColor("#14332A")
                         val muted = if (night) android.graphics.Color.parseColor("#A9BDB3") else android.graphics.Color.parseColor("#5B6B63")
@@ -405,6 +408,13 @@ private fun SakinaTheme(content: @androidx.compose.runtime.Composable () -> Unit
                         findViewById<android.widget.TextView>(R.id.notif_remaining_label).apply {
                             text = ctx.getString(R.string.notif_remaining_label); setTextColor(muted)
                         }
+                        // SystemUI on an Arabic phone lays this out right to left; the
+                        // snapshot has to do the same or it proves nothing.
+                        setLayoutDirection(
+                            if (locale.startsWith("ar")) android.view.View.LAYOUT_DIRECTION_RTL
+                            else android.view.View.LAYOUT_DIRECTION_LTR
+                        )
+                        requestLayout()
                         findViewById<android.widget.TextView>(R.id.notif_countdown).apply {
                             text = OngoingNotification.countdownText(58 * 60 * 1000L); setTextColor(accent)
                         }

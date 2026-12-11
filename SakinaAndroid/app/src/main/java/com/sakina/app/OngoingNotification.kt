@@ -68,11 +68,20 @@ object OngoingNotification {
         val muted = if (night) Color.parseColor("#A9BDB3") else Color.parseColor("#5B6B63")
         val accent = if (night) Color.parseColor("#E0C77E") else Color.parseColor("#8C6F2E")
 
-        val views = RemoteViews(context.packageName, R.layout.notification_ongoing)
+        val arabic = LangStore.chosen(context)?.rtl ?: true
+        // Two layouts, chosen by language, so the order is the same on every phone no
+        // matter how the system lays out a RemoteViews.
+        val views = RemoteViews(
+            context.packageName,
+            if (arabic) R.layout.notification_ongoing_rtl else R.layout.notification_ongoing
+        )
         views.setInt(
             R.id.notif_root, "setBackgroundResource",
             if (night) R.drawable.notif_card_dark else R.drawable.notif_card_light
         )
+        // Right to left on an Arabic phone, so the badge leads and the number trails,
+        // exactly as in the design he approved. Set here rather than in the layout so
+        // it cannot depend on which locale SystemUI happens to run in.
         views.setTextViewText(R.id.notif_app, context.getString(R.string.app_name))
         views.setTextColor(R.id.notif_app, muted)
         views.setTextViewText(R.id.notif_prayer, context.getString(next.first.label))

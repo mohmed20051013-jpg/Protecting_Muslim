@@ -2340,6 +2340,24 @@ private fun SettingsScreen(activity: MainActivity) {
             Accent.settings
         )
 
+        // The shade card, with its price written under it and a preview of exactly what
+        // the notification shows.
+        var ongoingOn by remember { mutableStateOf(prefs.getBoolean("ongoing_notif", true)) }
+        val nextPrayer = remember(refresh) { runCatching { OngoingNotification.nextPrayer(activity) }.getOrNull() }
+        OngoingNotificationSetting(
+            enabled = ongoingOn,
+            onToggle = { on ->
+                ongoingOn = on
+                prefs.edit().putBoolean("ongoing_notif", on).apply()
+                if (on) OngoingNotification.update(activity) else OngoingNotification.cancel(activity)
+            },
+            prayer = nextPrayer?.first?.let { activity.getString(it.label) } ?: "",
+            hijri = Hijri.today(activity).text(activity),
+            countdown = OngoingNotification.countdownText(
+                (nextPrayer?.second ?: System.currentTimeMillis()) - System.currentTimeMillis()
+            )
+        )
+
         // Language after the first launch lives here too, not only on the welcome
         // screen: a reader who picked the wrong one on day one had no way back.
         var langOpen by remember { mutableStateOf(false) }
