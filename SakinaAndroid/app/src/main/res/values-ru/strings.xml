@@ -608,4 +608,6 @@
     <string name="prayer_method_mwl">Всемирная исламская лига</string>
     <string name="prayer_method_karachi">Университет исламских наук, Карачи</string>
     <string name="prayer_method_umm_al_qura">Умм аль-Кура (Иша через %1$d минут после Магриба)</string>
+    <!-- Why the call button refuses to hide when the app owns the device. -->
+    <string name="settings_hide_call_owner">Кнопку звонка нельзя скрыть, пока Sakina управляет устройством: она остаётся видимой, чтобы телефон нельзя было заблокировать без вызова помощи.</string>
 </resources>

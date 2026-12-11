@@ -2478,10 +2478,16 @@ private fun SettingsScreen(activity: MainActivity) {
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            // As device owner the lock is a true kiosk, so the call button is the
+            // only way out of the phone that does not need the secret key. The
+            // switch refuses there and says why; the exit switch below is his.
+            val canHideCall = LockSwitches.callHideAllowed(isOwner)
             SettingSwitch(
                 stringResource(R.string.settings_hide_call),
-                stringResource(R.string.settings_hide_call_note),
-                hideCall
+                if (canHideCall) stringResource(R.string.settings_hide_call_note)
+                else stringResource(R.string.settings_hide_call_owner),
+                hideCall && canHideCall,
+                enabled = canHideCall
             ) {
                 hideCall = it
                 prefs.edit().putBoolean("hide_call_button", it).apply()
@@ -3314,7 +3320,13 @@ internal fun Block(accent: Color? = null, art: Int? = null, content: @Composable
 }
 
 @Composable
-private fun SettingSwitch(title: String, subtitle: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+private fun SettingSwitch(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    enabled: Boolean = true,
+    onChange: (Boolean) -> Unit
+) {
     Surface(
         color = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(22.dp),
@@ -3326,7 +3338,7 @@ private fun SettingSwitch(title: String, subtitle: String, checked: Boolean, onC
                 Text(title, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                 Text(subtitle, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Switch(checked = checked, onCheckedChange = onChange)
+            Switch(checked = checked, onCheckedChange = onChange, enabled = enabled)
         }
     }
 }
@@ -3600,6 +3612,41 @@ internal fun SnapshotMethodRows(dark: Boolean) {
                     Text(method.label(context), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
                 }
             }
+        }
+    }
+}
+
+/**
+ * The two lock switches as the settings screen draws them. With the app as device
+ * owner the call switch refuses and the exit switch is untouched, which is the
+ * pair this render exists to show.
+ */
+@Composable
+internal fun SnapshotLockSwitches(owner: Boolean, dark: Boolean) {
+    val colors = schemeFor(AppTheme.SAKINA, dark)
+    MaterialTheme(colorScheme = colors) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            val canHideCall = LockSwitches.callHideAllowed(owner)
+            SettingSwitch(
+                stringResource(R.string.settings_hide_call),
+                if (canHideCall) stringResource(R.string.settings_hide_call_note)
+                else stringResource(R.string.settings_hide_call_owner),
+                checked = !owner,
+                enabled = canHideCall,
+                onChange = {}
+            )
+            SettingSwitch(
+                stringResource(R.string.settings_hide_exit),
+                stringResource(R.string.settings_hide_exit_note),
+                checked = true,
+                onChange = {}
+            )
         }
     }
 }

@@ -257,4 +257,20 @@ class RenderTest {
         paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "ru"))
         paparazzi.snapshot(name = "method-ru") { SnapshotMethodRows(dark = false) }
     }
+
+    /**
+     * The lock switches both ways: a normal install where both switches work, and
+     * device owner where the call switch refuses and the exit switch does not.
+     */
+    @Test
+    fun lockSwitchesNormal() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "ar"))
+        paparazzi.snapshot(name = "lock-switches-normal") { SnapshotLockSwitches(owner = false, dark = false) }
+    }
+
+    @Test
+    fun lockSwitchesOwner() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "ar"))
+        paparazzi.snapshot(name = "lock-switches-owner") { SnapshotLockSwitches(owner = true, dark = false) }
+    }
 }

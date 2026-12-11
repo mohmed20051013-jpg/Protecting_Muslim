@@ -598,4 +598,6 @@
     <string name="prayer_method_mwl">Muslim World League</string>
     <string name="prayer_method_karachi">University of Islamic Sciences, Karachi</string>
     <string name="prayer_method_umm_al_qura">Umm al-Qura (Isha %1$d minutes after Maghrib)</string>
+    <!-- Why the call button refuses to hide when the app owns the device. -->
+    <string name="settings_hide_call_owner">The call button cannot be hidden while Sakina owns the device: it stays visible so the phone is never locked without a way to call for help.</string>
 </resources>

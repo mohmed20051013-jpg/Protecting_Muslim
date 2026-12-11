@@ -615,4 +615,6 @@
     <string name="prayer_method_mwl">رابطة العالم الإسلامي</string>
     <string name="prayer_method_karachi">جامعة العلوم الإسلامية كراتشي</string>
     <string name="prayer_method_umm_al_qura">أم القرى (العشاء بعد المغرب %1$d دقيقة)</string>
+    <!-- Why the call button refuses to hide when the app owns the device. -->
+    <string name="settings_hide_call_owner">مش بنقدر نخفي زر المكالمة وسكينة مالك الجهاز: الزر بيفضل ظاهر عشان الهاتف مايتقفلش من غير طريق للطوارئ.</string>
 </resources>

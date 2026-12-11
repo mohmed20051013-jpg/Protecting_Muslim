@@ -258,8 +258,10 @@ class LockActivity : ComponentActivity() {
                             600L
                         )
                     },
-                    showCallButton = !getSharedPreferences("sakina", MODE_PRIVATE)
-                        .getBoolean("hide_call_button", false),
+                    showCallButton = !LockSwitches.callButtonHidden(
+                        getSharedPreferences("sakina", MODE_PRIVATE).getBoolean("hide_call_button", false),
+                        LockSwitches.isDeviceOwner(this@LockActivity)
+                    ),
                     showExitButton = !getSharedPreferences("sakina", MODE_PRIVATE)
                         .getBoolean("hide_exit_button", false),
                     callMinutes = EmergencyPass.minutes(this@LockActivity),
