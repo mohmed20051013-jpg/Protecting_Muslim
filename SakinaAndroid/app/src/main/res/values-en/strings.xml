@@ -593,4 +593,9 @@
     <!-- The two words the clock puts after the time. -->
     <string name="clock_am">AM</string>
     <string name="clock_pm">PM</string>
+    <!-- The four calculation methods, by the names their bodies use. -->
+    <string name="prayer_method_egypt">Egyptian General Authority of Survey</string>
+    <string name="prayer_method_mwl">Muslim World League</string>
+    <string name="prayer_method_karachi">University of Islamic Sciences, Karachi</string>
+    <string name="prayer_method_umm_al_qura">Umm al-Qura (Isha %1$d minutes after Maghrib)</string>
 </resources>

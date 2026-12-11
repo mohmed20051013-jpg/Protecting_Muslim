@@ -234,4 +234,27 @@ class RenderTest {
         paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "en"))
         paparazzi.snapshot(name = "night-en") { SnapshotNightCard(dark = false) }
     }
+
+    /**
+     * The method row in each language the harness can draw. Umm al-Qura carries a
+     * number inside its own sentence, so this is where a broken format shows.
+     * ar-EG cannot be drawn by the harness; its labels are the same words as ar.
+     */
+    @Test
+    fun methodArabic() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "ar"))
+        paparazzi.snapshot(name = "method-ar") { SnapshotMethodRows(dark = false) }
+    }
+
+    @Test
+    fun methodEnglish() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "en"))
+        paparazzi.snapshot(name = "method-en") { SnapshotMethodRows(dark = false) }
+    }
+
+    @Test
+    fun methodRussian() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "ru"))
+        paparazzi.snapshot(name = "method-ru") { SnapshotMethodRows(dark = false) }
+    }
 }

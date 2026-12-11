@@ -1218,7 +1218,7 @@ private fun PrayerScreen(activity: MainActivity) {
                             PrayerCalendar.ensure(activity)
                             Scheduler.scheduleAll(activity)
                             refresh++
-                            status = activity.getString(R.string.prayer_method_status, method.arabic)
+                            status = activity.getString(R.string.prayer_method_status, method.label(activity))
                         }
                 ) {
                     RadioButton(
@@ -1228,10 +1228,10 @@ private fun PrayerScreen(activity: MainActivity) {
                             PrayerCalendar.ensure(activity)
                             Scheduler.scheduleAll(activity)
                             refresh++
-                            status = activity.getString(R.string.prayer_method_status, method.arabic)
+                            status = activity.getString(R.string.prayer_method_status, method.label(activity))
                         }
                     )
-                    Text(method.arabic, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
+                    Text(method.label(activity), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
                 }
             }
         }
@@ -3566,6 +3566,39 @@ internal fun SnapshotDhikrPage(dark: Boolean) {
                     onNext = {},
                     startAt = (items[index].repeat.coerceAtLeast(1) * 2 / 3).coerceAtLeast(1)
                 )
+            }
+        }
+    }
+}
+
+/**
+ * The four calculation methods as the settings screen lists them. Umm al-Qura is
+ * the one whose own name carries a number, so this is the render that shows the
+ * number sitting inside the sentence in each language.
+ */
+@Composable
+internal fun SnapshotMethodRows(dark: Boolean) {
+    val colors = schemeFor(AppTheme.SAKINA, dark)
+    val context = LocalContext.current
+    MaterialTheme(colorScheme = colors) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(
+                stringResource(R.string.prayer_method),
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            PrayerCalculator.Method.entries.forEach { method ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(selected = method == PrayerCalculator.Method.UMM_AL_QURA, onClick = null)
+                    Text(method.label(context), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
+                }
             }
         }
     }

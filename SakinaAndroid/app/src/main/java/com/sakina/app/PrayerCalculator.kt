@@ -1,5 +1,7 @@
 package com.sakina.app
 
+import android.content.Context
+import androidx.annotation.StringRes
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.math.abs
@@ -21,15 +23,25 @@ object PrayerCalculator {
     val zone: ZoneId = ZoneId.of("Africa/Cairo")
 
     enum class Method(
-        val arabic: String,
+        @StringRes val labelRes: Int,
         val fajrAngle: Double,
         val ishaAngle: Double,
         val ishaMinutesAfterMaghrib: Int
     ) {
-        EGYPT("الهيئة المصرية العامة للمساحة", 19.5, 17.5, 0),
-        MWL("رابطة العالم الإسلامي", 18.0, 17.0, 0),
-        KARACHI("جامعة العلوم الإسلامية كراتشي", 18.0, 18.0, 0),
-        UMM_AL_QURA("أم القرى (العشاء بعد المغرب 90 دقيقة)", 18.5, 0.0, 90);
+        EGYPT(R.string.prayer_method_egypt, 19.5, 17.5, 0),
+        MWL(R.string.prayer_method_mwl, 18.0, 17.0, 0),
+        KARACHI(R.string.prayer_method_karachi, 18.0, 18.0, 0),
+        UMM_AL_QURA(R.string.prayer_method_umm_al_qura, 18.5, 0.0, 90);
+
+        /**
+         * The method as a screen names it. Umm al-Qura is the one whose name carries
+         * a number, and the number is the interval this method itself uses, so the
+         * label cannot drift from the arithmetic.
+         */
+        fun label(context: Context): String =
+            if (ishaMinutesAfterMaghrib > 0)
+                context.getString(labelRes, ishaMinutesAfterMaghrib)
+            else context.getString(labelRes)
 
         companion object {
             fun fromName(name: String?): Method =
