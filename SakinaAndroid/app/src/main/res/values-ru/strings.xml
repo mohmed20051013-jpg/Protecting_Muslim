@@ -654,6 +654,10 @@
     <string name="quran_follow_off">Автопрокрутка выключена</string>
     <string name="notif_remaining">осталось %1$s</string>
     <string name="notif_remaining_label">осталось</string>
+    <string name="settings_ongoing_title">Постоянное уведомление</string>
+    <string name="settings_ongoing_note">Число обновляется каждую минуту будильником, это расходует часть батареи. Если приложению не разрешены точные будильники, обновления реже, а число исправляется при открытии приложения.</string>
+    <string name="settings_ongoing_preview">Предпросмотр</string>
+    <string name="settings_ongoing_on">Постоянное уведомление включено</string>
     <string name="notif_ongoing_title">Следующая молитва</string>
     <string name="quran_offline_pick">Выберите одну или несколько сур, чтобы увидеть размер</string>
     <string name="quran_offline_total">%1$s сур · %2$s</string>

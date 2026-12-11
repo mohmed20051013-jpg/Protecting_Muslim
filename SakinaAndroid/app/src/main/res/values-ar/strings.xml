@@ -659,6 +659,10 @@
     <string name="quran_follow_off">التمرير التلقائي متوقف</string>
     <string name="notif_remaining">بعد %1$s</string>
     <string name="notif_remaining_label">الوقت المتبقي</string>
+    <string name="settings_ongoing_title">الإشعار الدائم</string>
+    <string name="settings_ongoing_note">الرقم يتحدّث كل دقيقة بمنبّه، وهذا يستهلك جزءًا من البطارية. وإذا لم يكن للتطبيق صلاحية المنبّهات الدقيقة، يصبح التحديث أبطأ ويصحّح الرقم نفسه عند فتح التطبيق.</string>
+    <string name="settings_ongoing_preview">معاينة الشكل</string>
+    <string name="settings_ongoing_on">الإشعار الدائم مفعّل</string>
     <string name="notif_ongoing_title">الصلاة القادمة</string>
     <string name="quran_offline_pick">اختر سورة أو أكثر لترى حجمها</string>
     <string name="quran_offline_total">%1$s سورة · %2$s</string>

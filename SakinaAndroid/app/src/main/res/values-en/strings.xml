@@ -644,6 +644,10 @@
     <string name="quran_follow_off">Auto-scroll off</string>
     <string name="notif_remaining">%1$s left</string>
     <string name="notif_remaining_label">remaining</string>
+    <string name="settings_ongoing_title">Ongoing notification</string>
+    <string name="settings_ongoing_note">The number refreshes every minute with an alarm, which uses part of the battery. If the app is not allowed exact alarms, refreshes are slower and the number corrects itself when you open the app.</string>
+    <string name="settings_ongoing_preview">Preview</string>
+    <string name="settings_ongoing_on">Ongoing notification is on</string>
     <string name="notif_ongoing_title">Next prayer</string>
     <string name="quran_offline_pick">Pick one or more surahs to see their size</string>
     <string name="quran_offline_total">%1$s surahs · %2$s</string>

@@ -417,4 +417,20 @@ private fun SakinaTheme(content: @androidx.compose.runtime.Composable () -> Unit
     @Test fun notifLayoutArabicLight() = notifLayout("notif-layout-ar-light", night = false, locale = "ar")
     @Test fun notifLayoutArabicDark() = notifLayout("notif-layout-ar-dark", night = true, locale = "ar")
     @Test fun notifLayoutEnglishLight() = notifLayout("notif-layout-en-light", night = false, locale = "en")
+
+    @Test
+    fun ongoingSettingArabicOn() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "ar"))
+        paparazzi.snapshot(name = "ongoing-setting-ar-on") {
+            SakinaTheme { androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(14.dp)) { SnapshotOngoingSetting(on = true) } }
+        }
+    }
+
+    @Test
+    fun ongoingSettingArabicOff() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "ar"))
+        paparazzi.snapshot(name = "ongoing-setting-ar-off") {
+            SakinaTheme { androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(14.dp)) { SnapshotOngoingSetting(on = false) } }
+        }
+    }
 }
