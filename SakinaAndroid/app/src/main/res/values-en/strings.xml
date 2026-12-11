@@ -664,4 +664,5 @@
     <string name="quran_photo_seconds">Picture interval</string>
     <string name="quran_photo_seconds_note">How many seconds each picture stays on the listening screen</string>
     <string name="quran_seconds_short">s</string>
+    <string name="quran_change_reciter">Change reciter</string>
 </resources>

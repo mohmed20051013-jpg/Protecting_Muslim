@@ -109,6 +109,9 @@ private fun QuranListenList(
     }
     var query by remember { mutableStateOf("") }
     var online by remember { mutableStateOf(true) }
+    // A reciter is a step, not a shortcut: choosing one shows every surah for him to
+    // pick from, because jumping straight into a surah he did not choose is not his.
+    var choseReciter by remember { mutableStateOf(false) }
     val playback = QuranPlayback.state
     val shown = remember(query) {
         val q = query.trim()
@@ -220,7 +223,49 @@ private fun QuranListenList(
                     }
                 }
         }
-        if (online) {
+        if (online && choseReciter) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    stringResource(reciter.label),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    stringResource(R.string.quran_change_reciter),
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.clip(RoundedCornerShape(50)).clickable { choseReciter = false }
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                )
+            }
+            LazyColumn(Modifier.weight(1f)) {
+                itemsIndexed(surahs, key = { _, s -> s.number }) { index, info ->
+                    Surface(
+                        color = if (index % 2 == 1) MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
+                        else MaterialTheme.colorScheme.surface,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth().clickable { onOpen(info.number) }
+                    ) {
+                        Row(
+                            Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(plainDigits(info.number), fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
+                            Spacer(Modifier.width(10.dp))
+                            Text(info.nameAr, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+                            Icon(
+                                Icons.Rounded.PlayArrow,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        } else if (online) {
             Text(
                 stringResource(R.string.quran_reciters),
                 fontSize = 12.sp,
@@ -234,11 +279,7 @@ private fun QuranListenList(
                         reciter = entry,
                         chosen = entry == reciter,
                         striped = index % 2 == 1,
-                        onClick = {
-                            onReciter(entry)
-                            val first = surahs.firstOrNull()
-                            if (first != null) onOpen(first.number)
-                        }
+                        onClick = { onReciter(entry); choseReciter = true }
                     )
                 }
             }
@@ -537,9 +578,9 @@ internal fun QuranListenReader(number: Int, reciter: Reciter, onBack: () -> Unit
             }
         }
         val ayahs = detail?.ayahs.orEmpty()
-        LazyColumn(
+        if (!photoOnly) LazyColumn(
             state = state,
-            modifier = if (photoOnly) Modifier.height(0.dp) else Modifier.weight(1f),
+            modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             items(ayahs, key = { it.n }) { ayah ->
@@ -588,6 +629,7 @@ fun QuranOfflineScreen(onBack: () -> Unit) {
     var busy by remember { mutableStateOf("") }
     var progress by remember { mutableIntStateOf(0) }
     var message by remember { mutableStateOf("") }
+    var lastReason by remember { mutableStateOf("") }
     var refresh by remember { mutableIntStateOf(0) }
 
     // The size of what he picked, asked of the host, so the number is real before
@@ -726,10 +768,17 @@ fun QuranOfflineScreen(onBack: () -> Unit) {
                         val globals = withContext(Dispatchers.IO) {
                             runCatching { QuranData.surah(context, number).ayahs.map { it.nGlobal } }.getOrDefault(emptyList())
                         }
-                        ok = QuranDownloads.download(context, reciter, number, globals) { done, _ -> progress = done } && ok
+                        var reason = ""
+                        ok = QuranDownloads.download(
+                            context, reciter, number, globals,
+                            onProgress = { done, _, _ -> progress = done },
+                            onError = { _, why -> reason = why }
+                        ) && ok
+                        if (reason.isNotEmpty()) lastReason = reason
                     }
                     busy = ""
-                    message = context.getString(if (ok) R.string.quran_offline_done else R.string.quran_offline_failed)
+                    message = context.getString(if (ok) R.string.quran_offline_done else R.string.quran_offline_failed) +
+                        (if (!ok && lastReason.isNotEmpty()) " (" + lastReason + ")" else "")
                     picked = emptySet()
                     refresh++
                 }

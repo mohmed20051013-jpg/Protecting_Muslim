@@ -674,4 +674,5 @@
     <string name="quran_photo_seconds">Интервал изображений</string>
     <string name="quran_photo_seconds_note">Сколько секунд каждое изображение держится на экране</string>
     <string name="quran_seconds_short">с</string>
+    <string name="quran_change_reciter">Сменить чтеца</string>
 </resources>

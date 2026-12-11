@@ -679,4 +679,5 @@
     <string name="quran_photo_seconds">مدة الصورة</string>
     <string name="quran_photo_seconds_note">كل كم ثانية تتبدل الصورة في شاشة الاستماع</string>
     <string name="quran_seconds_short">ث</string>
+    <string name="quran_change_reciter">تغيير القارئ</string>
 </resources>
