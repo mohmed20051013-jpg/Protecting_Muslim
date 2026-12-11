@@ -33,7 +33,9 @@ internal fun OngoingNotificationSetting(
     onToggle: (Boolean) -> Unit,
     prayer: String,
     hijri: String,
-    countdown: String
+    countdown: String,
+    /** The preview follows the app's own theme, so it shows the card he will really see. */
+    dark: Boolean = androidx.compose.foundation.isSystemInDarkTheme()
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surface,
@@ -70,7 +72,7 @@ internal fun OngoingNotificationSetting(
                 prayer = prayer,
                 hijri = hijri,
                 countdown = countdown,
-                dark = false,
+                dark = dark,
                 modifier = Modifier.fillMaxWidth()
             )
         }
@@ -79,7 +81,7 @@ internal fun OngoingNotificationSetting(
 
 /** Renders the setting for the snapshot tests, with the switch in a chosen position. */
 @Composable
-internal fun SnapshotOngoingSetting(on: Boolean) {
+internal fun SnapshotOngoingSetting(on: Boolean, dark: Boolean = false) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var state by remember { mutableStateOf(on) }
     OngoingNotificationSetting(
@@ -87,6 +89,7 @@ internal fun SnapshotOngoingSetting(on: Boolean) {
         onToggle = { state = it },
         prayer = context.getString(R.string.prayer_asr),
         hijri = Hijri.of(java.time.LocalDate.of(2026, 12, 11)).text(context),
-        countdown = OngoingNotification.countdownText(58 * 60 * 1000L)
+        countdown = OngoingNotification.countdownText(58 * 60 * 1000L),
+        dark = dark
     )
 }

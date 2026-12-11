@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The same ornament on a dark shade: deep green ground, gold hairline and diamonds. -->
+<!-- The same ornament on the app's own night palette: indigo ground, gold hairline and diamonds. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="#14251F" />
+            <solid android:color="#232B62" />
             <corners android:radius="18dp" />
-            <stroke android:width="1.5dp" android:color="#8C6F2E" />
+            <stroke android:width="1.5dp" android:color="#C9A84E" />
         </shape>
     </item>
     <item android:left="5dp" android:top="5dp" android:right="5dp" android:bottom="5dp">
         <shape android:shape="rectangle">
             <solid android:color="#00000000" />
             <corners android:radius="14dp" />
-            <stroke android:width="1dp" android:color="#C9A84E" />
+            <stroke android:width="1dp" android:color="#E0C77E" />
         </shape>
     </item>
     <item android:width="9dp" android:height="9dp" android:gravity="start|center_vertical" android:left="7dp" android:drawable="@drawable/notif_diamond" />

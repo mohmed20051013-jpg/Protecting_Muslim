@@ -130,11 +130,11 @@ internal fun SnapshotOngoingNotificationV2(english: Boolean, dark: Boolean) {
     val appName = stringResource(R.string.app_name)
 
     val shade = if (dark) Color(0xFF0C1512) else Color(0xFFEDEFF3)
-    val card = if (dark) Color(0xFF14251F) else Color(0xFFFBF6EA)
-    val edge = if (dark) Color(0xFF2E4B40) else Color(0xFFD8C79A)
+    val card = if (dark) Color(0xFF232B62) else Color(0xFFFBF6EA)
+    val edge = if (dark) Color(0xFFC9A84E) else Color(0xFFD8C79A)
     val accent = if (dark) Color(0xFFE0C77E) else Color(0xFF8C6F2E)
     val onCard = if (dark) Color(0xFFF3EFE2) else Color(0xFF14332A)
-    val muted = if (dark) Color(0xFFA9BDB3) else Color(0xFF5B6B63)
+    val muted = if (dark) Color(0xFFAEB6D6) else Color(0xFF5B6B63)
 
     Column(
         Modifier.fillMaxSize().background(shade).padding(14.dp),
@@ -158,11 +158,11 @@ internal fun NotificationCardArt(
     smallLabel: String = "",
     appName: String = ""
 ) {
-    val card = if (dark) Color(0xFF14251F) else Color(0xFFFBF6EA)
-    val edge = if (dark) Color(0xFF2E4B40) else Color(0xFFD8C79A)
+    val card = if (dark) Color(0xFF232B62) else Color(0xFFFBF6EA)
+    val edge = if (dark) Color(0xFFC9A84E) else Color(0xFFD8C79A)
     val accent = if (dark) Color(0xFFE0C77E) else Color(0xFF8C6F2E)
     val onCard = if (dark) Color(0xFFF3EFE2) else Color(0xFF14332A)
-    val muted = if (dark) Color(0xFFA9BDB3) else Color(0xFF5B6B63)
+    val muted = if (dark) Color(0xFFAEB6D6) else Color(0xFF5B6B63)
     OrnamentedNotificationCard(
         card = card, edge = edge, accent = accent, onCard = onCard, muted = muted,
         appName = appName.ifEmpty { stringResource(R.string.app_name) },

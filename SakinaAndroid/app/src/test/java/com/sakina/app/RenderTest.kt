@@ -296,8 +296,8 @@ class RenderTest {
  * screen looks like the app rather than like the harness's default theme.
  */
 @androidx.compose.runtime.Composable
-private fun SakinaTheme(content: @androidx.compose.runtime.Composable () -> Unit) {
-    androidx.compose.material3.MaterialTheme(colorScheme = schemeFor(AppTheme.SAKINA, false)) {
+private fun SakinaTheme(dark: Boolean = false, content: @androidx.compose.runtime.Composable () -> Unit) {
+    androidx.compose.material3.MaterialTheme(colorScheme = schemeFor(AppTheme.SAKINA, dark)) {
         androidx.compose.material3.Surface(
             color = androidx.compose.material3.MaterialTheme.colorScheme.background
         ) {
@@ -441,6 +441,14 @@ private fun SakinaTheme(content: @androidx.compose.runtime.Composable () -> Unit
         paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "ar"))
         paparazzi.snapshot(name = "ongoing-setting-ar-off") {
             SakinaTheme { androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(14.dp)) { SnapshotOngoingSetting(on = false) } }
+        }
+    }
+
+    @Test
+    fun ongoingSettingDark() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "ar"))
+        paparazzi.snapshot(name = "ongoing-setting-ar-dark") {
+            SakinaTheme(dark = true) { androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(14.dp)) { SnapshotOngoingSetting(on = true, dark = true) } }
         }
     }
 }

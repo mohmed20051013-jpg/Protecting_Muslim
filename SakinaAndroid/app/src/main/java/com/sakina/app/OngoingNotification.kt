@@ -65,7 +65,7 @@ object OngoingNotification {
         val night = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
             Configuration.UI_MODE_NIGHT_YES
         val onCard = if (night) Color.parseColor("#F3EFE2") else Color.parseColor("#14332A")
-        val muted = if (night) Color.parseColor("#A9BDB3") else Color.parseColor("#5B6B63")
+        val muted = if (night) Color.parseColor("#AEB6D6") else Color.parseColor("#5B6B63")
         val accent = if (night) Color.parseColor("#E0C77E") else Color.parseColor("#8C6F2E")
 
         val arabic = LangStore.chosen(context)?.rtl ?: true
