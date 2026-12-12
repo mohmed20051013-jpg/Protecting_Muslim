@@ -40,4 +40,15 @@ class QuranOfflineSourceTest {
         val chosen = QuranAudio.sourceFor(file, Reciter.ALAFASY, 8)
         assertTrue("a truncated file must not be played as if it were whole", chosen.startsWith("https://"))
     }
+
+    @Test
+    fun theEightAyahsTheHostOnlyHasAt64AreAskedForAt64() {
+        assertEquals(64, QuranAudio.bitFor(Reciter.HUSARY_MUJAWWAD, 4498))
+        assertEquals(64, QuranAudio.bitFor(Reciter.HUSARY_MUJAWWAD, 4505))
+        assertEquals(128, QuranAudio.bitFor(Reciter.HUSARY_MUJAWWAD, 4497))
+        assertEquals(128, QuranAudio.bitFor(Reciter.HUSARY_MUJAWWAD, 4506))
+        // Another reciter's ayah 4498 is served at 128 and must not be downgraded.
+        assertEquals(128, QuranAudio.bitFor(Reciter.ALAFASY, 4498))
+        assertTrue(QuranAudio.ayahUrl(Reciter.HUSARY_MUJAWWAD, 4498).contains("/audio/64/"))
+    }
 }

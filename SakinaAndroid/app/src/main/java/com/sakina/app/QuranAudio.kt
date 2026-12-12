@@ -42,8 +42,20 @@ enum class Reciter(
 
 /** Where an ayah's recitation lives, at the bitrate that reciter is really served at. */
 object QuranAudio {
+    /**
+     * Ayahs the host serves at 64 kbps only. The 128 kbps objects for these eight
+     * (husarymujawwad 45:25-32, global 4498-4505) answer 416 InvalidRange for every
+     * request while the 64 kbps files are intact, measured 2026-12-12 across all
+     * 93,540 ayahs of the fifteen reciters. Asking for the bitrate that exists is
+     * better than a retry loop that can never succeed.
+     */
+    private val onlyAt64 = setOf(4498, 4499, 4500, 4501, 4502, 4503, 4504, 4505)
+
+    fun bitFor(reciter: Reciter, globalAyah: Int): Int =
+        if (reciter == Reciter.HUSARY_MUJAWWAD && globalAyah in onlyAt64) 64 else reciter.bit
+
     fun ayahUrl(reciter: Reciter, globalAyah: Int): String =
-        "https://cdn.islamic.network/quran/audio/${reciter.bit}/${reciter.id}/$globalAyah.mp3"
+        "https://cdn.islamic.network/quran/audio/${bitFor(reciter, globalAyah)}/${reciter.id}/$globalAyah.mp3"
 
     /**
      * What the player should open for this ayah: the file on the phone when it is
