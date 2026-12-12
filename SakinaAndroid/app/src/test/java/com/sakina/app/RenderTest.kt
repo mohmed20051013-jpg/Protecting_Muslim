@@ -456,12 +456,13 @@ private fun SakinaTheme(dark: Boolean = false, content: @androidx.compose.runtim
         paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "ar"))
         paparazzi.snapshot(name = "sheikh-surahs-ar") {
             SakinaTheme {
+                // The same two surahs the sheikh list shows for this sheikh, so the
+                // two renders are one state and the count cannot disagree.
                 QuranSheikhDownloads(
                     reciter = Reciter.ALAFASY,
                     surahs = listOf(
                         SurahInfo(2, "البقرة", "Medinan", 286, 2, 49),
-                        SurahInfo(18, "الكهف", "Meccan", 110, 293, 304),
-                        SurahInfo(36, "يس", "Meccan", 83, 440, 445)
+                        SurahInfo(18, "الكهف", "Meccan", 110, 293, 304)
                     ),
                     onOpen = {},
                     onBack = {}
