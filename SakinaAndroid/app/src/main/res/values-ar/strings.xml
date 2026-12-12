@@ -665,7 +665,6 @@
     <string name="settings_ongoing_on">الإشعار الدائم مفعّل</string>
     <string name="notif_ongoing_title">الصلاة القادمة</string>
     <string name="quran_offline_pick">اختر سورة أو أكثر لترى حجمها</string>
-    <string name="quran_offline_total">%1$s سورة · %2$s</string>
     <string name="quran_offline_start">تنزيل</string>
     <string name="quran_offline_done">تم التنزيل. تعمل التلاوة الآن دون اتصال.</string>
     <string name="quran_offline_failed">توقف التنزيل. المحفوظ بقي، وأعد المحاولة ليُكمل من حيث توقف.</string>
@@ -697,7 +696,6 @@
     <string name="quran_reciter_new">جديد</string>
     <string name="quran_previous">السابقة</string>
     <string name="quran_next">التالية</string>
-    <string name="quran_offline_on_phone_count">المحمّل على الجهاز: %1$s سورة</string>
     <!-- The picture band on the listening screen and its two switches. -->
     <string name="quran_photo_only">صوت فقط</string>
     <string name="quran_photo_back">إظهار النص</string>
@@ -707,4 +705,36 @@
     <string name="quran_photo_seconds_note">كل كم ثانية تتبدل الصورة في شاشة الاستماع</string>
     <string name="quran_seconds_short">ث</string>
     <string name="quran_change_reciter">تغيير القارئ</string>
+    <string name="quran_offline_size">%1$s ميجا</string>
+    <string name="quran_offline_eta">باقي نحو %1$s</string>
+    <string name="quran_offline_reading_progress">%1$s من %2$s</string>
+    <string name="quran_offline_bytes_unknown">نزل %1$s ميجا حتى الآن</string>
+    <plurals name="quran_offline_minutes">
+        <item quantity="one">دقيقة واحدة</item>
+        <item quantity="two">دقيقتان</item>
+        <item quantity="few">%1$s دقائق</item>
+        <item quantity="many">%1$s دقيقة</item>
+        <item quantity="other">%1$s دقيقة</item>
+    </plurals>
+    <plurals name="quran_offline_seconds">
+        <item quantity="one">ثانية واحدة</item>
+        <item quantity="two">ثانيتان</item>
+        <item quantity="few">%1$s ثوانٍ</item>
+        <item quantity="many">%1$s ثانية</item>
+        <item quantity="other">%1$s ثانية</item>
+    </plurals>
+    <plurals name="quran_offline_on_phone_count">
+        <item quantity="one">المحمّل على الجهاز: سورة واحدة</item>
+        <item quantity="two">المحمّل على الجهاز: سورتان</item>
+        <item quantity="few">المحمّل على الجهاز: %1$s سور</item>
+        <item quantity="many">المحمّل على الجهاز: %1$s سورة</item>
+        <item quantity="other">المحمّل على الجهاز: %1$s سورة</item>
+    </plurals>
+    <plurals name="quran_offline_total">
+        <item quantity="one">سورة واحدة · %2$s</item>
+        <item quantity="two">سورتان · %2$s</item>
+        <item quantity="few">%1$s سور · %2$s</item>
+        <item quantity="many">%1$s سورة · %2$s</item>
+        <item quantity="other">%1$s سورة · %2$s</item>
+    </plurals>
 </resources>

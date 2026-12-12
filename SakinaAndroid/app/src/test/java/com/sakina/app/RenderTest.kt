@@ -451,4 +451,57 @@ private fun SakinaTheme(dark: Boolean = false, content: @androidx.compose.runtim
             SakinaTheme(dark = true) { androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(14.dp)) { SnapshotOngoingSetting(on = true, dark = true) } }
         }
     }
+    @Test
+    fun offlineDownloading() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "ar"))
+        paparazzi.snapshot(name = "offline-downloading-ar") {
+            SakinaTheme {
+                QuranOfflineContent(
+                    reciter = Reciter.ALAFASY,
+                    surahs = listOf(
+                        SurahInfo(1, "الفاتحة", "Meccan", 7, 1, 1),
+                        SurahInfo(2, "البقرة", "Medinan", 286, 2, 49),
+                        SurahInfo(3, "آل عمران", "Medinan", 200, 50, 76),
+                        SurahInfo(4, "النساء", "Medinan", 176, 77, 106),
+                        SurahInfo(5, "المائدة", "Medinan", 120, 106, 127),
+                        SurahInfo(6, "الأنعام", "Meccan", 165, 128, 150),
+                        SurahInfo(7, "الأعراف", "Meccan", 206, 151, 176),
+                        SurahInfo(8, "الأنفال", "Medinan", 75, 177, 186),
+                        SurahInfo(9, "التوبة", "Medinan", 129, 187, 207),
+                        SurahInfo(10, "يونس", "Meccan", 109, 208, 220)
+                    ),
+                    picked = setOf(3),
+                    sizes = mapOf(3 to 14_800_000L),
+                    onPhone = setOf(2),
+                    busy = "آل عمران",
+                    ayahDone = 77,
+                    ayahTotal = 200,
+                    bytesNow = 5_600_000L,
+                    bytesTotal = 14_800_000L,
+                    etaSeconds = 235,
+                    measured = 2,
+                    message = "",
+                    onPick = {}, onReciter = {}, onDelete = {}, onBack = {}, onStart = {}
+                )
+            }
+        }
+    }
+
+    @Test
+    fun offlineTabWithSavedSurah() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "ar"))
+        paparazzi.snapshot(name = "offline-tab-ar") {
+            SakinaTheme {
+                androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxSize().padding(14.dp)) {
+                    QuranOfflineTab(
+                        downloaded = listOf(
+                            SurahInfo(2, "البقرة", "Medinan", 286, 2, 49),
+                            SurahInfo(18, "الكهف", "Meccan", 110, 293, 304)
+                        ),
+                        onOpen = {}
+                    )
+                }
+            }
+        }
+    }
 }

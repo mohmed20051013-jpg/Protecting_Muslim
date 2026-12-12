@@ -665,7 +665,6 @@
     <string name="settings_ongoing_on">الإشعار الدائم شغّال</string>
     <string name="notif_ongoing_title">الصلاة القادمة</string>
     <string name="quran_offline_pick">اختر سورة أو أكثر لترى حجمها</string>
-    <string name="quran_offline_total">%1$s سورة · %2$s</string>
     <string name="quran_offline_start">تنزيل</string>
     <string name="quran_offline_done">تم التنزيل. تعمل التلاوة الآن دون اتصال.</string>
     <string name="quran_offline_failed">توقف التنزيل. المحفوظ بقي، وأعد المحاولة ليُكمل من حيث توقف.</string>
@@ -697,7 +696,6 @@
     <string name="quran_reciter_new">جديد</string>
     <string name="quran_previous">السابقة</string>
     <string name="quran_next">التالية</string>
-    <string name="quran_offline_on_phone_count">المحمّل على الجهاز: %1$s سورة</string>
     <!-- The picture band on the listening screen and its two switches. -->
     <string name="quran_photo_only">صوت فقط</string>
     <string name="quran_photo_back">إظهار النص</string>
@@ -707,4 +705,24 @@
     <string name="quran_photo_seconds_note">كل كم ثانية تتبدل الصورة في شاشة الاستماع</string>
     <string name="quran_seconds_short">ث</string>
     <string name="quran_change_reciter">تغيير القارئ</string>
+    <string name="quran_offline_size">%1$s MB</string>
+    <string name="quran_offline_eta">about %1$s left</string>
+    <string name="quran_offline_reading_progress">%1$s of %2$s</string>
+    <string name="quran_offline_bytes_unknown">%1$s MB so far</string>
+    <plurals name="quran_offline_minutes">
+        <item quantity="one">%1$s minute</item>
+        <item quantity="other">%1$s minutes</item>
+    </plurals>
+    <plurals name="quran_offline_seconds">
+        <item quantity="one">%1$s second</item>
+        <item quantity="other">%1$s seconds</item>
+    </plurals>
+    <plurals name="quran_offline_on_phone_count">
+        <item quantity="one">On the device: %1$s surah</item>
+        <item quantity="other">On the device: %1$s surahs</item>
+    </plurals>
+    <plurals name="quran_offline_total">
+        <item quantity="one">%1$s surah · %2$s</item>
+        <item quantity="other">%1$s surahs · %2$s</item>
+    </plurals>
 </resources>

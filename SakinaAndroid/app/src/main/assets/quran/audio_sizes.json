@@ -1,0 +1,22 @@
+{
+ "order": [
+  "ar.alafasy",
+  "ar.abdulbasitmurattal",
+  "ar.abdurrahmaansudais",
+  "ar.shaatree",
+  "ar.mahermuaiqly",
+  "ar.hudhaify",
+  "ar.husary",
+  "ar.minshawi",
+  "ar.saoodshuraym",
+  "ar.muhammadayyoub",
+  "ar.muhammadjibreel",
+  "ar.ahmedajamy",
+  "ar.hanirifai",
+  "ar.abdullahbasfar",
+  "ar.husarymujawwad"
+ ],
+ "ayahs": 6236,
+ "file": "audio_sizes.bin",
+ "note": "Exact byte size of every ayah file the app streams, measured from the host on 2026-12-12 over all 93,540 files."
+}

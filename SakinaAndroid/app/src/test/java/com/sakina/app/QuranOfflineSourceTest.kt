@@ -51,4 +51,27 @@ class QuranOfflineSourceTest {
         assertEquals(128, QuranAudio.bitFor(Reciter.ALAFASY, 4498))
         assertTrue(QuranAudio.ayahUrl(Reciter.HUSARY_MUJAWWAD, 4498).contains("/audio/64/"))
     }
+
+    @Test
+    fun everyAyahOfASavedSurahPlaysFromThePhoneAndNoAyahAsksTheNetwork() {
+        val dir = File(System.getProperty("java.io.tmpdir"), "sakina-saved-" + System.nanoTime())
+        dir.mkdirs()
+        dir.deleteOnExit()
+        val chosen = (1..7).map { n ->
+            val file = File(dir, "$n.mp3")
+            file.writeBytes(ByteArray(2048) { 0x41 })
+            file.deleteOnExit()
+            QuranAudio.sourceFor(file, Reciter.ALAFASY, n)
+        }
+        assertEquals(7, chosen.size)
+        assertTrue("a saved surah must not stream: " + chosen, chosen.none { it.startsWith("http") })
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun anAyahWithNoFileIsTheOnlyOneThatGoesToTheHost() {
+        val missing = File(System.getProperty("java.io.tmpdir"), "sakina-absent-" + System.nanoTime() + ".mp3")
+        val chosen = QuranAudio.sourceFor(missing, Reciter.ALAFASY, 613)
+        assertTrue("only a missing file may use the network: " + chosen, chosen.startsWith("https://"))
+    }
 }

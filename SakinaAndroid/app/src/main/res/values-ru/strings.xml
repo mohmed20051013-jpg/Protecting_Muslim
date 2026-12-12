@@ -660,7 +660,6 @@
     <string name="settings_ongoing_on">Постоянное уведомление включено</string>
     <string name="notif_ongoing_title">Следующая молитва</string>
     <string name="quran_offline_pick">Выберите одну или несколько сур, чтобы увидеть размер</string>
-    <string name="quran_offline_total">%1$s сур · %2$s</string>
     <string name="quran_offline_start">Скачать</string>
     <string name="quran_offline_done">Загружено. Чтение теперь работает без подключения.</string>
     <string name="quran_offline_failed">Загрузка прервалась. Сохранённое осталось; повторная попытка продолжит с этого места.</string>
@@ -692,7 +691,6 @@
     <string name="quran_reciter_new">Новое</string>
     <string name="quran_previous">Назад</string>
     <string name="quran_next">Далее</string>
-    <string name="quran_offline_on_phone_count">На устройстве: %1$s сур</string>
     <!-- The picture band on the listening screen and its two switches. -->
     <string name="quran_photo_only">Только звук</string>
     <string name="quran_photo_back">Показать текст</string>
@@ -702,4 +700,32 @@
     <string name="quran_photo_seconds_note">Сколько секунд каждое изображение держится на экране</string>
     <string name="quran_seconds_short">с</string>
     <string name="quran_change_reciter">Сменить чтеца</string>
+    <string name="quran_offline_size">%1$s МБ</string>
+    <string name="quran_offline_eta">осталось около %1$s</string>
+    <string name="quran_offline_reading_progress">%1$s из %2$s</string>
+    <string name="quran_offline_bytes_unknown">скачано %1$s МБ</string>
+    <plurals name="quran_offline_minutes">
+        <item quantity="one">%1$s минута</item>
+        <item quantity="few">%1$s минуты</item>
+        <item quantity="many">%1$s минут</item>
+        <item quantity="other">%1$s минуты</item>
+    </plurals>
+    <plurals name="quran_offline_seconds">
+        <item quantity="one">%1$s секунда</item>
+        <item quantity="few">%1$s секунды</item>
+        <item quantity="many">%1$s секунд</item>
+        <item quantity="other">%1$s секунды</item>
+    </plurals>
+    <plurals name="quran_offline_on_phone_count">
+        <item quantity="one">На устройстве: %1$s сура</item>
+        <item quantity="few">На устройстве: %1$s суры</item>
+        <item quantity="many">На устройстве: %1$s сур</item>
+        <item quantity="other">На устройстве: %1$s суры</item>
+    </plurals>
+    <plurals name="quran_offline_total">
+        <item quantity="one">%1$s сура · %2$s</item>
+        <item quantity="few">%1$s суры · %2$s</item>
+        <item quantity="many">%1$s сур · %2$s</item>
+        <item quantity="other">%1$s суры · %2$s</item>
+    </plurals>
 </resources>

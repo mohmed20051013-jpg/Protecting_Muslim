@@ -14,6 +14,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.foundation.layout.ColumnScope
 import kotlinx.coroutines.delay
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.Visibility
@@ -149,7 +151,7 @@ private fun QuranListenList(
         if (q.isEmpty()) Reciter.entries.toList()
         else Reciter.entries.filter { context.getString(it.label).contains(q, ignoreCase = true) }
     }
-    val downloaded by produceState(initialValue = emptyList<Int>(), online, surahs) {
+    val downloaded by produceState(initialValue = emptyList<Int>(), online, surahs, QuranDownloads.revision.intValue) {
         if (online) { value = emptyList(); return@produceState }
         value = withContext(Dispatchers.IO) {
             surahs.filter { info ->
@@ -354,38 +356,7 @@ private fun QuranListenList(
                 }
             }
         } else {
-            Text(
-                stringResource(R.string.quran_offline_on_phone_count, plainDigits(downloaded.size)),
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(top = 2.dp)
-            )
-            LazyColumn(Modifier.weight(1f)) {
-                itemsIndexed(surahs.filter { it.number in downloaded }, key = { _, s -> s.number }) { index, info ->
-                    Surface(
-                        color = if (index % 2 == 1) MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
-                        else MaterialTheme.colorScheme.surface,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth().clickable { openSurah(info.number) }
-                    ) {
-                        Row(
-                            Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(plainDigits(info.number), fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
-                            Spacer(Modifier.width(10.dp))
-                            Text(info.nameAr, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
-                            Icon(
-                                Icons.Rounded.PlayArrow,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
-                }
-            }
+            QuranOfflineTab(downloaded = surahs.filter { it.number in downloaded }, onOpen = openSurah)
         }
         PlayerBar()
     }
@@ -753,18 +724,24 @@ fun QuranOfflineScreen(onBack: () -> Unit) {
     var reciter by remember { mutableStateOf(Reciter.ALAFASY) }
     var picked by remember { mutableStateOf(setOf<Int>()) }
     var sizes by remember { mutableStateOf(mapOf<Int, Long>()) }
+    var measured by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf("") }
-    var progress by remember { mutableIntStateOf(0) }
+    var ayahDone by remember { mutableIntStateOf(0) }
+    var ayahTotal by remember { mutableIntStateOf(0) }
     var bytesNow by remember { mutableLongStateOf(0L) }
     var bytesTotal by remember { mutableLongStateOf(0L) }
+    var startedAt by remember { mutableLongStateOf(0L) }
     var message by remember { mutableStateOf("") }
     var lastReason by remember { mutableStateOf("") }
     var refresh by remember { mutableIntStateOf(0) }
     var onPhoneSet by remember { mutableStateOf(setOf<Int>()) }
+    // Any finished download or delete moves this, so the saved rows and the count are
+    // asked of the disk again instead of keeping the answer from before.
+    val revision = QuranDownloads.revision.intValue
 
     // Which surahs are already on the phone: asked once per change, off the frame
     // thread, instead of hitting the disk for every visible row on every recompose.
-    LaunchedEffect(refresh, reciter, surahs) {
+    LaunchedEffect(refresh, reciter, surahs, revision) {
         if (surahs.isEmpty()) { onPhoneSet = emptySet(); return@LaunchedEffect }
         onPhoneSet = withContext(Dispatchers.IO) {
             surahs.filter { runCatching { QuranDownloads.isComplete(context, reciter, it.number, it.ayahCount) }.getOrDefault(false) }
@@ -772,23 +749,118 @@ fun QuranOfflineScreen(onBack: () -> Unit) {
         }
     }
 
-    // The size of what he picked, asked of the host, so the number is real before
-    // a byte is written rather than a guess from an average.
+    // The size comes from the table bundled with the app, so it is known the moment a
+    // surah is picked: no request, no "reading the file" wait, and a real total for the
+    // bar and the estimate. The host is asked only for a surah the table does not cover.
     LaunchedEffect(picked, reciter, surahs) {
-        if (picked.isEmpty() || surahs.isEmpty()) { sizes = emptyMap(); return@LaunchedEffect }
+        if (picked.isEmpty() || surahs.isEmpty()) { sizes = emptyMap(); measured = 0; return@LaunchedEffect }
         sizes = emptyMap()
+        measured = 0
         val fresh = mutableMapOf<Int, Long>()
-        for (number in picked) {
-            val info = surahs.firstOrNull { it.number == number } ?: continue
+        for (number in picked.sorted()) {
             val globals = withContext(Dispatchers.IO) {
                 runCatching { QuranData.surah(context, number).ayahs.map { it.nGlobal } }.getOrDefault(emptyList())
             }
-            fresh[number] = QuranDownloads.sizeOf(reciter, globals)
+            val bundled = withContext(Dispatchers.IO) { QuranDownloads.sizeFromIndex(context, reciter, globals) }
+            fresh[number] = if (bundled > 0L) bundled
+            else withContext(Dispatchers.IO) { QuranDownloads.sizeOf(reciter, globals) }
             sizes = fresh.toMap()
-            if (info.ayahCount <= 0) continue
+            measured += 1
         }
     }
 
+    // The wait, from what has actually happened: once one ayah has landed the rate is
+    // his connection's, before that the guess is the measured average of the whole set.
+    val elapsedMs = if (startedAt > 0L) (System.currentTimeMillis() - startedAt).coerceAtLeast(0L) else 0L
+    val etaSeconds: Int = when {
+        busy.isEmpty() -> 0
+        ayahDone >= 1 && elapsedMs > 0L ->
+            (((elapsedMs.toDouble() / ayahDone) * (ayahTotal - ayahDone)) / 1000.0).toInt().coerceAtLeast(1)
+        else -> (ayahTotal.coerceAtLeast(1) * 2).coerceAtLeast(10)
+    }
+
+    QuranOfflineContent(
+        reciter = reciter,
+        surahs = surahs,
+        picked = picked,
+        sizes = sizes,
+        onPhone = onPhoneSet,
+        busy = busy,
+        ayahDone = ayahDone,
+        ayahTotal = ayahTotal,
+        bytesNow = bytesNow,
+        bytesTotal = bytesTotal,
+        etaSeconds = etaSeconds,
+        measured = measured,
+        message = message,
+        onPick = { number -> picked = if (number in picked) picked - number else picked + number },
+        onReciter = { entry -> reciter = entry; refresh++ },
+        onDelete = { number -> QuranDownloads.delete(context, reciter, number); refresh++ },
+        onBack = onBack,
+        onStart = {
+            scope.launch {
+                var ok = true
+                for (number in picked.sorted()) {
+                    val info = surahs.firstOrNull { it.number == number }
+                    busy = info?.nameAr ?: plainDigits(number)
+                    ayahDone = 0
+                    ayahTotal = info?.ayahCount ?: 0
+                    bytesNow = 0L
+                    bytesTotal = sizes[number] ?: 0L
+                    startedAt = System.currentTimeMillis()
+                    val globals = withContext(Dispatchers.IO) {
+                        runCatching { QuranData.surah(context, number).ayahs.map { it.nGlobal } }.getOrDefault(emptyList())
+                    }
+                    var reason = ""
+                    ok = QuranDownloads.download(
+                        context, reciter, number, globals,
+                        onProgress = { done, total, bytes ->
+                            ayahDone = done
+                            ayahTotal = total
+                            bytesNow = bytes
+                        },
+                        onError = { _, why -> reason = why }
+                    ) && ok
+                    if (reason.isNotEmpty()) lastReason = reason
+                }
+                busy = ""
+                startedAt = 0L
+                message = context.getString(if (ok) R.string.quran_offline_done else R.string.quran_offline_failed) +
+                    (if (!ok && lastReason.isNotEmpty()) " (" + lastReason + ")" else "")
+                picked = emptySet()
+                refresh++
+            }
+        }
+    )
+}
+
+/**
+ * The offline screen as it is drawn, with every number handed in. Keeping it free of
+ * the network and the disk is what lets a render show the exact frame he would see
+ * mid-download: the bar against a real total, the megabytes written so far, and the
+ * wait in minutes.
+ */
+@Composable
+internal fun QuranOfflineContent(
+    reciter: Reciter,
+    surahs: List<SurahInfo>,
+    picked: Set<Int>,
+    sizes: Map<Int, Long>,
+    onPhone: Set<Int>,
+    busy: String,
+    ayahDone: Int,
+    ayahTotal: Int,
+    bytesNow: Long,
+    bytesTotal: Long,
+    etaSeconds: Int,
+    measured: Int,
+    message: String,
+    onPick: (Int) -> Unit,
+    onReciter: (Reciter) -> Unit,
+    onDelete: (Int) -> Unit,
+    onBack: () -> Unit,
+    onStart: () -> Unit
+) {
     BackIfPossible(onBack)
     Column(
         Modifier
@@ -829,26 +901,21 @@ fun QuranOfflineScreen(onBack: () -> Unit) {
                         stringResource(entry.label),
                         fontSize = 12.sp,
                         color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp).clickable {
-                            reciter = entry
-                            refresh++
-                        }
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp).clickable { onReciter(entry) }
                     )
                 }
             }
         }
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             items(surahs, key = { it.number }) { info ->
-                val onPhone = info.number in onPhoneSet
+                val saved = info.number in onPhone
                 val on = info.number in picked
                 Surface(
                     color = if (on) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
                     else MaterialTheme.colorScheme.surface,
                     shape = RoundedCornerShape(16.dp),
                     tonalElevation = if (on) 0.dp else 1.dp,
-                    modifier = Modifier.fillMaxWidth().clickable {
-                        picked = if (on) picked - info.number else picked + info.number
-                    }
+                    modifier = Modifier.fillMaxWidth().clickable { onPick(info.number) }
                 ) {
                     Row(
                         Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
@@ -858,17 +925,14 @@ fun QuranOfflineScreen(onBack: () -> Unit) {
                         Text(plainDigits(info.number), fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
                         Text(info.nameAr, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
                         when {
-                            onPhone -> Text(
+                            saved -> Text(
                                 stringResource(R.string.quran_offline_on_phone),
                                 fontSize = 11.sp,
                                 color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.clickable {
-                                    QuranDownloads.delete(context, reciter, info.number)
-                                    refresh++
-                                }
+                                modifier = Modifier.clickable { onDelete(info.number) }
                             )
                             on && sizes.containsKey(info.number) -> Text(
-                                megabytes(sizes[info.number] ?: 0L),
+                                stringResource(R.string.quran_offline_size, megabytes(sizes[info.number] ?: 0L)),
                                 fontSize = 11.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -880,30 +944,40 @@ fun QuranOfflineScreen(onBack: () -> Unit) {
         }
         if (busy.isNotEmpty()) {
             Text(
-                stringResource(R.string.quran_offline_progress, busy, plainDigits(progress)),
+                stringResource(R.string.quran_offline_progress, busy, plainDigits(ayahDone)),
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.primary
             )
-            // A bar that moves with the bytes on disk, not a spinner: the surah's own
-            // size was measured from the host before the first byte, so the fraction
-            // is real and the megabytes are what has actually landed.
-            val fraction = if (bytesTotal > 0L) (bytesNow.toFloat() / bytesTotal).coerceIn(0f, 1f) else 0f
+            // The bar follows the bytes on disk against the surah's real size, and falls
+            // back to the ayah count if a size was never obtained, so it can never sit
+            // at zero while the download runs.
+            val fraction = when {
+                bytesTotal > 0L -> (bytesNow.toFloat() / bytesTotal).coerceIn(0f, 1f)
+                ayahTotal > 0 -> (ayahDone.toFloat() / ayahTotal).coerceIn(0f, 1f)
+                else -> 0f
+            }
             LinearProgressIndicator(
                 progress = { fraction },
                 modifier = Modifier.fillMaxWidth().height(6.dp),
                 color = MaterialTheme.colorScheme.primary,
                 trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
             )
-            if (bytesTotal > 0L) {
+            Text(
+                if (bytesTotal > 0L) stringResource(
+                    R.string.quran_offline_bytes,
+                    megabytes(bytesNow),
+                    megabytes(bytesTotal),
+                    plainDigits((fraction * 100).toInt())
+                ) else stringResource(R.string.quran_offline_bytes_unknown, megabytes(bytesNow)),
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (etaSeconds > 0) {
                 Text(
-                    stringResource(
-                        R.string.quran_offline_bytes,
-                        megabytes(bytesNow),
-                        megabytes(bytesTotal),
-                        plainDigits((fraction * 100).toInt())
-                    ),
+                    stringResource(R.string.quran_offline_eta, waitText(etaSeconds)),
                     fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
         }
@@ -911,8 +985,6 @@ fun QuranOfflineScreen(onBack: () -> Unit) {
             Text(message, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         val total = sizes.values.sum()
-        // Sizes are measured on the wire, not guessed: until every picked surah has a
-        // real number the line says it is still reading instead of showing a total.
         val reading = picked.isNotEmpty() && sizes.size < picked.size
         if (reading) {
             Row(
@@ -929,48 +1001,51 @@ fun QuranOfflineScreen(onBack: () -> Unit) {
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.primary
                 )
+                if (measured > 0) {
+                    Text(
+                        stringResource(R.string.quran_offline_reading_progress, plainDigits(measured), plainDigits(picked.size)),
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                // Even the short stage carries a number: a still label is what makes a
+                // screen look hung.
+                Text(
+                    stringResource(R.string.quran_offline_eta, waitText(((picked.size - measured).coerceAtLeast(1)) * 3)),
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.primary
+                )
             }
         } else {
             Text(
                 if (picked.isEmpty()) stringResource(R.string.quran_offline_pick)
-                else stringResource(R.string.quran_offline_total, plainDigits(picked.size), megabytes(total)),
+                else pluralStringResource(
+                    R.plurals.quran_offline_total,
+                    picked.size,
+                    plainDigits(picked.size),
+                    stringResource(R.string.quran_offline_size, megabytes(total))
+                ),
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurface
             )
+            // What it will take, from the size he is about to download, before a byte
+            // moves: at a modest 250 KB/s so the promise is beaten, not missed.
+            if (picked.isNotEmpty() && total > 0L && busy.isEmpty()) {
+                Text(
+                    stringResource(R.string.quran_offline_eta, waitText((total / 250_000L).toInt().coerceAtLeast(5))),
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
         }
-        val ready = picked.isNotEmpty() && sizes.size == picked.size && busy.isEmpty()
+        // The download no longer waits for a size it may never get: a picked surah can
+        // be downloaded at once, and the number fills in when it is known.
+        val ready = picked.isNotEmpty() && busy.isEmpty()
         Surface(
             color = if (ready) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
             shape = RoundedCornerShape(50),
-            modifier = Modifier.fillMaxWidth().clickable(enabled = ready) {
-                scope.launch {
-                    var ok = true
-                    for (number in picked) {
-                        busy = surahs.firstOrNull { it.number == number }?.nameAr ?: plainDigits(number)
-                        progress = 0
-                        bytesNow = 0L
-                        bytesTotal = sizes[number] ?: 0L
-                        val globals = withContext(Dispatchers.IO) {
-                            runCatching { QuranData.surah(context, number).ayahs.map { it.nGlobal } }.getOrDefault(emptyList())
-                        }
-                        var reason = ""
-                        ok = QuranDownloads.download(
-                            context, reciter, number, globals,
-                            onProgress = { done, _, bytes ->
-                                progress = done
-                                bytesNow = bytes
-                            },
-                            onError = { _, why -> reason = why }
-                        ) && ok
-                        if (reason.isNotEmpty()) lastReason = reason
-                    }
-                    busy = ""
-                    message = context.getString(if (ok) R.string.quran_offline_done else R.string.quran_offline_failed) +
-                        (if (!ok && lastReason.isNotEmpty()) " (" + lastReason + ")" else "")
-                    picked = emptySet()
-                    refresh++
-                }
-            }
+            modifier = Modifier.fillMaxWidth().clickable(enabled = ready) { onStart() }
         ) {
             Text(
                 stringResource(R.string.quran_offline_start),
@@ -983,8 +1058,61 @@ fun QuranOfflineScreen(onBack: () -> Unit) {
     }
 }
 
+/** What is already on the phone: the count and the rows, drawn from what the disk said. */
+@Composable
+internal fun ColumnScope.QuranOfflineTab(downloaded: List<SurahInfo>, onOpen: (Int) -> Unit) {
+    Text(
+        pluralStringResource(R.plurals.quran_offline_on_phone_count, downloaded.size, plainDigits(downloaded.size)),
+        fontSize = 12.sp,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(top = 2.dp)
+    )
+    LazyColumn(Modifier.weight(1f)) {
+        itemsIndexed(downloaded, key = { _, s -> s.number }) { index, info ->
+            Surface(
+                color = if (index % 2 == 1) MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
+                else MaterialTheme.colorScheme.surface,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth().clickable { onOpen(info.number) }
+            ) {
+                Row(
+                    Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(plainDigits(info.number), fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.width(10.dp))
+                    Text(info.nameAr, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+                    Icon(
+                        Icons.Rounded.PlayArrow,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * "about 5 minutes", with the unit in the reader's own language and the number in
+ * Latin digits. Seconds under a minute and a half, because "1 minute" for 40 seconds
+ * is a worse promise than the truth.
+ */
+@Composable
+fun waitText(seconds: Int): String {
+    val safe = seconds.coerceAtLeast(1)
+    return if (safe >= 90) {
+        val minutes = (safe + 30) / 60
+        pluralStringResource(R.plurals.quran_offline_minutes, minutes, plainDigits(minutes))
+    } else {
+        pluralStringResource(R.plurals.quran_offline_seconds, safe, plainDigits(safe))
+    }
+}
+
 /** Megabytes as one decimal place, which is what a download list needs. */
-fun megabytes(bytes: Long): String = String.format(java.util.Locale.US, "%.1f", bytes / 1_048_576.0) + " MB"
+fun megabytes(bytes: Long): String = String.format(java.util.Locale.US, "%.1f", bytes / 1_048_576.0)
 
 /**
  * Back closes this screen when there is a back dispatcher to listen to. The render
