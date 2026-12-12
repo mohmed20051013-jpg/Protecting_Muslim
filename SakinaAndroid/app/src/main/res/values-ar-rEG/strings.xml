@@ -739,4 +739,16 @@
         <item quantity="many">%1$s سورة · %2$s</item>
         <item quantity="other">%1$s سورة · %2$s</item>
     </plurals>
+    <plurals name="quran_offline_surah_count">
+        <item quantity="one">سورة واحدة</item>
+        <item quantity="two">سورتين</item>
+        <item quantity="few">%1$s سور</item>
+        <item quantity="many">%1$s سورة</item>
+        <item quantity="other">%1$s سورة</item>
+    </plurals>
+    <string name="onboard_city_title">مدينتك، لسنة كاملة</string>
+    <string name="onboard_city_body">مواقيت سنة كاملة بتتنزل للمدينة اللي تختارها هنا، والقبلة بتتحسب منها.</string>
+    <string name="onboard_city_now">دلوقتي: %1$s</string>
+    <string name="onboard_city_field">المدينة أو القرية</string>
+    <string name="onboard_city_searching">بيدوّر…</string>
 </resources>

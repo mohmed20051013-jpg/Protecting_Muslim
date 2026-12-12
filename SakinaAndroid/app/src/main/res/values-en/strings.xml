@@ -710,4 +710,13 @@
         <item quantity="one">%1$s surah · %2$s</item>
         <item quantity="other">%1$s surahs · %2$s</item>
     </plurals>
+    <plurals name="quran_offline_surah_count">
+        <item quantity="one">%1$s surah</item>
+        <item quantity="other">%1$s surahs</item>
+    </plurals>
+    <string name="onboard_city_title">Your city, for the whole year</string>
+    <string name="onboard_city_body">The prayer times for a full year are downloaded for the city you choose here, and the qibla is measured from it.</string>
+    <string name="onboard_city_now">Now: %1$s</string>
+    <string name="onboard_city_field">City or village</string>
+    <string name="onboard_city_searching">Searching…</string>
 </resources>

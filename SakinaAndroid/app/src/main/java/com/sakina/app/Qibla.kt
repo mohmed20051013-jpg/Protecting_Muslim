@@ -37,6 +37,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.withContext
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.RepeatMode
@@ -118,11 +119,94 @@ object Qibla {
     }
 }
 
+/**
+ * Where the compass points from.
+ *
+ * The stored place used to be read once and never replaced, so a phone that had never
+ * been moved by the app's own "my location" button stayed on Mansoura for good, which
+ * is exactly what he saw: a compass fixed on a city he is not in. The rule here is
+ * that a live fix wins over the stored place as soon as it is a different spot, and
+ * the stored place is only what remains when the phone gives no fix at all.
+ */
+object QiblaPlace {
+
+    /** A position from the phone's own location provider. */
+    data class Fix(val latitude: Double, val longitude: Double)
+
+    /** Anything closer than this counts as the same spot, so the saved label survives a walk. */
+    const val SAME_SPOT_METERS = 1_500.0
+
+    fun distanceMeters(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
+        val r = 6_371_000.0
+        val dLat = Math.toRadians(lat2 - lat1)
+        val dLon = Math.toRadians(lon2 - lon1)
+        val a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+            Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2)) *
+            Math.sin(dLon / 2) * Math.sin(dLon / 2)
+        return 2 * r * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
+    }
+
+    fun sameSpot(place: PrayerSettings.Current, fix: Fix): Boolean =
+        distanceMeters(place.latitude, place.longitude, fix.latitude, fix.longitude) < SAME_SPOT_METERS
+
+    /**
+     * The place to use: the live fix with the name found for it, or the stored place
+     * when there is no fix, when the fix is where he already was, or when the fix
+     * carries no usable name and the stored one is real.
+     */
+    fun resolve(place: PrayerSettings.Current, fix: Fix?, labelForFix: String?): PrayerSettings.Current {
+        // A city or village he picked in the prayer times is the answer for the qibla
+        // too, and a passing GPS fix does not overrule his choice.
+        if (place.isPicked) return place
+        if (fix == null) return place
+        if (sameSpot(place, fix) && !place.isDefault) return place
+        val label = labelForFix?.takeIf { it.isNotBlank() }
+            ?: if (place.isDefault) place.label else place.label
+        return place.copy(latitude = fix.latitude, longitude = fix.longitude, label = label)
+    }
+}
+
 private enum class CompassAccuracy { UNRELIABLE, LOW, MEDIUM, HIGH }
 
 @Composable
 internal fun QiblaScreen(activity: MainActivity) {
-    val place = remember { PrayerSettings.read(activity) }
+    val savedPlace = remember(PrayerSettings.revision.intValue) { PrayerSettings.read(activity) }
+    // A live fix, so the compass follows where he is. It used to be read once and kept
+    // for good, which left the needle pointing from Mansoura wherever he stood.
+    var fix by remember { mutableStateOf<QiblaPlace.Fix?>(null) }
+    var liveLabel by remember { mutableStateOf<String?>(null) }
+    DisposableEffect(Unit) {
+        val manager = activity.getSystemService(android.content.Context.LOCATION_SERVICE) as? android.location.LocationManager
+        val listener = android.location.LocationListener { location ->
+            if (location != null) fix = QiblaPlace.Fix(location.latitude, location.longitude)
+        }
+        if (manager != null) {
+            for (provider in listOf(android.location.LocationManager.GPS_PROVIDER, android.location.LocationManager.NETWORK_PROVIDER)) {
+                runCatching { manager.getLastKnownLocation(provider) }
+                    .getOrNull()
+                    ?.let { fix = QiblaPlace.Fix(it.latitude, it.longitude) }
+                runCatching { manager.requestLocationUpdates(provider, 2_000L, 5f, listener, android.os.Looper.getMainLooper()) }
+            }
+        }
+        onDispose {
+            if (manager != null) runCatching { manager.removeUpdates(listener) }
+        }
+    }
+    LaunchedEffect(fix) {
+        val here = fix ?: return@LaunchedEffect
+        if (QiblaPlace.sameSpot(savedPlace, here)) { liveLabel = null; return@LaunchedEffect }
+        liveLabel = withContext(kotlinx.coroutines.Dispatchers.IO) { labelAt(activity, here.latitude, here.longitude) }
+        // Saved as well, so the times and the qibla agree and the next launch starts
+        // from where he actually is instead of from Mansoura again.
+        PrayerSettings.saveLocation(
+            activity, here.latitude, here.longitude,
+            liveLabel ?: activity.getString(R.string.prayer_my_location),
+            PrayerSettings.FROM_FIX
+        )
+        PrayerCalendar.ensure(activity)
+        Scheduler.scheduleAll(activity)
+    }
+    val place = remember(savedPlace, fix, liveLabel) { QiblaPlace.resolve(savedPlace, fix, liveLabel) }
     val bearing = remember(place) { Qibla.bearing(place.latitude, place.longitude) }
     val declination = remember(place) { Qibla.declination(place.latitude, place.longitude) }
     var azimuth by remember { mutableFloatStateOf(0f) }
@@ -987,3 +1071,13 @@ internal fun CalibrationTrace(progress: Float, modifier: Modifier = Modifier, ph
         drawPath(arrow, gold)
     }
 }
+
+/** The city and country for a coordinate, or null when the phone cannot name it. */
+private fun labelAt(activity: MainActivity, latitude: Double, longitude: Double): String? = runCatching {
+    val geocoder = android.location.Geocoder(activity, java.util.Locale("ar"))
+    @Suppress("DEPRECATION")
+    val found = geocoder.getFromLocation(latitude, longitude, 1)
+    val address = found?.firstOrNull() ?: return@runCatching null
+    val city = address.locality ?: address.subAdminArea ?: address.adminArea
+    listOfNotNull(city, address.countryName).distinct().joinToString(" · ")
+}.getOrNull()

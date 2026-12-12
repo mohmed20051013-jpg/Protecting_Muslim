@@ -1318,7 +1318,9 @@ private fun PrayerScreen(activity: MainActivity) {
                     modifier = Modifier.fillMaxWidth().clickable {
                         hits = emptyList()
                         query = ""
-                        PrayerSettings.saveLocation(activity, hit.latitude, hit.longitude, hit.label)
+                        PrayerSettings.saveLocation(
+                            activity, hit.latitude, hit.longitude, hit.label, PrayerSettings.PICKED
+                        )
                         PrayerCalendar.ensure(activity)
                         status = activity.getString(R.string.prayer_place_saved, hit.label)
                         Thread {
@@ -1347,7 +1349,8 @@ private fun PrayerScreen(activity: MainActivity) {
             OutlinedButton(
                 onClick = {
                     PrayerSettings.saveLocation(
-                        activity, PrayerCalculator.LATITUDE, PrayerCalculator.LONGITUDE, PrayerSettings.DEFAULT_LABEL
+                        activity, PrayerCalculator.LATITUDE, PrayerCalculator.LONGITUDE,
+                        PrayerSettings.DEFAULT_LABEL, PrayerSettings.FALLBACK
                     )
                     PrayerCalendar.ensure(activity)
                     Scheduler.scheduleAll(activity)

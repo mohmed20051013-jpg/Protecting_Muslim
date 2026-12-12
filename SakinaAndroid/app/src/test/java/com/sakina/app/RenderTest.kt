@@ -452,6 +452,25 @@ private fun SakinaTheme(dark: Boolean = false, content: @androidx.compose.runtim
         }
     }
     @Test
+    fun sheikhSurahs() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "ar"))
+        paparazzi.snapshot(name = "sheikh-surahs-ar") {
+            SakinaTheme {
+                QuranSheikhDownloads(
+                    reciter = Reciter.ALAFASY,
+                    surahs = listOf(
+                        SurahInfo(2, "البقرة", "Medinan", 286, 2, 49),
+                        SurahInfo(18, "الكهف", "Meccan", 110, 293, 304),
+                        SurahInfo(36, "يس", "Meccan", 83, 440, 445)
+                    ),
+                    onOpen = {},
+                    onBack = {}
+                )
+            }
+        }
+    }
+
+    @Test
     fun offlineDownloading() {
         paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(locale = "ar"))
         paparazzi.snapshot(name = "offline-downloading-ar") {
@@ -494,11 +513,21 @@ private fun SakinaTheme(dark: Boolean = false, content: @androidx.compose.runtim
             SakinaTheme {
                 androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxSize().padding(14.dp)) {
                     QuranOfflineTab(
-                        downloaded = listOf(
-                            SurahInfo(2, "البقرة", "Medinan", 286, 2, 49),
-                            SurahInfo(18, "الكهف", "Meccan", 110, 293, 304)
+                        saved = linkedMapOf(
+                            Reciter.ALAFASY to listOf(
+                                SurahInfo(2, "البقرة", "Medinan", 286, 2, 49),
+                                SurahInfo(18, "الكهف", "Meccan", 110, 293, 304)
+                            ),
+                            Reciter.SUDAIS to listOf(
+                                SurahInfo(36, "يس", "Meccan", 83, 440, 445)
+                            ),
+                            Reciter.HUSARY to listOf(
+                                SurahInfo(1, "الفاتحة", "Meccan", 7, 1, 1),
+                                SurahInfo(55, "الرحمن", "Medinan", 78, 531, 534),
+                                SurahInfo(67, "الملك", "Meccan", 30, 562, 564)
+                            )
                         ),
-                        onOpen = {}
+                        onSheikh = {}
                     )
                 }
             }

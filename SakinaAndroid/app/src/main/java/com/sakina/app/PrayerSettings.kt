@@ -10,14 +10,29 @@ object PrayerSettings {
     private const val LON = "place_lon"
     private const val LABEL = "place_label"
     private const val METHOD = "calc_method"
+    private const val SOURCE = "place_source"
+
+    /**
+     * Every place change moves this, so a screen that shows the place can be keyed on
+     * it instead of reading the stored value once and keeping a stale city forever.
+     */
+    val revision = androidx.compose.runtime.mutableIntStateOf(0)
+
+    /** Where the current place came from: he picked it, the phone gave it, or it is the fallback. */
+    const val PICKED = "picked"
+    const val FROM_FIX = "fix"
+    const val FALLBACK = "fallback"
 
     data class Current(
         val latitude: Double,
         val longitude: Double,
         val label: String,
-        val method: PrayerCalculator.Method
+        val method: PrayerCalculator.Method,
+        val source: String = FALLBACK
     ) {
         val isDefault: Boolean get() = label == DEFAULT_LABEL
+        /** A place he chose himself outranks whatever the phone reports. */
+        val isPicked: Boolean get() = source == PICKED
     }
 
     const val DEFAULT_LABEL = "المنصورة · مصر"
@@ -28,16 +43,25 @@ object PrayerSettings {
             latitude = prefs.getString(LAT, null)?.toDoubleOrNull() ?: PrayerCalculator.LATITUDE,
             longitude = prefs.getString(LON, null)?.toDoubleOrNull() ?: PrayerCalculator.LONGITUDE,
             label = prefs.getString(LABEL, null) ?: DEFAULT_LABEL,
-            method = PrayerCalculator.Method.fromName(prefs.getString(METHOD, null))
+            method = PrayerCalculator.Method.fromName(prefs.getString(METHOD, null)),
+            source = prefs.getString(SOURCE, null) ?: FALLBACK
         )
     }
 
-    fun saveLocation(context: Context, latitude: Double, longitude: Double, label: String) {
+    fun saveLocation(
+        context: Context,
+        latitude: Double,
+        longitude: Double,
+        label: String,
+        source: String = FROM_FIX
+    ) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putString(LAT, latitude.toString())
             .putString(LON, longitude.toString())
             .putString(LABEL, label)
+            .putString(SOURCE, source)
             .apply()
+        revision.intValue += 1
     }
 
     /** Last known fix from any enabled provider, or null when the device has none. */

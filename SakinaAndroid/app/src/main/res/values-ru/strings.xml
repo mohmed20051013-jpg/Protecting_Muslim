@@ -728,4 +728,15 @@
         <item quantity="many">%1$s сур · %2$s</item>
         <item quantity="other">%1$s суры · %2$s</item>
     </plurals>
+    <plurals name="quran_offline_surah_count">
+        <item quantity="one">%1$s сура</item>
+        <item quantity="few">%1$s суры</item>
+        <item quantity="many">%1$s сур</item>
+        <item quantity="other">%1$s суры</item>
+    </plurals>
+    <string name="onboard_city_title">Ваш город, на весь год</string>
+    <string name="onboard_city_body">Расписание на год скачивается для выбранного здесь города, и по нему же считается кибла.</string>
+    <string name="onboard_city_now">Сейчас: %1$s</string>
+    <string name="onboard_city_field">Город или село</string>
+    <string name="onboard_city_searching">Поиск…</string>
 </resources>

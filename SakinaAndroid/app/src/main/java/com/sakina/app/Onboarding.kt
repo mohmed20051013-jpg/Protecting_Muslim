@@ -1,5 +1,12 @@
 package com.sakina.app
 
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
@@ -124,6 +131,10 @@ internal fun OnboardingScreen(onStart: () -> Unit) {
                 stringResource(R.string.onboard_4_title),
                 stringResource(R.string.onboard_4_body)
             )
+
+            // The city comes first, because the whole year of times is downloaded for
+            // it and the qibla is measured from it: one choice, one source of truth.
+            OnboardCityStep()
 
             // The one step the app cannot take for him.
             Column(
@@ -294,4 +305,102 @@ internal fun SecretKeyFields(
         colors = colours,
         modifier = Modifier.fillMaxWidth()
     )
+}
+
+/**
+ * The city step: what the whole year of prayer times is downloaded for, and the place
+ * the qibla is measured from. It writes the same stored place the prayer-times picker
+ * writes, marked as chosen, so nothing later overrides it with a stale default.
+ */
+@Composable
+private fun OnboardCityStep() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val current = remember(PrayerSettings.revision.intValue) { PrayerSettings.read(context) }
+    var query by remember { mutableStateOf("") }
+    var hits by remember { mutableStateOf<List<PlaceSearch.Hit>>(emptyList()) }
+    var busy by remember { mutableStateOf(false) }
+
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(GoldBright.copy(alpha = 0.10f))
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            stringResource(R.string.onboard_city_title),
+            color = GoldBright,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Bold
+        )
+        Text(
+            stringResource(R.string.onboard_city_body),
+            color = CreamSoft.copy(alpha = 0.85f),
+            fontSize = 12.sp
+        )
+        Text(
+            stringResource(R.string.onboard_city_now, current.label),
+            color = CreamSoft,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { text ->
+                    query = text
+                    if (text.trim().length >= 2) {
+                        busy = true
+                        scope.launch {
+                            val found = withContext(Dispatchers.IO) { PlaceSearch.find(context, text) }
+                            hits = found
+                            busy = false
+                        }
+                    } else hits = emptyList()
+                },
+                label = { Text(stringResource(R.string.onboard_city_field)) },
+                singleLine = true,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        if (busy) {
+            Text(stringResource(R.string.onboard_city_searching), color = CreamSoft.copy(alpha = 0.7f), fontSize = 11.sp)
+        }
+        hits.take(5).forEach { hit ->
+            Surface(
+                color = CreamSoft.copy(alpha = 0.12f),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth().clickable {
+                    PrayerSettings.saveLocation(
+                        context, hit.latitude, hit.longitude, hit.label, PrayerSettings.PICKED
+                    )
+                    PrayerCalendar.ensure(context)
+                    Scheduler.scheduleAll(context)
+                    query = ""
+                    hits = emptyList()
+                }
+            ) {
+                Text(
+                    hit.label,
+                    color = CreamSoft,
+                    fontSize = 13.sp,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+                )
+            }
+        }
+        TextButton(
+            onClick = {
+                PrayerSettings.lastKnown(context)?.let { fix ->
+                    PrayerSettings.saveLocation(
+                        context, fix.first, fix.second,
+                        context.getString(R.string.prayer_my_location), PrayerSettings.FROM_FIX
+                    )
+                    PrayerCalendar.ensure(context)
+                    Scheduler.scheduleAll(context)
+                }
+            }
+        ) { Text(stringResource(R.string.prayer_use_my_location), color = GoldBright, fontSize = 12.sp) }
+    }
 }

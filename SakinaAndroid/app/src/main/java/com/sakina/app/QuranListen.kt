@@ -95,6 +95,7 @@ fun QuranListenScreen(onBack: () -> Unit) {
             reciter,
             onReciter = { reciter = it },
             onOpen = { open = it },
+            onOpenAs = { who, number -> reciter = who; open = number },
             onOffline = { offline = true },
             onBack = onBack
         )
@@ -107,6 +108,7 @@ private fun QuranListenList(
     reciter: Reciter,
     onReciter: (Reciter) -> Unit,
     onOpen: (Int) -> Unit,
+    onOpenAs: (Reciter, Int) -> Unit,
     onOffline: () -> Unit,
     onBack: () -> Unit
 ) {
@@ -124,24 +126,30 @@ private fun QuranListenList(
     // instead of opening an empty player.
     var netUp by remember { mutableStateOf(NetworkUp.now(context)) }
     var opening by remember { mutableStateOf(false) }
+    // The offline section is two levels: the sheikhs he has downloads for, then the
+    // surahs saved for the one he taps.
+    var openSheikh by remember { mutableStateOf<Reciter?>(null) }
     val scope = rememberCoroutineScope()
-    val openSurah: (Int) -> Unit = { number ->
-        // What is already on the phone opens in airplane mode: the connection is only
-        // asked about when the surah would have to come from the network.
+    // The tab lists each sheikh's surahs, so a tap opens that surah as that sheikh:
+    // the recitation he saved is the one that must play.
+    val openFor: (Reciter, Int) -> Unit = { who, number ->
         val info = surahs.firstOrNull { it.number == number }
         // Reading the folder can only ever answer a question; it must never be able to
         // stop the screen, so a failure here counts as "not on the phone".
         val local = runCatching {
-            info != null && QuranDownloads.isComplete(context, reciter, number, info.ayahCount)
+            info != null && QuranDownloads.isComplete(context, who, number, info.ayahCount)
         }.getOrDefault(false)
+        // What is already on the phone opens in airplane mode: the connection is only
+        // asked about when the surah would have to come from the network.
         if (!local && !NetworkUp.now(context)) {
             netUp = false
         } else {
             netUp = true
             opening = true
-            scope.launch { delay(if (local) 120 else 500); onOpen(number); opening = false }
+            scope.launch { delay(if (local) 120 else 500); onOpenAs(who, number); opening = false }
         }
     }
+    val openSurah: (Int) -> Unit = { number -> openFor(reciter, number) }
     LaunchedEffect(online) {
         while (true) { netUp = NetworkUp.now(context); delay(3_000) }
     }
@@ -151,15 +159,27 @@ private fun QuranListenList(
         if (q.isEmpty()) Reciter.entries.toList()
         else Reciter.entries.filter { context.getString(it.label).contains(q, ignoreCase = true) }
     }
-    val downloaded by produceState(initialValue = emptyList<Int>(), online, surahs, QuranDownloads.revision.intValue) {
-        if (online) { value = emptyList(); return@produceState }
+    val saved by produceState(
+        initialValue = emptyMap<Reciter, List<SurahInfo>>(),
+        online, surahs, QuranDownloads.revision.intValue
+    ) {
+        if (online || surahs.isEmpty()) { value = emptyMap(); return@produceState }
         value = withContext(Dispatchers.IO) {
-            surahs.filter { info ->
-                runCatching { QuranDownloads.isComplete(context, reciter, info.number, info.ayahCount) }.getOrDefault(false)
-            }.map { it.number }
+            runCatching { QuranDownloads.downloadedSurahs(QuranDownloads.rootOf(context), surahs) }
+                .getOrDefault(emptyMap())
         }
     }
-    BackIfPossible(onBack)
+    BackIfPossible(if (openSheikh != null) ({ openSheikh = null }) else onBack)
+    val insideSheikh = if (online) null else openSheikh
+    if (insideSheikh != null) {
+        QuranSheikhDownloads(
+            reciter = insideSheikh,
+            surahs = saved[insideSheikh].orEmpty(),
+            onOpen = { number -> openFor(insideSheikh, number) },
+            onBack = { openSheikh = null }
+        )
+        return
+    }
     Column(
         Modifier
             .fillMaxSize()
@@ -356,7 +376,7 @@ private fun QuranListenList(
                 }
             }
         } else {
-            QuranOfflineTab(downloaded = surahs.filter { it.number in downloaded }, onOpen = openSurah)
+            QuranOfflineTab(saved = saved, onSheikh = { openSheikh = it })
         }
         PlayerBar()
     }
@@ -1058,37 +1078,125 @@ internal fun QuranOfflineContent(
     }
 }
 
-/** What is already on the phone: the count and the rows, drawn from what the disk said. */
+/**
+ * Level one of the offline section: the sheikhs he has downloads for, with how many
+ * surahs each one has saved. A sheikh with nothing saved is not listed, and tapping a
+ * sheikh opens his own list of surahs.
+ */
 @Composable
-internal fun ColumnScope.QuranOfflineTab(downloaded: List<SurahInfo>, onOpen: (Int) -> Unit) {
+internal fun ColumnScope.QuranOfflineTab(saved: Map<Reciter, List<SurahInfo>>, onSheikh: (Reciter) -> Unit) {
+    val total = saved.values.sumOf { it.size }
     Text(
-        pluralStringResource(R.plurals.quran_offline_on_phone_count, downloaded.size, plainDigits(downloaded.size)),
+        pluralStringResource(R.plurals.quran_offline_on_phone_count, total, plainDigits(total)),
         fontSize = 12.sp,
         fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier.padding(top = 2.dp)
     )
-    LazyColumn(Modifier.weight(1f)) {
-        itemsIndexed(downloaded, key = { _, s -> s.number }) { index, info ->
+    LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        items(saved.keys.toList(), key = { it.id }) { reciter ->
+            val count = saved[reciter].orEmpty().size
             Surface(
-                color = if (index % 2 == 1) MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
-                else MaterialTheme.colorScheme.surface,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth().clickable { onOpen(info.number) }
+                color = MaterialTheme.colorScheme.surface,
+                shape = RoundedCornerShape(14.dp),
+                tonalElevation = 1.dp,
+                modifier = Modifier.fillMaxWidth().clickable { onSheikh(reciter) }
             ) {
                 Row(
-                    Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text(plainDigits(info.number), fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
-                    Spacer(Modifier.width(10.dp))
-                    Text(info.nameAr, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
                     Icon(
-                        Icons.Rounded.PlayArrow,
+                        Icons.Rounded.Headphones,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(18.dp)
                     )
+                    Text(
+                        stringResource(reciter.label),
+                        fontSize = 16.sp,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        pluralStringResource(R.plurals.quran_offline_surah_count, count, plainDigits(count)),
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Icon(
+                        Icons.Rounded.ArrowForward,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Level two: the surahs saved for one sheikh, and only his. Every row opens his own
+ * recitation, so what plays is what he downloaded.
+ */
+@Composable
+internal fun QuranSheikhDownloads(
+    reciter: Reciter,
+    surahs: List<SurahInfo>,
+    onOpen: (Int) -> Unit,
+    onBack: () -> Unit
+) {
+    BackIfPossible(onBack)
+    Column(
+        Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Icon(
+                Icons.Rounded.ArrowForward,
+                contentDescription = stringResource(R.string.dhikr_back),
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(28.dp).clip(CircleShape).clickable(onClick = onBack)
+            )
+            Text(
+                stringResource(reciter.label),
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                pluralStringResource(R.plurals.quran_offline_surah_count, surahs.size, plainDigits(surahs.size)),
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            itemsIndexed(surahs, key = { _, s -> s.number }) { index, info ->
+                Surface(
+                    color = if (index % 2 == 1) MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
+                    else MaterialTheme.colorScheme.surface,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth().clickable { onOpen(info.number) }
+                ) {
+                    Row(
+                        Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(plainDigits(info.number), fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
+                        Spacer(Modifier.width(10.dp))
+                        Text(info.nameAr, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+                        Icon(
+                            Icons.Rounded.PlayArrow,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
             }
         }

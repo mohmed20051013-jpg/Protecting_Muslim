@@ -29,8 +29,32 @@ object QuranDownloads {
     private const val HOST = "https://cdn.islamic.network/quran/audio"
     private const val UA = "Sakina/1.6 (Android; +https://sakina.app)"
 
+    fun rootOf(context: Context): File = File(context.filesDir, "quran-audio")
+
     fun folder(context: Context, reciter: Reciter, surah: Int): File =
-        File(File(File(context.filesDir, "quran-audio"), reciter.id), surah.toString())
+        File(File(rootOf(context), reciter.id), surah.toString())
+
+    /**
+     * What is on the phone, grouped by the sheikh it was downloaded for, in the app's
+     * own reciter order. Only a sheikh with at least one complete surah appears: this
+     * is a record of what he saved, not a catalogue of every reciter.
+     *
+     * A reciter's folder is checked before anything inside it, and a surah is read with
+     * one directory listing rather than one stat per ayah, so the whole scan stays
+     * cheap enough to run whenever a download finishes.
+     */
+    fun downloadedSurahs(root: File, surahs: List<SurahInfo>): Map<Reciter, List<SurahInfo>> {
+        val grouped = LinkedHashMap<Reciter, List<SurahInfo>>()
+        for (reciter in Reciter.entries) {
+            if (!File(root, reciter.id).isDirectory) continue
+            val done = surahs.filter { info ->
+                val files = File(File(root, reciter.id), info.number.toString()).listFiles()
+                files != null && files.count { it.name.endsWith(".mp3") && it.length() > 1024L } >= info.ayahCount
+            }
+            if (done.isNotEmpty()) grouped[reciter] = done.sortedBy { it.number }
+        }
+        return grouped
+    }
 
     fun ayahFile(context: Context, reciter: Reciter, surah: Int, n: Int): File =
         File(folder(context, reciter, surah), "$n.mp3")
