@@ -58,16 +58,33 @@ jobs:
           script: |
             set -x
             mkdir -p clips shots
-            APK="$GITHUB_WORKSPACE/SakinaAndroid/app/build/outputs/apk/release/app-release.apk"
-            ls -l "$APK"
+            # The action runs from the repo root, but GITHUB_WORKSPACE is not always
+            # exported into this shell, so the path is built from pwd and checked.
+            ROOT="$(pwd)"
+            APK="$ROOT/SakinaAndroid/app/build/outputs/apk/release/app-release.apk"
+            [ -f "$APK" ] || APK="$ROOT/SakinaAndroid/app/build/outputs/apk/release/app-release-unsigned.apk"
+            echo "APK=$APK"; ls -l "$APK" || { echo "no APK at $APK"; find "$ROOT" -name '*.apk' -print; exit 1; }
+
+            # The device is not ready the moment the emulator starts: wait for the
+            # system to finish booting instead of trusting a fixed sleep.
+            adb wait-for-device
+            for i in $(seq 1 60); do
+              BOOTED=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
+              [ "$BOOTED" = "1" ] && break
+              sleep 3
+            done
+            adb devices
+            adb shell getprop sys.boot_completed
+
             adb install -r "$APK"
             adb shell settings put global window_animation_scale 1
             adb shell settings put global transition_animation_scale 1
             adb shell settings put global animator_duration_scale 1
             adb shell am start -n com.sakina.app/.MainActivity
             sleep 8
+            adb exec-out screencap -p > shots/00-launch.png
 
-            # 1. the home screen with the prayer times, scrolled
+            # 1. the home screen with the prayer times, scrolled down and back
             adb shell screenrecord --size 1080x1920 --bit-rate 12M --time-limit 10 /sdcard/clip1-home.mp4 &
             sleep 2
             adb shell input swipe 540 1500 540 900 400
@@ -77,20 +94,18 @@ jobs:
             adb pull /sdcard/clip1-home.mp4 clips/ || true
             adb exec-out screencap -p > shots/clip1.png
 
-            # 2. azkar: open the section, tap the counter up
+            # 2. azkar: open the section, tap the counter up four times
             python3 tools/ci/tap_text.py "الأذكار" || true
             sleep 3
             adb shell screenrecord --size 1080x1920 --bit-rate 12M --time-limit 10 /sdcard/clip2-azkar.mp4 &
             sleep 1
-            adb shell input tap 540 1500; sleep 1
-            adb shell input tap 540 1500; sleep 1
-            adb shell input tap 540 1500; sleep 1
-            adb shell input tap 540 1500; sleep 2
+            for n in 1 2 3 4; do adb shell input tap 540 1500; sleep 1; done
+            sleep 2
             wait
             adb pull /sdcard/clip2-azkar.mp4 clips/ || true
             adb exec-out screencap -p > shots/clip2.png
 
-            # 3. the Quran: the surah list, then listening with the player bar
+            # 3. the Quran: the surah list, scrolled
             adb shell am start -n com.sakina.app/.MainActivity
             sleep 3
             python3 tools/ci/tap_text.py "القرآن الكريم" || true
@@ -115,7 +130,7 @@ jobs:
             adb exec-out screencap -p > shots/clip4.png
 
             echo "== what was recorded =="
-            ls -l clips/ shots/
+            ls -l clips/ shots/ || true
             adb logcat -d > shots/logcat.txt || true
 
       - name: Upload evidence
