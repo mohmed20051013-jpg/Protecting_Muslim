@@ -19,16 +19,15 @@ HOME_MARKER = "مواقيت اليوم"
 
 # In the order they should be pressed. Labels, not coordinates.
 FORWARD = [
-    "تأكيد",            # language screen
-    "ليس الآن",         # notifications step, skip
-    "استخدم موقعي",     # city step
-    "تفعيل",            # device admin card
-    "تنشيط",
-    "موافق",
+    "تأكيد",                        # language screen
+    "ليس الآن",                     # notifications step, skip
+    "أثناء استخدام التطبيق",        # location permission, in the app's language
+    "While using the app",          # the same dialog in the system's language
+    "Allow", "السماح", "أسمح",
+    "استخدم موقعي",                 # city step
+    "تفعيل", "تنشيط", "Activate",   # device admin card and its system dialog
     "احفظ المفتاح وابدأ",
-    "متابعة",
-    "التالي",
-    "ابدأ",
+    "متابعة", "التالي", "ابدأ", "موافق", "OK",
 ]
 
 KEY_FIELDS = ["المفتاح", "أعد كتابة المفتاح"]
@@ -102,9 +101,16 @@ def main():
             if pressed:
                 break
         if not pressed:
-            print("nothing to press; screen says:", joined[:400])
-            print(xml[:1500])
-            return 1
+            # The welcome screen scrolls: the key fields and the save button are
+            # below the fold, so a screen with nothing to press gets a swipe.
+            if attempt % 3 == 2:
+                print("scrolling down to look for the rest")
+                subprocess.run(["adb", "shell", "input", "swipe", "540", "1600", "540", "600", "300"], check=False)
+            else:
+                print("nothing to press; scrolling")
+                subprocess.run(["adb", "shell", "input", "swipe", "540", "1500", "540", "700", "300"], check=False)
+            time.sleep(2)
+            continue
         time.sleep(2)
 
     print("gave up after 24 steps; last screen:", " ".join(t for t, _, _ in nodes(dump()))[:400])
