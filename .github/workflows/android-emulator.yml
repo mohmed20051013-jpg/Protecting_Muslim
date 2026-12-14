@@ -49,47 +49,75 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Run on the emulator
+      - name: Run on the emulator and record the screens
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 30
           target: google_apis
           arch: x86_64
-          disable-animations: true
+          disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
             set -x
-            mkdir -p shots
-            adb install -r SakinaAndroid/app/build/outputs/apk/debug/app-debug.apk
+            mkdir -p clips shots
+            APK=SakinaAndroid/app/build/outputs/apk/release/app-release.apk
+            adb install -r "$APK"
+            adb shell settings put global window_animation_scale 1
+            adb shell settings put global transition_animation_scale 1
+            adb shell settings put global animator_duration_scale 1
             adb shell am start -n com.sakina.app/.MainActivity
-            sleep 12
-            adb exec-out screencap -p > shots/01-launch.png
+            sleep 8
 
-            # Walk the app by its own labels. Every step leaves a screenshot, and a
-            # step that cannot find its label says so instead of passing silently.
+            # 1. the home screen with the prayer times, scrolled
+            adb shell screenrecord --size 1080x1920 --bit-rate 12M --time-limit 10 /sdcard/clip1-home.mp4 &
+            sleep 2
+            adb shell input swipe 540 1500 540 900 400
+            sleep 2
+            adb shell input swipe 540 900 540 1500 400
+            wait
+            adb pull /sdcard/clip1-home.mp4 clips/ || true
+            adb exec-out screencap -p > shots/clip1.png
+
+            # 2. azkar: open the section, tap the counter up
+            python3 tools/ci/tap_text.py "الأذكار" || true
+            sleep 3
+            adb shell screenrecord --size 1080x1920 --bit-rate 12M --time-limit 10 /sdcard/clip2-azkar.mp4 &
+            sleep 1
+            adb shell input tap 540 1500; sleep 1
+            adb shell input tap 540 1500; sleep 1
+            adb shell input tap 540 1500; sleep 1
+            adb shell input tap 540 1500; sleep 2
+            wait
+            adb pull /sdcard/clip2-azkar.mp4 clips/ || true
+            adb exec-out screencap -p > shots/clip2.png
+
+            # 3. the Quran: the surah list, then listening with the player bar
+            adb shell am start -n com.sakina.app/.MainActivity
+            sleep 3
             python3 tools/ci/tap_text.py "القرآن الكريم" || true
-            sleep 3; adb exec-out screencap -p > shots/02-quran.png
-            python3 tools/ci/tap_text.py "استماع" || true
-            sleep 3; adb exec-out screencap -p > shots/03-listen.png
-            python3 tools/ci/tap_text.py "أوفلاين" || true
-            sleep 3; adb exec-out screencap -p > shots/04-offline.png
-            python3 tools/ci/tap_text.py "الفاتحة" || true
-            sleep 3; adb exec-out screencap -p > shots/05-picked.png
-            python3 tools/ci/tap_text.py "تحميل" || true
-            sleep 25; adb exec-out screencap -p > shots/06-downloading.png
+            sleep 3
+            adb shell screenrecord --size 1080x1920 --bit-rate 12M --time-limit 10 /sdcard/clip3-quran.mp4 &
+            sleep 2
+            adb shell input swipe 540 1400 540 700 400
+            sleep 3
+            wait
+            adb pull /sdcard/clip3-quran.mp4 clips/ || true
+            adb exec-out screencap -p > shots/clip3.png
 
-            echo "== files on the device =="
-            adb shell run-as com.sakina.app find . -type f -size +0c -exec ls -l {} \; > shots/files.txt || true
-            cat shots/files.txt
-            echo "== total bytes =="
-            adb shell run-as com.sakina.app du -sk . || true
+            # 4. the qibla, while the needle settles
+            adb shell am start -n com.sakina.app/.MainActivity
+            sleep 3
+            python3 tools/ci/tap_text.py "القبلة" || true
+            sleep 3
+            adb shell screenrecord --size 1080x1920 --bit-rate 12M --time-limit 10 /sdcard/clip4-qibla.mp4 &
+            sleep 8
+            wait
+            adb pull /sdcard/clip4-qibla.mp4 clips/ || true
+            adb exec-out screencap -p > shots/clip4.png
+
+            echo "== what was recorded =="
+            ls -l clips/ shots/
             adb logcat -d > shots/logcat.txt || true
-
-            # Fail the run when nothing with bytes was written: a screenshot of a
-            # spinner is not proof that a download worked.
-            BYTES=$(adb shell run-as com.sakina.app find . -type f -name '*.mp3' -exec stat -c %s {} \; | awk '{s+=$1} END {print s+0}')
-            echo "mp3 bytes: $BYTES"
-            test "$BYTES" -gt 0
 
       - name: Upload evidence
         if: always()

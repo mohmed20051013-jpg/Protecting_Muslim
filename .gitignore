@@ -6,3 +6,4 @@ SakinaAndroid/build/
 SakinaAndroid/app/build/
 *.iml
 .idea/
+SakinaAndroid/local.properties
