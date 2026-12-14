@@ -38,7 +38,7 @@ jobs:
         run: |
           python3 tools/locale_parity.py
           chmod +x gradlew
-          ./gradlew --no-daemon assembleDebug
+          ./gradlew --no-daemon assembleRelease -x lintVitalAnalyzeRelease -x lintVitalRelease
 
       - name: Enable KVM
         run: |
@@ -58,7 +58,8 @@ jobs:
           script: |
             set -x
             mkdir -p clips shots
-            APK=SakinaAndroid/app/build/outputs/apk/release/app-release.apk
+            APK="$GITHUB_WORKSPACE/SakinaAndroid/app/build/outputs/apk/release/app-release.apk"
+            ls -l "$APK"
             adb install -r "$APK"
             adb shell settings put global window_animation_scale 1
             adb shell settings put global transition_animation_scale 1
