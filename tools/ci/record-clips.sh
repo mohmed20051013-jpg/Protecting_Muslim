@@ -28,6 +28,14 @@ done
 adb devices
 adb shell getprop sys.boot_completed
 
+# The stock AVD framebuffer is 320x640, so screenrecord's 1080x1920 was an upscale of a
+# tiny surface and the footage came out soft. Set a real phone size first so the frames
+# are native. Reversible: wm size reset on the next clean boot.
+adb shell wm size 1080x1920
+adb shell wm density 420
+sleep 3
+adb shell wm size
+
 adb install -r "$APK" || exit 1
 adb shell settings put global window_animation_scale 1
 adb shell settings put global transition_animation_scale 1

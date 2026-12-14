@@ -56,6 +56,23 @@ def nodes(xml):
     return found
 
 
+def display_size():
+    """The display adb is driving, so swipes land on the screen whatever its size."""
+    out = subprocess.run(["adb", "shell", "wm", "size"], capture_output=True).stdout.decode("utf-8", "replace")
+    found = re.findall(r"(\d+)x(\d+)", out)
+    if not found:
+        return 1080, 1920
+    return int(found[-1][0]), int(found[-1][1])
+
+
+def swipe_up(deep=False):
+    width, height = display_size()
+    x = width // 2
+    start = int(height * (0.85 if deep else 0.75))
+    end = int(height * 0.25)
+    subprocess.run(["adb", "shell", "input", "swipe", str(x), str(start), str(x), str(end), "300"], check=False)
+
+
 def tap(x, y):
     subprocess.run(["adb", "shell", "input", "tap", str(x), str(y)], check=False)
 
@@ -105,10 +122,10 @@ def main():
             # below the fold, so a screen with nothing to press gets a swipe.
             if attempt % 3 == 2:
                 print("scrolling down to look for the rest")
-                subprocess.run(["adb", "shell", "input", "swipe", "540", "1600", "540", "600", "300"], check=False)
+                swipe_up(deep=True)
             else:
                 print("nothing to press; scrolling")
-                subprocess.run(["adb", "shell", "input", "swipe", "540", "1500", "540", "700", "300"], check=False)
+                swipe_up()
             time.sleep(2)
             continue
         time.sleep(2)
