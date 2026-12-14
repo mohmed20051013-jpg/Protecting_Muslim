@@ -446,6 +446,24 @@ private fun initials(name: String): String =
 @Composable
 private fun PlayerBar() {
     val playback = QuranPlayback.state
+    PlayerBarContent(
+        playing = playback.playing,
+        onStop = { QuranPlayback.stop() },
+        onPrevious = { QuranPlayback.previous() },
+        onPlay = { QuranPlayback.toggle() },
+        onNext = { QuranPlayback.next() }
+    )
+}
+
+/** The bar itself, with the state handed in, so a render can show it playing. */
+@Composable
+internal fun PlayerBarContent(
+    playing: Boolean,
+    onStop: () -> Unit,
+    onPrevious: () -> Unit,
+    onPlay: () -> Unit,
+    onNext: () -> Unit
+) {
     Surface(
         color = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(20.dp),
@@ -457,14 +475,15 @@ private fun PlayerBar() {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
-            PlayerButton(Icons.Rounded.Stop, stringResource(R.string.quran_bg_stop)) { QuranPlayback.stop() }
-            PlayerButton(Icons.Rounded.SkipPrevious, stringResource(R.string.quran_previous)) { QuranPlayback.previous() }
+            PlayerButton(Icons.Rounded.Stop, stringResource(R.string.quran_bg_stop), onClick = onStop)
+            PlayerButton(Icons.Rounded.SkipPrevious, stringResource(R.string.quran_previous), onClick = onPrevious)
             PlayerButton(
-                if (playback.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                stringResource(if (playback.playing) R.string.quran_pause else R.string.quran_play),
-                big = true
-            ) { QuranPlayback.toggle() }
-            PlayerButton(Icons.Rounded.SkipNext, stringResource(R.string.quran_next)) { QuranPlayback.next() }
+                if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                stringResource(if (playing) R.string.quran_pause else R.string.quran_play),
+                big = true,
+                onClick = onPlay
+            )
+            PlayerButton(Icons.Rounded.SkipNext, stringResource(R.string.quran_next), onClick = onNext)
         }
     }
 }

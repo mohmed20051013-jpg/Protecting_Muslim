@@ -69,3 +69,11 @@ val localeParity by tasks.registering(Exec::class) {
     commandLine("python3", "tools/locale_parity.py")
 }
 tasks.named("preBuild") { dependsOn(localeParity) }
+
+// The promo frame renderer takes its range from the command line, and a different
+// range is a different input, so gradle re-runs the task instead of skipping it.
+tasks.withType<Test>().configureEach {
+    listOf("promo.start", "promo.end").forEach { key ->
+        System.getProperty(key)?.let { systemProperty(key, it) }
+    }
+}

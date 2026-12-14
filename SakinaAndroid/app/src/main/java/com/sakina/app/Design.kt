@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -456,5 +457,37 @@ fun RailCard(
         Text(title, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 2)
         Spacer(Modifier.weight(1f))
         Text(note, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, maxLines = 2)
+    }
+}
+
+/** The closing card: the mark, the name, and the one line that tells him what to do. */
+@Composable
+internal fun SnapshotLogoCard() {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(Brush.verticalGradient(listOf(Forest, Ink))),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Image(
+            painter = painterResource(R.drawable.sakina_mark),
+            contentDescription = null,
+            modifier = Modifier.size(150.dp).clip(RoundedCornerShape(48.dp)),
+            contentScale = ContentScale.Crop
+        )
+        Spacer(Modifier.size(26.dp))
+        Text(
+            stringResource(R.string.onboard_name),
+            color = CreamSoft,
+            fontSize = 40.sp,
+            fontWeight = FontWeight.Bold
+        )
+        Spacer(Modifier.size(10.dp))
+        Text(
+            stringResource(R.string.onboard_tagline),
+            color = GoldBright,
+            fontSize = 16.sp
+        )
     }
 }

@@ -624,7 +624,11 @@ private fun formatRemaining(milliseconds: Long): String {
  * the dhikr, the scene and the wording are the app's own.
  */
 @Composable
-internal fun SnapshotLockScreen(hidden: Boolean = false) {
+internal fun SnapshotLockScreen(
+    hidden: Boolean = false,
+    remaining: Long = 22L * 60L * 1000L + 40L * 1000L,
+    scene: Int = R.drawable.scene_land_fajr
+) {
     val brand = brandFor(AppTheme.SAKINA, dark = true)
     val adhkar = Adhkar.forLock(false)
     CompositionLocalProvider(LocalBrand provides brand) {
@@ -639,8 +643,8 @@ internal fun SnapshotLockScreen(hidden: Boolean = false) {
         ) {
             LockScreen(
                 night = false,
-                scene = R.drawable.scene_land_fajr,
-                remaining = 22L * 60L * 1000L + 40L * 1000L,
+                scene = scene,
+                remaining = remaining,
                 dhikr = adhkar.first(),
                 onNextDhikr = {},
                 onEmergencyCall = {},

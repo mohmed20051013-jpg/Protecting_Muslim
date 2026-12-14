@@ -1792,14 +1792,14 @@ private fun SectionHero(icon: ImageVector, title: String, note: String, accent: 
 
 /** The du'as as a deck of cards you swipe through, each with its source. */
 @Composable
-private fun DuasScreen() {
+private fun DuasScreen(initialQuery: String = "") {
     val all = remember { Duas.all() }
     val pager = rememberPagerState(pageCount = { all.size })
     val accent = Accent.dua
     val scope = rememberCoroutineScope()
     // Swiping through a hundred and thirty du'as to reach one is work, so a
     // title search jumps straight to the page.
-    var query by rememberSaveable { mutableStateOf("") }
+    var query by rememberSaveable { mutableStateOf(initialQuery) }
     val matches = remember(query) {
         val q = query.trim()
         if (q.isEmpty()) emptyList()
@@ -3694,13 +3694,14 @@ internal fun SnapshotHomeTop(dark: Boolean) {
 
 /** The dhikr page mid-count, as the harness photographs it. */
 @Composable
-internal fun SnapshotDhikrPage(dark: Boolean) {
+internal fun SnapshotDhikrPage(dark: Boolean, indexOverride: Int = -1, left: Int = -1) {
     val brand = brandFor(AppTheme.SAKINA, dark)
     val colors = schemeFor(AppTheme.SAKINA, dark)
     val category = Adhkar.categories.first()
     val items = category.items
     // A dhikr that is actually counted, so the picture shows a count in progress.
-    val index = items.indexOfFirst { it.repeat >= 3 }.coerceAtLeast(0)
+    val index = (if (indexOverride >= 0) indexOverride else items.indexOfFirst { it.repeat >= 3 })
+        .coerceIn(0, items.lastIndex)
     CompositionLocalProvider(
         LocalLayoutDirection provides LayoutDirection.Rtl,
         LocalBrand provides brand,
@@ -3715,7 +3716,8 @@ internal fun SnapshotDhikrPage(dark: Boolean) {
                     accent = Accent.adhkar,
                     onBack = {},
                     onNext = {},
-                    startAt = (items[index].repeat.coerceAtLeast(1) * 2 / 3).coerceAtLeast(1)
+                    startAt = if (left >= 0) left
+                    else (items[index].repeat.coerceAtLeast(1) * 2 / 3).coerceAtLeast(1)
                 )
             }
         }
@@ -3786,6 +3788,121 @@ internal fun SnapshotLockSwitches(owner: Boolean, dark: Boolean) {
                 checked = true,
                 onChange = {}
             )
+        }
+    }
+}
+
+/**
+ * The prayer times as the promo needs them: the app's own home header, prayer strip and
+ * the current/next cards, scrolled by a given amount and with the clock moved forward,
+ * so a frame sequence shows a real scroll over a live countdown.
+ */
+@Composable
+internal fun SnapshotPrayerTimes(scrollPx: Int = 0, secondsAhead: Int = 0, dark: Boolean = false) {
+    val brand = brandFor(AppTheme.SAKINA, dark)
+    val colors = schemeFor(AppTheme.SAKINA, dark)
+    val today = LocalDate.now(PrayerCalculator.zone)
+    val times = PrayerCalculator.forDate(today)
+    val nowMillis = System.currentTimeMillis() + secondsAhead * 1000L
+    val nowMinute = minuteOfDay(nowMillis)
+    CompositionLocalProvider(
+        LocalLayoutDirection provides LayoutDirection.Rtl,
+        LocalBrand provides brand,
+        LocalDark provides dark
+    ) {
+        MaterialTheme(colorScheme = colors) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background)
+                    .statusBarsPadding()
+                    .verticalScroll(rememberScrollState(scrollPx))
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                HomeHeader(today)
+                PrayerStrip(times, nowMinute) {}
+                PrayerNowCards(times, nowMillis)
+            }
+        }
+    }
+}
+
+/**
+ * The appearance block of the settings screen on its own: the theme colours and the
+ * day/night mode chips, drawn with the chosen chip filled. `modeIndex` lets a frame
+ * sequence show the choice moving from automatic to dark.
+ */
+@Composable
+internal fun SnapshotThemeChips(modeIndex: Int = 0, dark: Boolean = false) {
+    val colors = schemeFor(AppTheme.SAKINA, dark)
+    val context = LocalContext.current
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl, LocalDark provides dark) {
+        MaterialTheme(colorScheme = colors) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background)
+                    .statusBarsPadding()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    stringResource(R.string.settings_appearance),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    stringResource(R.string.settings_appearance_note),
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AppTheme.values().forEach { option ->
+                        CategoryChip(stringResource(option.label), option == AppTheme.SAKINA, Modifier.weight(1f)) {}
+                    }
+                }
+                Text(
+                    stringResource(R.string.settings_daynight),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(top = 6.dp)
+                )
+                Text(
+                    stringResource(R.string.settings_daynight_note),
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ThemeMode.values().forEach { option ->
+                        CategoryChip(
+                            stringResource(option.label),
+                            option.ordinal == modeIndex,
+                            Modifier.weight(1f)
+                        ) {}
+                    }
+                }
+                Text(
+                    stringResource(R.string.settings_mode_set, stringResource(ThemeMode.of(modeIndex).label)),
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
+    }
+}
+
+/** The du'a screen with a search typed into it, so a frame can show the result appearing. */
+@Composable
+internal fun SnapshotDuasSearch(query: String, dark: Boolean = false) {
+    val colors = schemeFor(AppTheme.SAKINA, dark)
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl, LocalDark provides dark) {
+        MaterialTheme(colorScheme = colors) {
+            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                DuasScreen(initialQuery = query)
+            }
         }
     }
 }

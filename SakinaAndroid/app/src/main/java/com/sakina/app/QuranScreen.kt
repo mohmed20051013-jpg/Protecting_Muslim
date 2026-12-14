@@ -211,13 +211,21 @@ private fun SurahRow(surah: SurahInfo, onClick: () -> Unit) {
 }
 
 @Composable
-private fun SurahReader(number: Int, onBack: () -> Unit) {
+internal fun SurahReader(
+    number: Int,
+    onBack: () -> Unit,
+    chosenAyah: Int = 1,
+    tafsirOpenAtStart: Boolean = false,
+    preloaded: SurahDetail? = null,
+    preloadedTafsir: String? = null
+) {
     val context = LocalContext.current
     // A surah that will not open says so and offers the tap again. Before this it
     // threw inside the coroutine and took the whole app down on a core screen.
     var attempt by remember(number) { mutableIntStateOf(0) }
     var openFailed by remember(number) { mutableStateOf(false) }
-    val detail by produceState<SurahDetail?>(initialValue = null, number, attempt) {
+    val detail by produceState<SurahDetail?>(initialValue = preloaded, number, attempt) {
+        if (preloaded != null) { value = preloaded; return@produceState }
         value = withContext(Dispatchers.IO) {
             runCatching { QuranData.surah(context, number) }
                 .onFailure {
@@ -233,12 +241,13 @@ private fun SurahReader(number: Int, onBack: () -> Unit) {
         context.getSharedPreferences("sakina", android.content.Context.MODE_PRIVATE)
             .edit().putInt("quran_last_surah", number).apply()
     }
-    var selected by remember(number) { mutableStateOf(1) }
-    var tafsirOpen by remember(number) { mutableStateOf(false) }
+    var selected by remember(number) { mutableStateOf(chosenAyah) }
+    var tafsirOpen by remember(number) { mutableStateOf(tafsirOpenAtStart) }
     // The tafsir is read when he asks for it, not carried with the surah.
-    var tafsirText by remember(number, selected) { mutableStateOf<String?>(null) }
+    var tafsirText by remember(number, selected) { mutableStateOf<String?>(preloadedTafsir) }
     LaunchedEffect(tafsirOpen, selected, number) {
         if (!tafsirOpen) return@LaunchedEffect
+        if (preloadedTafsir != null) { tafsirText = preloadedTafsir; return@LaunchedEffect }
         tafsirText = null
         tafsirText = withContext(Dispatchers.IO) { QuranData.tafsir(context, number, selected) }
     }
@@ -502,3 +511,38 @@ private val quranFont = FontFamily(Font(R.font.amiri_quran))
 // The two credit lines the sources require, kept exactly as they were given.
 private const val quranCredit = "النص القرآني: مشروع تنزيل — tanzil.net"
 private const val tafsirCredit = "التفسير الميسر — مجمع الملك فهد لطباعة المصحف الشريف، عن alquran.cloud"
+
+/**
+ * The reader with one ayah chosen and its tafsir open, drawn by the same composable
+ * the app shows, so a promo frame carries the real text, the real tafsir and the real
+ * highlight.
+ */
+@Composable
+internal fun SnapshotQuranReader(
+    surah: Int,
+    ayah: Int,
+    tafsir: Boolean,
+    dark: Boolean = false
+) {
+    val colors = schemeFor(AppTheme.SAKINA, dark)
+    CompositionLocalProvider(
+        LocalLayoutDirection provides LayoutDirection.Rtl,
+        LocalBrand provides brandFor(AppTheme.SAKINA, dark),
+        LocalDark provides dark
+    ) {
+        MaterialTheme(colorScheme = colors) {
+            // Loaded here rather than in an effect: a render has no second frame in
+            // which a coroutine could land, so the text is read before it is drawn.
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            val loaded = remember(surah) { kotlinx.coroutines.runBlocking { QuranData.surah(ctx, surah) } }
+            val tafsirNow = remember(surah, ayah) {
+                if (!tafsir) null
+                else kotlinx.coroutines.runBlocking { QuranData.tafsir(ctx, surah, ayah) }
+            }
+            SurahReader(
+                number = surah, onBack = {}, chosenAyah = ayah,
+                tafsirOpenAtStart = tafsir, preloaded = loaded, preloadedTafsir = tafsirNow
+            )
+        }
+    }
+}

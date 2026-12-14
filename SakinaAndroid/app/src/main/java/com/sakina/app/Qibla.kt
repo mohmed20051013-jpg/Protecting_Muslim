@@ -1,5 +1,8 @@
 package com.sakina.app
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.activity.compose.BackHandler
 import android.content.Context
 import android.hardware.GeomagneticField
@@ -1081,3 +1084,67 @@ private fun labelAt(activity: MainActivity, latitude: Double, longitude: Double)
     val city = address.locality ?: address.subAdminArea ?: address.adminArea
     listOfNotNull(city, address.countryName).distinct().joinToString(" · ")
 }.getOrNull()
+
+/**
+ * The compass with the needle at a given angle, assembled from the same pieces the
+ * real screen uses: the title, the glass card, the Kaaba in front of the dial and the
+ * dial itself. A frame sequence with a rising angle is a hand turning the phone.
+ */
+@Composable
+internal fun SnapshotQibla(turnDegrees: Float, dark: Boolean = false) {
+    val brand = brandFor(AppTheme.SAKINA, dark)
+    val colors = schemeFor(AppTheme.SAKINA, dark)
+    val place = PrayerSettings.read(androidx.compose.ui.platform.LocalContext.current)
+    CompositionLocalProvider(
+        LocalLayoutDirection provides LayoutDirection.Rtl,
+        LocalBrand provides brand,
+        LocalDark provides dark
+    ) {
+        MaterialTheme(colorScheme = colors) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background)
+                    .statusBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                ScreenTitle(
+                    stringResource(R.string.qibla_title),
+                    stringResource(R.string.qibla_subtitle, place.label)
+                )
+                GlassCard(Modifier.fillMaxWidth(), accent = Accent.qibla, shape = RoundedCornerShape(28.dp)) {
+                    Column(
+                        Modifier.padding(18.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Image(
+                            painter = painterResource(R.drawable.kaaba_mark),
+                            contentDescription = stringResource(R.string.qibla_kaaba),
+                            modifier = Modifier.height(66.dp),
+                            contentScale = ContentScale.Fit
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
+                            QiblaDial(
+                                roseRotation = 0f,
+                                needleAngle = turnDegrees,
+                                northAngle = 0f,
+                                trustworthy = true,
+                                needleVisible = true,
+                                onTarget = false
+                            )
+                        }
+                        Text(
+                            stringResource(R.string.qibla_degrees, Qibla.degreesText(Qibla.bearing(place.latitude, place.longitude).toDouble())),
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

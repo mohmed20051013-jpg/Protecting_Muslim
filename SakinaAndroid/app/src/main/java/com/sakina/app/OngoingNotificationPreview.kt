@@ -119,7 +119,7 @@ private fun NotificationCard(
  * brown and gold.
  */
 @Composable
-internal fun SnapshotOngoingNotificationV2(english: Boolean, dark: Boolean) {
+internal fun SnapshotOngoingNotificationV2(english: Boolean, dark: Boolean, shadeLabel: Boolean = true) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val prayer = if (english) "Asr" else "العصر"
     // No invented abbreviations: the reference's own "00h 58m" in English, and the
@@ -140,7 +140,8 @@ internal fun SnapshotOngoingNotificationV2(english: Boolean, dark: Boolean) {
         Modifier.fillMaxSize().background(shade).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text(if (dark) "Dark shade" else "Light shade", fontSize = 10.sp, color = muted)
+        // The harness names the shade it drew; a promo frame must not carry that label.
+        if (shadeLabel) Text(if (dark) "Dark shade" else "Light shade", fontSize = 10.sp, color = muted)
         OrnamentedNotificationCard(
             card = card, edge = edge, accent = accent, onCard = onCard, muted = muted,
             appName = appName, prayer = prayer, big = big, small = small, hijri = hijri

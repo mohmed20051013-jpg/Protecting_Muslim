@@ -404,3 +404,17 @@ private fun OnboardCityStep() {
         ) { Text(stringResource(R.string.prayer_use_my_location), color = GoldBright, fontSize = 12.sp) }
     }
 }
+
+/** The city step on its own, with a place already chosen, for the promo frame. */
+@Composable
+internal fun SnapshotOnboardCity(dark: Boolean = true) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(Brush.verticalGradient(listOf(Forest, Ink)))
+            .padding(24.dp),
+        verticalArrangement = Arrangement.Center
+    ) {
+        OnboardCityStep()
+    }
+}
