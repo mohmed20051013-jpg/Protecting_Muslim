@@ -61,6 +61,8 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: emulator-shots
-          path: shots/
+          name: emulator-clips
+          path: |
+            clips/
+            shots/
           if-no-files-found: warn
