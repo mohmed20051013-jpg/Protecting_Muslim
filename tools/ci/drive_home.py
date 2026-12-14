@@ -2,9 +2,14 @@
 """Walk the first-run flow until the home screen is up.
 
 A fresh install opens the language picker, then the notifications step, then the
-onboarding (device admin, city, secret key). The promo needs the app's own screens,
-so this presses the obvious way forward and types a throwaway key when it is asked
-for one, then stops as soon as the home screen's own text is on screen.
+onboarding: the welcome cards, the city step, the device-admin card and the secret
+key. The promo needs the app's own screens, so this presses the obvious way forward
+and types a throwaway key when it is asked for one, then stops as soon as the home
+screen's own text is on screen.
+
+Order matters: system dialogs sit on top of the app, so their buttons are tried
+before any button that belongs to the app itself. Otherwise the driver taps the app
+button underneath a dialog forever, which is what happened on the city step.
 
 Exit code 0 means home was reached; 1 means it gave up, and it prints the last UI it
 saw so the log says where it stopped instead of failing silently.
@@ -17,20 +22,19 @@ import xml.etree.ElementTree as ET
 
 HOME_MARKER = "مواقيت اليوم"
 
-# In the order they should be pressed. Labels, not coordinates.
+# System dialogs first: permission prompts and the device-admin activation.
 FORWARD = [
-    "تأكيد",                        # language screen
-    "ليس الآن",                     # notifications step, skip
-    "أثناء استخدام التطبيق",        # location permission, in the app's language
+    "أثناء استخدام التطبيق",        # location permission, app's language
     "While using the app",          # the same dialog in the system's language
-    "Allow", "السماح", "أسمح",
-    "استخدم موقعي",                 # city step
-    "تفعيل", "تنشيط", "Activate",   # device admin card and its system dialog
+    "السماح", "أسمح", "Allow",       # allow
+    "تنشيط", "تفعيل", "Activate",   # device admin dialog and the card button
+    "استخدم موقعي",                 # city step, needs the fix set by the CI script
     "احفظ المفتاح وابدأ",
-    "متابعة", "التالي", "ابدأ", "موافق", "OK",
+    "متابعة", "التالي", "ابدأ", "موافق", "OK", "تأكيد", "ليس الآن",
 ]
 
-KEY_FIELDS = ["المفتاح", "أعد كتابة المفتاح"]
+KEY_FIELDS = ["أعد كتابة المفتاح", "المفتاح"]
+KEY_VALUE = "1234"
 
 
 def dump():
@@ -82,7 +86,10 @@ def type_text(value):
 
 
 def main():
-    for attempt in range(24):
+    filled = set()
+    last_label = None
+    repeats = 0
+    for attempt in range(30):
         xml = dump()
         visible = nodes(xml)
         joined = " ".join(t for t, _, _ in visible)
@@ -90,14 +97,20 @@ def main():
             print("home reached after", attempt, "steps")
             return 0
 
-        # a key field takes typing before anything else
+        # A key field takes typing before anything else. Each field is filled once:
+        # the two labels overlap ("المفتاح" sits inside "أعد كتابة المفتاح"), so a
+        # second pass would type into the same box again and break the match.
         typed = False
         for label in KEY_FIELDS:
             for text, x, y in visible:
-                if label in text:
+                if label in text and y not in filled:
+                    if KEY_VALUE in text:
+                        filled.add(y)
+                        continue
                     tap(x, y)
                     time.sleep(0.6)
-                    type_text("1234")
+                    type_text(KEY_VALUE)
+                    filled.add(y)
                     time.sleep(0.4)
                     typed = True
                     break
@@ -111,6 +124,14 @@ def main():
         for label in FORWARD:
             for text, x, y in visible:
                 if label in text:
+                    if label == last_label:
+                        repeats += 1
+                    else:
+                        repeats = 0
+                    last_label = label
+                    if repeats >= 2:
+                        # the same button is not moving the screen: try the next label
+                        break
                     print("tap:", label)
                     tap(x, y)
                     pressed = True
@@ -118,19 +139,13 @@ def main():
             if pressed:
                 break
         if not pressed:
-            # The welcome screen scrolls: the key fields and the save button are
-            # below the fold, so a screen with nothing to press gets a swipe.
-            if attempt % 3 == 2:
-                print("scrolling down to look for the rest")
-                swipe_up(deep=True)
-            else:
-                print("nothing to press; scrolling")
-                swipe_up()
+            print("nothing to press; scrolling")
+            swipe_up(deep=attempt % 3 == 2)
             time.sleep(2)
             continue
         time.sleep(2)
 
-    print("gave up after 24 steps; last screen:", " ".join(t for t, _, _ in nodes(dump()))[:400])
+    print("gave up after 30 steps; last screen:", " ".join(t for t, _, _ in nodes(dump()))[:400])
     return 1
 
 

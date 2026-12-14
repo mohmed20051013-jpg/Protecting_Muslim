@@ -39,6 +39,15 @@ adb shell wm size
 adb install -r "$APK" || exit 1
 adb shell settings put global window_animation_scale 1
 adb shell settings put global transition_animation_scale 1
+# The city step's "use my location" reads LocationManager's last known fix, which is
+# null on a fresh emulator, so the driver could only tap a button that did nothing.
+# Grant the runtime permissions and hand the emulator a real fix at Mansoura.
+adb shell pm grant com.sakina.app android.permission.ACCESS_FINE_LOCATION || true
+adb shell pm grant com.sakina.app android.permission.ACCESS_COARSE_LOCATION || true
+adb shell pm grant com.sakina.app android.permission.POST_NOTIFICATIONS || true
+adb emu geo fix 31.0409 31.3785
+adb shell dumpsys location | grep -m2 -i "last location" || true
+
 adb shell settings put global animator_duration_scale 1
 adb shell am start -n com.sakina.app/.MainActivity
 sleep 8
