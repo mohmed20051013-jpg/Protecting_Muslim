@@ -36,14 +36,11 @@ adb shell am start -n com.sakina.app/.MainActivity
 sleep 8
 adb exec-out screencap -p > shots/00-launch.png
 
-# A fresh install opens the language picker first, and behind it the onboarding.
-# The promo needs the app's own screens, so walk through the first-run flow.
-python3 tools/ci/tap_text.py "تأكيد" || true
-sleep 3
-adb exec-out screencap -p > shots/01-after-language.png
-python3 tools/ci/tap_text.py "استخدم موقعي" || true
-sleep 3
-adb exec-out screencap -p > shots/02-after-location.png
+# A fresh install opens the language picker, then notifications, then onboarding.
+# The promo needs the app's own screens, so walk that flow to the home screen.
+python3 tools/ci/drive_home.py || true
+sleep 2
+adb exec-out screencap -p > shots/01-home-or-stuck.png
 
 record() { # name, then the commands to run while recording
   local name="$1"; shift

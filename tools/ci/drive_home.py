@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+"""Walk the first-run flow until the home screen is up.
+
+A fresh install opens the language picker, then the notifications step, then the
+onboarding (device admin, city, secret key). The promo needs the app's own screens,
+so this presses the obvious way forward and types a throwaway key when it is asked
+for one, then stops as soon as the home screen's own text is on screen.
+
+Exit code 0 means home was reached; 1 means it gave up, and it prints the last UI it
+saw so the log says where it stopped instead of failing silently.
+"""
+import re
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+
+HOME_MARKER = "مواقيت اليوم"
+
+# In the order they should be pressed. Labels, not coordinates.
+FORWARD = [
+    "تأكيد",            # language screen
+    "ليس الآن",         # notifications step, skip
+    "استخدم موقعي",     # city step
+    "تفعيل",            # device admin card
+    "تنشيط",
+    "موافق",
+    "احفظ المفتاح وابدأ",
+    "متابعة",
+    "التالي",
+    "ابدأ",
+]
+
+KEY_FIELDS = ["المفتاح", "أعد كتابة المفتاح"]
+
+
+def dump():
+    subprocess.run(["adb", "shell", "uiautomator", "dump", "/sdcard/ui.xml"],
+                   check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    out = subprocess.run(["adb", "shell", "cat", "/sdcard/ui.xml"], check=True,
+                         capture_output=True).stdout.decode("utf-8", "replace")
+    return out
+
+
+def nodes(xml):
+    try:
+        root = ET.fromstring(xml)
+    except ET.ParseError:
+        return []
+    found = []
+    for node in root.iter("node"):
+        text = (node.get("text") or "") + " " + (node.get("content-desc") or "")
+        bounds = re.findall(r"\d+", node.get("bounds") or "")
+        if text.strip() and len(bounds) == 4:
+            x1, y1, x2, y2 = map(int, bounds)
+            found.append((text, (x1 + x2) // 2, (y1 + y2) // 2))
+    return found
+
+
+def tap(x, y):
+    subprocess.run(["adb", "shell", "input", "tap", str(x), str(y)], check=False)
+
+
+def type_text(value):
+    subprocess.run(["adb", "shell", "input", "text", value], check=False)
+
+
+def main():
+    for attempt in range(24):
+        xml = dump()
+        visible = nodes(xml)
+        joined = " ".join(t for t, _, _ in visible)
+        if HOME_MARKER in joined:
+            print("home reached after", attempt, "steps")
+            return 0
+
+        # a key field takes typing before anything else
+        typed = False
+        for label in KEY_FIELDS:
+            for text, x, y in visible:
+                if label in text:
+                    tap(x, y)
+                    time.sleep(0.6)
+                    type_text("1234")
+                    time.sleep(0.4)
+                    typed = True
+                    break
+            if typed:
+                break
+        if typed:
+            time.sleep(1)
+            continue
+
+        pressed = False
+        for label in FORWARD:
+            for text, x, y in visible:
+                if label in text:
+                    print("tap:", label)
+                    tap(x, y)
+                    pressed = True
+                    break
+            if pressed:
+                break
+        if not pressed:
+            print("nothing to press; screen says:", joined[:400])
+            print(xml[:1500])
+            return 1
+        time.sleep(2)
+
+    print("gave up after 24 steps; last screen:", " ".join(t for t, _, _ in nodes(dump()))[:400])
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
