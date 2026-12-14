@@ -55,7 +55,13 @@ adb exec-out screencap -p > shots/00-launch.png
 
 # A fresh install opens the language picker, then notifications, then onboarding.
 # The promo needs the app's own screens, so walk that flow to the home screen.
-python3 tools/ci/drive_home.py || true
+# First try walking the tour like a person would. If that does not reach the home
+# screen, seed the app's own stored state and relaunch, so the capture still gets the
+# real screens instead of the first-run flow.
+if ! python3 tools/ci/drive_home.py; then
+  echo "driver did not reach home; seeding the app state instead"
+  bash tools/ci/seed_state.sh || true
+fi
 sleep 2
 adb exec-out screencap -p > shots/01-home-or-stuck.png
 
